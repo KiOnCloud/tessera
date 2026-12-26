@@ -26,7 +26,7 @@ for pointer in CLAUDE.md GEMINI.md; do
   fi
 done
 
-for hook in .githooks/commit-msg .githooks/pre-commit; do
+for hook in .githooks/commit-msg .githooks/pre-commit .githooks/pre-push; do
   mode=$(git ls-files -s -- "$hook" | cut -d' ' -f1)
   if [ "$mode" != "100755" ]; then
     fail "$hook is not tracked as executable (mode '${mode:-untracked}')" \
@@ -39,6 +39,7 @@ if [ -z "${CI:-}" ] && [ "$(git config --get core.hooksPath || true)" != ".githo
 fi
 
 sh scripts/check-commit-message.test.sh || failures=$((failures + 1))
+sh scripts/check-pushed-commits.test.sh || failures=$((failures + 1))
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures check(s) failed" >&2

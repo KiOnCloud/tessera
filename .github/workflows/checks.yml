@@ -12,14 +12,11 @@ jobs:
   repository:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Repository checks
-        run: sh scripts/check.sh
-
-      - name: Commit policy
+      - name: CI
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
@@ -28,9 +25,9 @@ jobs:
           PUSH_AFTER: ${{ github.sha }}
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            sh scripts/check-commits.sh "$PR_BASE..$PR_HEAD"
-          elif [ -z "$(printf '%s' "$PUSH_BEFORE" | tr -d 0)" ]; then
-            sh scripts/check-commits.sh "$PUSH_AFTER"
+            sh scripts/ci.sh "$PR_BASE..$PR_HEAD"
+          elif git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            sh scripts/ci.sh "$PUSH_BEFORE..$PUSH_AFTER"
           else
-            sh scripts/check-commits.sh "$PUSH_BEFORE..$PUSH_AFTER"
+            sh scripts/ci.sh "$PUSH_AFTER"
           fi

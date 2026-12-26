@@ -13,9 +13,12 @@ product vocabulary before naming anything.
 |---|---|
 | Once after cloning | `sh scripts/setup.sh` |
 | Before every commit, and before saying work is done | `sh scripts/check.sh` |
+| Before pushing, to run what GitHub will run | `sh scripts/ci.sh` |
 
 `scripts/check.sh` is the definition of "passing". If it passes and the change
-is still wrong, the fix includes a new check, not only the code.
+is still wrong, the fix includes a new check, not only the code. `scripts/ci.sh`
+adds the commit policy for commits not yet pushed; the `pre-push` hook and the
+GitHub workflow both run it, so a local pass predicts the remote result.
 
 ## How this repository is governed
 

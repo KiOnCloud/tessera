@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+root=$(git rev-parse --show-toplevel)
+sh "$root/scripts/check-pushed-commits.sh" "$1"
+sh "$root/scripts/check.sh" </dev/null

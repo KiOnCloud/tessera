@@ -7,8 +7,10 @@ scripts_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 message_file=$(mktemp)
 trap 'rm -f "$message_file"' EXIT
 
+commits=$(git rev-list "$@")
+
 failed=0
-for commit in $(git rev-list "$@"); do
+for commit in $commits; do
   git log -1 --format=%B "$commit" >"$message_file"
   author=$(git log -1 --format='%an <%ae>' "$commit")
   committer=$(git log -1 --format='%cn <%ce>' "$commit")

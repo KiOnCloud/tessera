@@ -32,7 +32,14 @@ Before committing:
 sh scripts/check.sh
 ```
 
-On Windows, run both from Git Bash.
+To run the same pipeline as GitHub before pushing:
+
+```sh
+sh scripts/ci.sh
+```
+
+The `pre-push` hook runs it for you and stops the push when it fails. On
+Windows, run these commands from Git Bash.
 
 Commit messages must not credit an AI tool as author or co-author, and must not
 link to an AI session. The hooks reject such commits and CI checks every pushed

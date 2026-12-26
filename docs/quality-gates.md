@@ -12,15 +12,27 @@ is listed as pending, with the point at which it becomes enforceable.
 
 | Rule | Enforced by | Runs |
 |---|---|---|
-| Commit messages carry no AI attribution, co-author trailer or session link | `scripts/check-commit-message.sh` with `scripts/ai-attribution-patterns.txt` | `commit-msg` hook, CI |
-| Commits are not authored or committed under an AI tool identity | `scripts/check-commit-identity.sh` with `scripts/ai-identity-patterns.txt` | `pre-commit` hook, CI |
-| The commit policy itself keeps working | `scripts/check-commit-message.test.sh` | `scripts/check.sh` |
-| `AGENTS.md` stays within 80 lines | `scripts/check.sh` | `pre-commit` hook, CI |
-| `CLAUDE.md` and `GEMINI.md` only import `AGENTS.md` | `scripts/check.sh` | `pre-commit` hook, CI |
-| Hooks are tracked as executable and installed in the clone | `scripts/check.sh` | `pre-commit` hook, CI |
+| Commit messages carry no AI attribution, co-author trailer or session link | `scripts/check-commit-message.sh` with `scripts/ai-attribution-patterns.txt` | `commit-msg` hook, `pre-push` hook, CI |
+| Commits are not authored or committed under an AI tool identity | `scripts/check-commit-identity.sh` with `scripts/ai-identity-patterns.txt` | `pre-commit` hook, `pre-push` hook, CI |
+| No pushed commit breaks the two rules above, whichever hook was skipped | `scripts/check-pushed-commits.sh` | `pre-push` hook |
+| The commit and push policies themselves keep working | `scripts/check-commit-message.test.sh`, `scripts/check-pushed-commits.test.sh` | `scripts/check.sh` |
+| `AGENTS.md` stays within 80 lines | `scripts/check.sh` | `pre-commit` hook, `pre-push` hook, CI |
+| `CLAUDE.md` and `GEMINI.md` only import `AGENTS.md` | `scripts/check.sh` | `pre-commit` hook, `pre-push` hook, CI |
+| Hooks are tracked as executable and installed in the clone | `scripts/check.sh` | `pre-commit` hook, `pre-push` hook, CI |
 
-Hooks can be skipped locally with `--no-verify`. CI runs the same scripts on
-every pushed commit, so a skipped hook still fails the pull request.
+## Local CI
+
+`sh scripts/ci.sh` is the whole pipeline: `scripts/check.sh` followed by the
+commit policy over a range of commits. Without arguments the range is every
+commit not yet on a remote. The GitHub workflow calls the same script with the
+range of the push or pull request, so there is one definition of CI.
+
+The `pre-push` hook runs the pipeline for exactly the commits being pushed and
+stops the push when it fails. Hooks can be skipped with `--no-verify`; the
+GitHub workflow then fails instead.
+
+The local run uses the working tree and the shell on your machine. GitHub runs
+a clean checkout on Ubuntu, so it remains the final word.
 
 ## Pending until application code exists
 
