@@ -41,6 +41,15 @@ fi
 sh scripts/check-commit-message.test.sh || failures=$((failures + 1))
 sh scripts/check-pushed-commits.test.sh || failures=$((failures + 1))
 
+if [ ! -d node_modules ]; then
+  fail "dependencies are not installed" "sh scripts/setup.sh"
+else
+  pnpm exec biome check . || failures=$((failures + 1))
+  pnpm exec tsc --noEmit || failures=$((failures + 1))
+  node scripts/check-comments.mjs || failures=$((failures + 1))
+  pnpm exec vitest run || failures=$((failures + 1))
+fi
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures check(s) failed" >&2
   exit 1

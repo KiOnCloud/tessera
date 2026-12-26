@@ -1,0 +1,13 @@
+# SPDX identifiers a dependency may carry. Each one permits use inside a
+# project licensed under PolyForm Noncommercial 1.0.0. MPL-2.0 is file-level
+# copyleft: allowed for unmodified dependencies only.
+0BSD
+Apache-2.0
+BlueOak-1.0.0
+BSD-2-Clause
+BSD-3-Clause
+CC0-1.0
+ISC
+MIT
+MPL-2.0
+Unlicense

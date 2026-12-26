@@ -11,14 +11,15 @@ product vocabulary before naming anything.
 
 | When | Run |
 |---|---|
-| Once after cloning | `sh scripts/setup.sh` |
+| Once after cloning, and after dependencies change | `sh scripts/setup.sh` |
 | Before every commit, and before saying work is done | `sh scripts/check.sh` |
-| Before pushing, to run what GitHub will run | `sh scripts/ci.sh` |
+| Before pushing a large change, to run what GitHub will run | `sh scripts/ci.sh` |
 
 `scripts/check.sh` is the definition of "passing". If it passes and the change
 is still wrong, the fix includes a new check, not only the code. `scripts/ci.sh`
-adds the commit policy for commits not yet pushed; the `pre-push` hook and the
-GitHub workflow both run it, so a local pass predicts the remote result.
+is the full pipeline: it adds the dependency licence check and the commit policy
+for commits not yet pushed. GitHub runs it on every push; the `pre-push` hook
+runs only the fast tier, `scripts/check.sh` and the commit policy.
 
 ## How this repository is governed
 

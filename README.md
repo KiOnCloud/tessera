@@ -20,26 +20,33 @@ Required Notice: Copyright (c) 2026 KiOnCloud (https://github.com/KiOnCloud)
 
 ## Contributing
 
-After cloning, install the git hooks:
+During the MVP the project takes issues, not pull requests from outside the
+team. [CONTRIBUTING.md](CONTRIBUTING.md) explains why.
+
+## Development
+
+You need Node.js (the version in `.node-version`) and pnpm (the version in
+`package.json`). After cloning, install the git hooks and the dependencies:
 
 ```sh
 sh scripts/setup.sh
 ```
 
-Before committing:
+Before committing, run the fast tier: formatting, lint, types, the comment
+check and unit tests.
 
 ```sh
 sh scripts/check.sh
 ```
 
-To run the same pipeline as GitHub before pushing:
+Before pushing a large change, run the full pipeline that GitHub runs:
 
 ```sh
 sh scripts/ci.sh
 ```
 
-The `pre-push` hook runs it for you and stops the push when it fails. On
-Windows, run these commands from Git Bash.
+The `pre-commit` and `pre-push` hooks run the fast tier for you. On Windows,
+run these commands from Git Bash.
 
 Commit messages must not credit an AI tool as author or co-author, and must not
 link to an AI session. The hooks reject such commits and CI checks every pushed
