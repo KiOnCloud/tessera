@@ -44,7 +44,7 @@
                     "message": "Only server/db, server/repo and server/platform may import drizzle-orm. Call a function from apps/web/src/server/repo, or add one there."
                   },
                   {
-                    "group": ["cloudflare:*", "@libsql/*", "@libsql/**"],
+                    "group": ["cloudflare:*", "@libsql/*", "@libsql/**", "nodemailer"],
                     "message": "This module exists on one runtime only. Import platform from apps/web/src/server/platform and use its db, env or mailer."
                   }
                 ]
@@ -70,7 +70,7 @@
                 },
                 "patterns": [
                   {
-                    "group": ["cloudflare:*", "@libsql/*", "@libsql/**"],
+                    "group": ["cloudflare:*", "@libsql/*", "@libsql/**", "nodemailer"],
                     "message": "This module exists on one runtime only. Import platform from apps/web/src/server/platform and use its db, env or mailer."
                   }
                 ]
@@ -116,7 +116,7 @@
                     "message": "Only server/db, server/repo and server/platform may import drizzle-orm. Call a function from apps/web/src/server/repo, or add one there."
                   },
                   {
-                    "group": ["cloudflare:*", "@libsql/*", "@libsql/**"],
+                    "group": ["cloudflare:*", "@libsql/*", "@libsql/**", "nodemailer"],
                     "message": "This module exists on one runtime only. Import platform from apps/web/src/server/platform and use its db, env or mailer."
                   }
                 ]
@@ -146,7 +146,7 @@
                     "message": "Only server/db, server/repo and server/platform may import drizzle-orm. Call a function from apps/web/src/server/repo, or add one there."
                   },
                   {
-                    "group": ["cloudflare:*", "@libsql/*", "@libsql/**"],
+                    "group": ["cloudflare:*", "@libsql/*", "@libsql/**", "nodemailer"],
                     "message": "This module exists on one runtime only. Import platform from apps/web/src/server/platform and use its db, env or mailer."
                   },
                   {

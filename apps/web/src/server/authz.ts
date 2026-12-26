@@ -1,0 +1,78 @@
+export const ROLES = ["owner", "developer", "translator"] as const;
+export type Role = (typeof ROLES)[number];
+
+type Rule = { scope: "account" } | { scope: "workspace"; roles: readonly Role[] };
+
+export const RULES = {
+  "account.signOut": { scope: "account" },
+  "workspace.create": { scope: "account" },
+  "workspace.switch": { scope: "account" },
+  "invitation.accept": { scope: "account" },
+  "member.list": { scope: "workspace", roles: ROLES },
+  "member.invite": { scope: "workspace", roles: ["owner"] },
+  "member.update": { scope: "workspace", roles: ["owner"] },
+  "member.remove": { scope: "workspace", roles: ["owner"] },
+  "invitation.cancel": { scope: "workspace", roles: ["owner"] },
+} as const satisfies Record<string, Rule>;
+
+export type Action = keyof typeof RULES;
+export type AccountAction = {
+  [A in Action]: (typeof RULES)[A] extends { scope: "account" } ? A : never;
+}[Action];
+export type WorkspaceAction = Exclude<Action, AccountAction>;
+
+export type SignedInUser = { id: string; email: string; name: string };
+export type Membership = {
+  workspaceId: string;
+  memberId: string;
+  role: Role;
+  languages: readonly string[];
+};
+export type Identity = { user: SignedInUser; membership: Membership | null };
+export type Actor = { user: SignedInUser; membership: Membership };
+export type Authorized<A extends Action> = A extends WorkspaceAction
+  ? Actor
+  : { user: SignedInUser };
+
+export class AuthzError extends Error {
+  readonly status: 401 | 403;
+
+  constructor(status: 401 | 403, message: string) {
+    super(message);
+    this.name = "AuthzError";
+    this.status = status;
+  }
+}
+
+export function isRole(value: unknown): value is Role {
+  return ROLES.some((role) => role === value);
+}
+
+export function can(role: Role, action: WorkspaceAction): boolean {
+  const roles: readonly Role[] = RULES[action].roles;
+  return roles.includes(role);
+}
+
+export function authorize<A extends Action>(action: A, identity: Identity | null): Authorized<A>;
+export function authorize(
+  action: Action,
+  identity: Identity | null,
+): Actor | { user: SignedInUser } {
+  if (identity === null) {
+    throw new AuthzError(401, "Sign in to continue.");
+  }
+  const rule: Rule = RULES[action];
+  if (rule.scope === "account") {
+    return { user: identity.user };
+  }
+  if (identity.membership === null) {
+    throw new AuthzError(403, "You are not a member of the selected workspace.");
+  }
+  if (!rule.roles.includes(identity.membership.role)) {
+    throw new AuthzError(
+      403,
+      `Your role (${identity.membership.role}) is not allowed to do this (${action}).`,
+    );
+  }
+  return { user: identity.user, membership: identity.membership };
+}

@@ -46,6 +46,13 @@ const cases = [
   },
   { fixture: "import-libsql.ts", rule: null, at: [platform] },
   {
+    fixture: "import-nodemailer.ts",
+    rule: restrictedImports,
+    hint: "server/platform",
+    at: [route, hook, repo, schema, core],
+  },
+  { fixture: "import-nodemailer.ts", rule: null, at: [platform] },
+  {
     fixture: "import-cloudflare.ts",
     rule: restrictedImports,
     at: [route, hook, repo, schema, core],

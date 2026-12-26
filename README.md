@@ -7,8 +7,8 @@ the web, AI drafts what is missing, and approved translations return to the
 repository through a CLI.
 
 **Status:** early development. The app skeleton builds and runs on Cloudflare
-Workers and on Node; no product feature is built yet. See
-[docs/feature-map.md](docs/feature-map.md) for what is planned.
+Workers and on Node, with accounts, workspaces and team invitations. See
+[docs/feature-map.md](docs/feature-map.md) for what is built and what is planned.
 
 ## Licence
 
@@ -60,6 +60,35 @@ The same source builds for either runtime:
 ```sh
 pnpm --filter @tessera/web run build:node      # then: pnpm --filter @tessera/web start
 pnpm --filter @tessera/web run build:workers   # then: wrangler deploy, from apps/web
+```
+
+### Configuration
+
+The Node server reads environment variables. The Worker reads the same names
+from `vars` in `apps/web/wrangler.jsonc`, and `BETTER_AUTH_SECRET` from a
+secret (locally from `apps/web/.dev.vars`; copy `.dev.vars.example`).
+
+| Name | Meaning | Default |
+|---|---|---|
+| `BETTER_AUTH_SECRET` | Signs sessions. Required in production. | none |
+| `APP_URL` | Public address, used in invite and reset links | the address of the request |
+| `SIGNUP_MODE` | `invite` or `open` | `invite` |
+| `SIGNUP_ALLOWLIST` | Comma-separated emails that may sign up without an invitation | empty |
+| `MAIL_FROM` | Sender address. Without it no email is sent and invitations are shared as links. | none |
+| `SMTP_URL` | Node only: the SMTP server, for example `smtps://user:pass@host` | none |
+| `DATABASE_URL` | Node only: the libSQL database | `file:./data/tessera.db` |
+
+On a new server the first person to sign up needs no invitation; create that
+account before sharing the address. With `SIGNUP_MODE=invite` everyone after
+that needs an invite link or an allow-listed email. The Worker sends email
+through the `EMAIL` binding of Cloudflare Email Sending, which needs a domain
+onboarded to it.
+
+### Browser tests
+
+```sh
+pnpm --filter @tessera/web exec playwright install chromium   # once
+pnpm --filter @tessera/web run build:node && pnpm --filter @tessera/web run e2e
 ```
 
 Commit messages must not credit an AI tool as author or co-author, and must not

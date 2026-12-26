@@ -2,7 +2,7 @@
 
 The product described from the user's side. These names are the shared
 vocabulary: use them for routes, components, tables, tests and commit scopes.
-Nothing here is built yet.
+Built so far: accounts, workspaces and Team. Everything else is planned.
 
 ## People
 
@@ -17,6 +17,9 @@ Nothing here is built yet.
 | Term | Meaning |
 |---|---|
 | Workspace | One company or team. All data belongs to a workspace. |
+| Member | A person in a workspace, with one role and, for a translator, assigned languages |
+| Invitation | An offer for one email address to join a workspace with a role and languages |
+| Invite link | The link that accepts an invitation. It works once, expires after 7 days, and only its hash is stored |
 | Project | One software product: a source language and its target languages |
 | Key | A named string in the product, such as `checkout.pay` |
 | Source | The text of a key in the source language |
@@ -43,7 +46,9 @@ Nothing here is built yet.
 | Files | Imports a source or translation file with a preview of what will change, exports one language or all |
 | Glossary | Maintains terms; sees them underlined in the source |
 | AI draft | Fills missing tiles with drafts that still need review |
-| Team | Invites members, assigns roles and languages |
+| Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in, resets a forgotten password by email |
+| Workspaces | Creates a workspace and switches between the workspaces they belong to |
+| Team | Invites members by link or email, assigns roles and languages, renews or cancels invitations, removes members |
 | API keys | Creates and revokes a key for one project |
 | CLI | Pushes the source file, pulls translations, checks coverage in CI |
 
