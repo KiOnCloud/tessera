@@ -1,0 +1,47 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$root"
+
+agents_line_budget=80
+failures=0
+
+fail() {
+  echo "FAIL $1" >&2
+  echo "     fix: $2" >&2
+  failures=$((failures + 1))
+}
+
+agents_lines=$(wc -l <AGENTS.md | tr -d ' ')
+if [ "$agents_lines" -gt "$agents_line_budget" ]; then
+  fail "AGENTS.md has $agents_lines lines, budget is $agents_line_budget" \
+    "move the rule into a check under scripts/ or a doc under docs/, then delete it from AGENTS.md"
+fi
+
+for pointer in CLAUDE.md GEMINI.md; do
+  if [ "$(tr -d '\r' <"$pointer")" != "@AGENTS.md" ]; then
+    fail "$pointer must contain only the line @AGENTS.md" \
+      "put the guidance in AGENTS.md so every agent reads the same text"
+  fi
+done
+
+for hook in .githooks/commit-msg .githooks/pre-commit; do
+  mode=$(git ls-files -s -- "$hook" | cut -d' ' -f1)
+  if [ "$mode" != "100755" ]; then
+    fail "$hook is not tracked as executable (mode '${mode:-untracked}')" \
+      "git add --chmod=+x $hook"
+  fi
+done
+
+if [ -z "${CI:-}" ] && [ "$(git config --get core.hooksPath || true)" != ".githooks" ]; then
+  fail "git hooks are not installed in this clone" "sh scripts/setup.sh"
+fi
+
+sh scripts/check-commit-message.test.sh || failures=$((failures + 1))
+
+if [ "$failures" -gt 0 ]; then
+  echo "$failures check(s) failed" >&2
+  exit 1
+fi
+echo "all checks pass"

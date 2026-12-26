@@ -1,0 +1,3 @@
+^(claude( code)?|codex|chatgpt|(github )?copilot|gemini( cli)?|antigravity|cursor( agent)?|devin|aider|windsurf) <
+@(anthropic|openai)\.com>
+<cursoragent@

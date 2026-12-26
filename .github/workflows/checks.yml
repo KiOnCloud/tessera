@@ -1,0 +1,36 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Repository checks
+        run: sh scripts/check.sh
+
+      - name: Commit policy
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            sh scripts/check-commits.sh "$PR_BASE..$PR_HEAD"
+          elif [ -z "$(printf '%s' "$PUSH_BEFORE" | tr -d 0)" ]; then
+            sh scripts/check-commits.sh "$PUSH_AFTER"
+          else
+            sh scripts/check-commits.sh "$PUSH_BEFORE..$PUSH_AFTER"
+          fi

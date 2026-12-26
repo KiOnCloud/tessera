@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+root=$(git rev-parse --show-toplevel)
+sh "$root/scripts/check-commit-identity.sh"
+sh "$root/scripts/check.sh"

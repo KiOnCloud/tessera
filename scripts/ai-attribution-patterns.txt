@@ -1,0 +1,9 @@
+^[a-z][a-z -]*by:.*(claude|anthropic|codex|openai|chatgpt|copilot|gemini|antigravity|cursor|devin|aider|windsurf|codeium)
+(generated|created|written|authored|made|built) (with|by|using) .*(claude|codex|chatgpt|copilot|gemini|antigravity|cursor|devin|aider|windsurf|an? (ai|llm))
+🤖
+@(anthropic|openai)\.com
+cursoragent@
+claude\.ai/(code|chat|share|public)
+chatgpt\.com/(codex|share|c/)
+(claude|codex|gemini|antigravity)[- ]session
+session_01[a-z0-9]{10,}
