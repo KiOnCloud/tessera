@@ -1,6 +1,7 @@
 import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { FILE_FORMAT_NAMES } from "@tessera/core/formats/types";
 import { AiSection } from "~/components/settings/ai-section";
+import { ApiKeysSection } from "~/components/settings/api-keys-section";
 import { Button } from "~/components/ui/button";
 import { Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
@@ -135,6 +136,7 @@ function ProjectSettings() {
       </section>
 
       <AiSection status={ai} />
+      {canManage ? <ApiKeysSection slug={slug} /> : null}
     </>
   );
 }

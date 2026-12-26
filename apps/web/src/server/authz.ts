@@ -28,6 +28,9 @@ export const RULES = {
   "glossary.update": { scope: "workspace", roles: ["owner", "developer"] },
   "file.import": { scope: "workspace", roles: ["owner", "developer"] },
   "file.export": { scope: "workspace", roles: ["owner", "developer"] },
+  "apiKey.list": { scope: "workspace", roles: ["owner", "developer"] },
+  "apiKey.create": { scope: "workspace", roles: ["owner", "developer"] },
+  "apiKey.revoke": { scope: "workspace", roles: ["owner", "developer"] },
 } as const satisfies Record<string, Rule>;
 
 export type Action = keyof typeof RULES;

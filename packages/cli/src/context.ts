@@ -1,0 +1,21 @@
+export type Context = {
+  cwd: string;
+  env: Record<string, string | undefined>;
+  fetch: typeof fetch;
+  out: (line: string) => void;
+  err: (line: string) => void;
+};
+
+export class Failure extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "Failure";
+  }
+}
+
+export class UsageError extends Failure {
+  constructor(message: string) {
+    super(message);
+    this.name = "UsageError";
+  }
+}

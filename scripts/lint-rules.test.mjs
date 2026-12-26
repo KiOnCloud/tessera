@@ -22,11 +22,13 @@ const schema = "apps/web/src/server/db";
 const platform = "apps/web/src/server/platform";
 const ai = "apps/web/src/server/ai";
 const core = "packages/core/src";
+const cli = "packages/cli/src/commands";
+const cliRoot = "packages/cli/src";
 const appRoot = "apps/web";
 const appScript = "apps/web/scripts";
 
 /**
- * @typedef {{ fixture: string, rule: string | null, at: string[], hint?: string }} Case
+ * @typedef {{ fixture: string, rule: string | null, at: string[], hint?: string, as?: string }} Case
  * @type {Case[]}
  */
 const cases = [
@@ -72,11 +74,19 @@ const cases = [
     at: [route, hook, repo, platform, core],
   },
   { fixture: "import-anthropic-subpath.ts", rule: null, at: [ai] },
-  { fixture: "import-drizzle.ts", rule: restrictedImports, hint: "server/repo", at: [ai] },
+  { fixture: "import-drizzle.ts", rule: restrictedImports, hint: "server/repo", at: [ai, cli] },
+  { fixture: "import-anthropic.ts", rule: restrictedImports, hint: "server/ai", at: [cli] },
   { fixture: "import-libsql.ts", rule: restrictedImports, hint: "server/platform", at: [ai] },
   { fixture: "import-node-builtin.ts", rule: nodeModules, at: [route, hook, repo, schema, core] },
-  { fixture: "import-node-builtin.ts", rule: null, at: [platform, appRoot, appScript] },
-  { fixture: "read-process-env.ts", rule: processEnv, at: [route, hook, repo, schema, ai, core] },
+  { fixture: "import-node-builtin.ts", rule: null, at: [platform, appRoot, appScript, cli] },
+  {
+    fixture: "read-process-env.ts",
+    rule: processEnv,
+    at: [route, hook, repo, schema, ai, core, cli],
+  },
+  { fixture: "cli-entry.ts", rule: null, at: [cliRoot], as: "index.ts" },
+  { fixture: "cli-entry.ts", rule: processEnv, at: [cli, core] },
+  { fixture: "cli-entry.ts", rule: "lint/suspicious/noConsole", at: [cli] },
   { fixture: "read-process-env.ts", rule: null, at: [platform, appRoot, appScript] },
   {
     fixture: "use-effect.ts",
@@ -96,14 +106,23 @@ const cases = [
   { fixture: "react-default.ts", rule: restrictedImports, at: [route, component, repo, platform] },
   { fixture: "react-default.ts", rule: null, at: [hook] },
   { fixture: "use-state.ts", rule: null, at: [route, component, hook] },
-  { fixture: "import-from-app.ts", rule: restrictedImports, hint: "packages/core", at: [core] },
+  {
+    fixture: "import-from-app.ts",
+    rule: restrictedImports,
+    hint: "packages/core",
+    at: [core, cli],
+  },
   { fixture: "explicit-any.ts", rule: "lint/suspicious/noExplicitAny", at: [route, core, appRoot] },
   {
     fixture: "non-null-assertion.ts",
     rule: "lint/style/noNonNullAssertion",
     at: [route, core, appRoot],
   },
-  { fixture: "console-log.ts", rule: "lint/suspicious/noConsole", at: [route, platform, core] },
+  {
+    fixture: "console-log.ts",
+    rule: "lint/suspicious/noConsole",
+    at: [route, platform, core, cli],
+  },
   { fixture: "console-error.ts", rule: null, at: [route, platform, core] },
   {
     fixture: "floating-promise.ts",
@@ -113,13 +132,13 @@ const cases = [
   { fixture: "awaited-promise.ts", rule: null, at: [route, repo, core, appRoot] },
 ];
 
-const placements = cases.flatMap(({ fixture, rule, at, hint }, caseIndex) =>
+const placements = cases.flatMap(({ fixture, rule, at, hint, as }, caseIndex) =>
   at.map((directory) => ({
     fixture,
     rule,
     hint,
     directory,
-    file: `${directory}/case-${caseIndex}-${fixture}`,
+    file: `${directory}/${as ?? `case-${caseIndex}-${fixture}`}`,
   })),
 );
 

@@ -1,0 +1,161 @@
+import { expect, test } from "vitest";
+import { addWorkspace, createProjectFixture, later, now } from "../../test/project-fixture";
+import { authenticateApiKey } from "./api-auth";
+import { apiKey, apiKeyUsage } from "./db/schema";
+import {
+  createApiKey,
+  KEY_MARK,
+  listApiKeys,
+  MAX_KEYS_PER_PROJECT,
+  revokeApiKey,
+} from "./repo/api-keys";
+import { createProject } from "./repo/projects";
+
+const bearer = (secret: string) => new Headers({ authorization: `Bearer ${secret}` });
+
+async function projectWithKey() {
+  const fixture = await createProjectFixture();
+  const created = await createApiKey(fixture.db, fixture.project, "CI", now);
+  return { ...fixture, ...created };
+}
+
+test("a new key is shown once, stored only as a hash, and listed by its first characters", async () => {
+  const { db, project, key, secret } = await projectWithKey();
+
+  expect(secret.startsWith(KEY_MARK)).toBe(true);
+  expect(secret).toHaveLength(KEY_MARK.length + 43);
+  expect(key).toEqual({
+    id: key.id,
+    name: "CI",
+    prefix: secret.slice(0, 12),
+    createdAt: now.getTime(),
+    lastUsedAt: null,
+  });
+  expect(await listApiKeys(db, project)).toEqual([key]);
+  const [stored] = await db.select().from(apiKey);
+  expect(JSON.stringify(stored)).not.toContain(secret.slice(12));
+  expect(stored?.hash).toHaveLength(43);
+});
+
+test("a valid key opens its own project, by slug or by id, as nobody in particular", async () => {
+  const { db, project, key, secret } = await projectWithKey();
+
+  const access = await authenticateApiKey(db, bearer(secret), project.slug, later);
+  expect(access).toEqual({ project, apiKey: { id: key.id, name: "CI" } });
+  expect((await authenticateApiKey(db, bearer(secret), project.id, later)).project.id).toBe(
+    project.id,
+  );
+  expect((await listApiKeys(db, project))[0]?.lastUsedAt).toBe(later.getTime());
+});
+
+test("a request without a key, with another scheme or with an unknown key is refused with 401", async () => {
+  const { db, project, secret } = await projectWithKey();
+  const refused = (headers: Headers) =>
+    expect(authenticateApiKey(db, headers, project.slug, now)).rejects.toMatchObject({
+      status: 401,
+    });
+
+  await refused(new Headers());
+  await refused(new Headers({ authorization: `Basic ${secret}` }));
+  await refused(bearer(`${secret}x`));
+  await refused(bearer(`${secret.slice(0, 12)}${"A".repeat(35)}`));
+  await refused(bearer(secret.slice(KEY_MARK.length)));
+});
+
+test("a revoked key is refused at once and leaves the list", async () => {
+  const { db, project, key, secret } = await projectWithKey();
+  await authenticateApiKey(db, bearer(secret), project.slug, now);
+
+  await revokeApiKey(db, project, key.id, later);
+
+  await expect(authenticateApiKey(db, bearer(secret), project.slug, later)).rejects.toMatchObject({
+    status: 401,
+    message: "This API key is not valid. It may have been revoked.",
+  });
+  expect(await listApiKeys(db, project)).toEqual([]);
+  await expect(revokeApiKey(db, project, key.id, later)).rejects.toMatchObject({ status: 404 });
+});
+
+test("the key of one project opens no other project, and the answer is the same for a project that does not exist", async () => {
+  const { db, workspaceId, project, secret } = await projectWithKey();
+  const other = await createProject(
+    db,
+    { workspaceId, name: "Other", sourceLang: "en", fileFormat: "json-flat", languages: ["vi"] },
+    now,
+  );
+  const elsewhere = await createProject(
+    db,
+    {
+      workspaceId: await addWorkspace(db, "Globex"),
+      name: "Demo",
+      sourceLang: "en",
+      fileFormat: "json-flat",
+      languages: ["vi"],
+    },
+    now,
+  );
+  const answers = await Promise.all(
+    [other.slug, other.id, elsewhere.id, "no-such-project"].map((ref) =>
+      authenticateApiKey(db, bearer(secret), ref, now).catch((error: unknown) => error),
+    ),
+  );
+
+  for (const answer of answers) {
+    expect(answer).toMatchObject({
+      status: 403,
+      message: "This API key belongs to another project.",
+    });
+  }
+  expect(elsewhere.slug).toBe(project.slug);
+  await expect(
+    revokeApiKey(db, other, (await listApiKeys(db, project))[0]?.id ?? "", now),
+  ).rejects.toMatchObject({ status: 404 });
+});
+
+test("past the limit of a minute the key gets 429 with the seconds to wait, and works again in the next minute", async () => {
+  const { db, project, key, secret } = await projectWithKey();
+  const minute = new Date("2026-03-01T09:00:20.000Z");
+  const call = (at: Date) => authenticateApiKey(db, bearer(secret), project.slug, at, 3);
+
+  await call(minute);
+  await call(minute);
+  await call(minute);
+  await expect(call(minute)).rejects.toMatchObject({
+    status: 429,
+    retryAfterSeconds: 40,
+    message: "Too many requests with this API key. Try again in 40 seconds.",
+  });
+  await expect(call(new Date("2026-03-01T09:00:59.500Z"))).rejects.toMatchObject({
+    retryAfterSeconds: 1,
+  });
+
+  await call(new Date("2026-03-01T09:01:00.000Z"));
+  expect(await db.select().from(apiKeyUsage)).toEqual([
+    { keyId: key.id, windowStart: Date.parse("2026-03-01T09:01:00.000Z"), count: 1 },
+  ]);
+});
+
+test("requests at the same moment cannot pass the limit together, and each key has its own count", async () => {
+  const { db, project, secret } = await projectWithKey();
+  const second = await createApiKey(db, project, "Deploy", now);
+  const call = (key: string) => authenticateApiKey(db, bearer(key), project.slug, now, 2);
+
+  const results = await Promise.allSettled([call(secret), call(secret), call(secret)]);
+
+  expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(2);
+  expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
+  await expect(call(second.secret)).resolves.toMatchObject({ apiKey: { name: "Deploy" } });
+});
+
+test("a project holds a limited number of keys with distinct names", async () => {
+  const { db, project } = await projectWithKey();
+
+  await expect(createApiKey(db, project, "CI", now)).rejects.toMatchObject({ status: 409 });
+  for (let index = 1; index < MAX_KEYS_PER_PROJECT; index += 1) {
+    await createApiKey(db, project, `Key ${index}`, now);
+  }
+  await expect(createApiKey(db, project, "One too many", now)).rejects.toMatchObject({
+    status: 409,
+    message: "A project can have at most 20 API keys. Revoke one you no longer use.",
+  });
+});

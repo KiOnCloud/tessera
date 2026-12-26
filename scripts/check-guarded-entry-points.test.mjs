@@ -61,6 +61,13 @@ describe("server routes", () => {
     expect(found.unguarded).toEqual([{ name: "GET", line: 1 }]);
   });
 
+  test("a handler that checks a project API key is guarded and not public", () => {
+    const found = scan(
+      'export const Route = createFileRoute("/api/v1/x")({ server: { handlers: { GET: guardedKeyRoute("file.export", run), POST: keyRoute("file.import", run) } } });\n',
+    );
+    expect(found).toEqual({ unguarded: [{ name: "POST", line: 1 }], publicNames: [] });
+  });
+
   test("publicRoute handlers are listed as public", () => {
     const found = scan(
       'export const Route = createFileRoute("/api/x")({ server: { handlers: { GET: publicRoute("uptime probe", run) } } });\n',

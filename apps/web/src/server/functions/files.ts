@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { FILE_FORMAT_IDS, MAX_FILE_BYTES } from "@tessera/core/formats/types";
-import { TRANSLATION_STATUSES } from "@tessera/core/status";
 import { guarded } from "../guard";
-import { fields, flag, language, oneOf, text, wholeText } from "../input";
+import { importOf } from "../import-input";
+import { fields, text } from "../input";
 import { platform } from "../platform";
 import {
   applySourceImport,
@@ -20,34 +19,13 @@ export type ImportPreview = SourcePreview | TranslationPreview;
 export type ImportResult =
   ({ kind: "source" } & SourceResult) | ({ kind: "translation" } & TranslationResult);
 
-function importOf(input: unknown) {
+function importWithSlug(input: unknown) {
   const body = fields(input);
-  const common = {
-    slug: text(body.slug, "Project", 60),
-    file: {
-      filename: text(body.filename, "File name", 255),
-      text: wholeText(body.text, "This file", MAX_FILE_BYTES),
-      format: oneOf(body.format, FILE_FORMAT_IDS, "File format"),
-    },
-  };
-  if (oneOf(body.kind, ["source", "translation"], "Kind of file") === "source") {
-    return {
-      ...common,
-      kind: "source" as const,
-      deleteRemoved:
-        body.deleteRemoved === undefined ? false : flag(body.deleteRemoved, "Delete keys"),
-    };
-  }
-  return {
-    ...common,
-    kind: "translation" as const,
-    lang: language(body.lang, "Language"),
-    status: oneOf(body.status, TRANSLATION_STATUSES, "Import as"),
-  };
+  return { slug: text(body.slug, "Project", 60), ...importOf(body) };
 }
 
 export const previewImportFn = createServerFn({ method: "POST" })
-  .validator(importOf)
+  .validator(importWithSlug)
   .handler(
     guarded("file.import", async ({ data, membership }): Promise<ImportPreview> => {
       const project = await requireProject(platform.db, membership.workspaceId, data.slug);
@@ -58,7 +36,7 @@ export const previewImportFn = createServerFn({ method: "POST" })
   );
 
 export const applyImportFn = createServerFn({ method: "POST" })
-  .validator(importOf)
+  .validator(importWithSlug)
   .handler(
     guarded("file.import", async ({ data, user, membership }): Promise<ImportResult> => {
       const project = await requireProject(platform.db, membership.workspaceId, data.slug);

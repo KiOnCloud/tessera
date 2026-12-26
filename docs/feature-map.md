@@ -3,8 +3,8 @@
 The product described from the user's side. These names are the shared
 vocabulary: use them for routes, components, tables, tests and commit scopes.
 Built so far: accounts, workspaces, Team, projects with their target languages,
-the Glossary, Files, the Strings board with its Editor and History, and AI
-draft. API keys and the CLI are planned.
+the Glossary, Files, the Strings board with its Editor and History, AI draft,
+API keys and the CLI.
 
 ## People
 
@@ -40,6 +40,7 @@ language of a project.
 | Glossary term | A word or phrase with a rule: keep it as it is, or use a fixed translation in each language |
 | Check | A rule a translation is tested against. An error blocks approval; a warning does not |
 | Coverage | The share of a language's keys that are approved |
+| API key | A secret that lets a program act on one project with the rights of a developer over its files |
 
 ## Features
 
@@ -55,8 +56,8 @@ language of a project.
 | Workspaces | Creates a workspace and switches between the workspaces they belong to |
 | Projects | Creates a project with a source language and a file format, renames it, adds and removes target languages, sees coverage per language. Removing a language hides its translations; adding it again brings them back |
 | Team | Invites members by link or email, assigns roles and languages, renews or cancels invitations, removes members |
-| API keys | Creates and revokes a key for one project |
-| CLI | Pushes the source file, pulls translations, checks coverage in CI |
+| API keys | An owner or developer creates a named key for one project in its Settings, sees it once, and revokes it |
+| CLI | Runs `tessera` in a repository to push the source file, pull translations, and check coverage in a pipeline |
 
 ## Strings board
 
@@ -115,6 +116,27 @@ Each request for a draft counts as one AI draft for the workspace in that
 calendar month (UTC), whether or not the draft was saved; a request the Claude
 API refused or could not answer is not counted. At the monthly limit the
 buttons are off and say so until the 1st.
+
+## API keys and the CLI
+
+An API key belongs to one project. It is shown once, when it is created; after
+that the project's Settings lists its name, its first characters, when it was
+created and when it was last used. Only a hash of the key is stored. A key can
+do what a developer can do with the project's files: read the status, import a
+file and export one. Revoking a key stops it at once. A key may make 120
+requests a minute.
+
+| Command | What it does |
+|---|---|
+| `tessera init` | Writes `tessera.config.json`: the server, the project, the source file, the format and where each language's file goes |
+| `tessera push` | Sends the source file. `--dry-run` lists new, changed and removed keys and writes nothing; `--delete-removed` deletes keys that left the file |
+| `tessera pull` | Writes the file of every target language. `--approved-only` leaves out translations in review |
+| `tessera status` | Shows coverage per language. `--fail-under <percent>` exits with 1 below that share of approved keys |
+
+The key is read from the `TESSERA_API_KEY` environment variable and is never
+written to the config file. A translation imported with a key has the origin
+Import and no person in its History. [cli.md](cli.md) has the commands, a
+GitHub Actions example and the HTTP API.
 
 ## Checks
 

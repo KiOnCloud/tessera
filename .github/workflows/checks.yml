@@ -38,3 +38,27 @@ jobs:
           else
             sh scripts/ci.sh "$PUSH_AFTER"
           fi
+
+  cli:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm exec vitest run --project cli
+
+      - run: pnpm --filter @tessera/cli run build
+
+      - run: node packages/cli/dist/tessera.mjs --help

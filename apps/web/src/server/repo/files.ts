@@ -1,10 +1,17 @@
+import type {
+  FileNotes,
+  Sample,
+  SourcePreview,
+  SourceResult,
+  TranslationPreview,
+  TranslationResult,
+} from "@tessera/core/api";
 import { LOCALE, localeOf } from "@tessera/core/formats/arb";
 import { adapterFor, fileNameFor, keepsItsBytes } from "@tessera/core/formats/detect";
 import {
   diffSource,
   diffTranslations,
   type SourceDiff,
-  type TextChange,
   type TranslationDiff,
 } from "@tessera/core/formats/diff";
 import { type JsonMember, textNode } from "@tessera/core/formats/json-text";
@@ -38,53 +45,13 @@ const TRANSLATION_COLUMNS = 8;
 const EVENT_COLUMNS = 8;
 
 export type UploadedFile = { filename: string; text: string; format: FileFormatId };
-export type Sample<Item> = { total: number; items: Item[] };
-
-type FileNotes = {
-  filename: string;
-  format: FileFormatId;
-  exportsAs: FileFormatId;
-  reformatted: boolean;
-  locale: string | null;
-};
-
-export type SourcePreview = FileNotes & {
-  kind: "source";
-  added: Sample<string>;
-  changed: Sample<TextChange>;
-  removed: Sample<string>;
-  contextChanged: number;
-  unchanged: number;
-  layoutChanged: boolean;
-};
-
-export type TranslationPreview = FileNotes & {
-  kind: "translation";
-  lang: string;
-  status: TranslationStatus;
-  added: Sample<string>;
-  changed: Sample<TextChange>;
-  statusOnly: Sample<string>;
-  heldForReview: Sample<string>;
-  unknown: Sample<string>;
-  blank: number;
-  unchanged: number;
-};
-
-export type SourceResult = {
-  added: number;
-  changed: number;
-  contextChanged: number;
-  deleted: number;
-  sentBackToReview: number;
-};
-
-export type TranslationResult = {
-  added: number;
-  changed: number;
-  statusOnly: number;
-  heldForReview: number;
-};
+export type {
+  Sample,
+  SourcePreview,
+  SourceResult,
+  TranslationPreview,
+  TranslationResult,
+} from "@tessera/core/api";
 
 export type ExportOptions = {
   languages: readonly string[];

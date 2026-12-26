@@ -27,6 +27,8 @@ jobs:
 
       - run: pnpm --filter @tessera/web run build:node
 
+      - run: pnpm --filter @tessera/cli run build
+
       - run: pnpm --filter @tessera/web run e2e
 
       - uses: actions/upload-artifact@v7

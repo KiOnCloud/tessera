@@ -17,6 +17,12 @@ export default defineConfig({
           include: ["packages/core/src/**/*.test.ts"],
         },
       },
+      {
+        test: {
+          name: "cli",
+          include: ["packages/cli/src/**/*.test.ts"],
+        },
+      },
       "apps/web/vitest.unit.config.ts",
       "apps/web/vitest.libsql.config.ts",
       "apps/web/vitest.d1.config.ts",
