@@ -17,6 +17,7 @@ import {
   deleteKey,
   getCoverage,
   getHistory,
+  getString,
   listStrings,
   saveTranslation,
   updateSource,
@@ -422,6 +423,56 @@ test("the list filters by status within the chosen languages", async () => {
   ]);
   expect(await names({ status: "review", languages: [] })).toEqual([]);
   expect(await names({ status: "review", languages: ["fr"] })).toEqual([]);
+});
+
+test("a filtered list still carries the tiles of every project language", async () => {
+  const { db, workspaceId, actorId } = await createProjectFixture();
+  const demo = await seedDemoProject(db, workspaceId, actorId, now);
+
+  const page = await listStrings(db, demo, { status: "missing", languages: ["de"] });
+
+  expect(page.rows.map((row) => row.name)).toEqual(["cart.empty"]);
+  expect(page.rows[0]?.tiles).toMatchObject({
+    vi: { text: "Giỏ hàng của bạn đang trống", status: "approved" },
+    ja: { text: "カートは空です", status: "approved" },
+  });
+  expect(Object.keys(page.rows[0]?.tiles ?? {}).sort()).toEqual(["ja", "vi"]);
+});
+
+test("one key is read with its tiles, and not from another workspace or after it is deleted", async () => {
+  const { db, project, actorId } = await createProjectFixture();
+  const otherWorkspaceId = await addWorkspace(db, "Other");
+  const otherProject = await createProject(
+    db,
+    {
+      workspaceId: otherWorkspaceId,
+      name: "Other",
+      sourceLang: "en",
+      fileFormat: "arb",
+      languages: ["vi"],
+    },
+    now,
+  );
+  const key = await createKey(db, project, { ...greeting, context: "Home header" }, actorId, now);
+  await saveTranslation(
+    db,
+    project,
+    { keyId: key.id, lang: "vi", text: "Chào, {name}" },
+    actorId,
+    now,
+  );
+
+  expect(await getString(db, project, key.id)).toMatchObject({
+    id: key.id,
+    name: "home.greeting",
+    sourceText: "Hello, {name}",
+    context: "Home header",
+    tiles: { vi: { text: "Chào, {name}", status: "review", stale: false } },
+  });
+  await expect(getString(db, otherProject, key.id)).rejects.toMatchObject({ status: 404 });
+
+  await deleteKey(db, project.workspaceId, key.id, later);
+  await expect(getString(db, project, key.id)).rejects.toMatchObject({ status: 404 });
 });
 
 test("the list searches key names, source text and translations", async () => {

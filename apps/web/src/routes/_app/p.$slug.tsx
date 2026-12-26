@@ -19,7 +19,10 @@ function ProjectLayout() {
         <h1>{project.name}</h1>
       </div>
       <nav className="nav-links sub-nav" aria-label="Project">
-        <Link to="/p/$slug" params={params} activeOptions={{ exact: true }} activeProps={current}>
+        <Link to="/p/$slug/strings" params={params} activeProps={current}>
+          Strings
+        </Link>
+        <Link to="/p/$slug/overview" params={params} activeProps={current}>
           Overview
         </Link>
         <Link to="/p/$slug/glossary" params={params} activeProps={current}>

@@ -48,6 +48,12 @@ is listed as pending, with the point at which it becomes enforceable.
 | A broken file is refused with the line and column of the mistake; a repeated key, a key a format cannot hold and a file over 5 MB are refused before anything is written | `packages/core/src/formats/{json-text,json-flat,json-nested,arb}.test.ts`, `apps/web/src/server/input.test.ts`, `apps/web/src/server/repo/files.integration.test.ts` | `scripts/check.sh`, `scripts/ci.sh` |
 | An import previews without writing; applying it is one write; the same file a second time changes nothing; a changed source sends approved translations back to review with history; keys are deleted only when asked; an approved import still runs the checks; an export equals the imported file; 5,000 keys import and export | `apps/web/src/server/repo/files.integration.test.ts` on D1 and libSQL, `packages/core/src/formats/diff.test.ts` | `scripts/ci.sh`, `scripts/check.sh` |
 | The Files scenario passes in a real browser: a developer imports a source file, imports it again and sees nothing to import, imports translations, changes one source and sees exactly one change, exports a zip whose files equal the expected ones; a translator has no Files link and gets 403 on the export and when replaying the developer's import | `apps/web/e2e/files.spec.ts` | `.github/workflows/e2e.yml` |
+| Text on every tile style, on each of the eight language colours and when a status filter dims the tile, has a contrast of at least 4.5:1 with its background | `scripts/check-tile-contrast.mjs` reading `apps/web/src/styles/tokens.css`, tested by `scripts/check-tile-contrast.test.mjs` | `scripts/check.sh` |
+| The address of the Strings board is read and written by one model: languages shown, status filter, search and open tile survive a round trip, and unknown values fall back to the defaults | `apps/web/src/components/strings/board-model.test.ts` | `scripts/check.sh` |
+| A filtered list of strings still carries the tiles of every project language; one key can be read for a shared link, and not from another workspace or after it is deleted | `apps/web/src/server/repo/strings.integration.test.ts` on D1 and libSQL | `scripts/ci.sh` |
+| The Strings scenario passes in a real browser at 1440px: a developer adds a key, saves a draft, cannot approve while a placeholder is missing, approves with the keyboard, filters, hides a language, reopens the same view from its link, edits the source after being told how many approved translations go back to review, and deletes a key | `apps/web/e2e/strings.spec.ts` | `.github/workflows/e2e.yml` |
+| The Strings board works at 390px with reduced motion and the keyboard alone: the page never scrolls sideways, the Editor is a drawer, `Esc` returns focus to the tile, a save the server refuses is undone with a message, and a translator cannot edit a language that is not assigned to them | `apps/web/e2e/strings.spec.ts` | `.github/workflows/e2e.yml` |
+| A board of 2,000 keys keeps fewer than 40 rows in the page, paints its first page within 1 second on the Node build, and scrolls with at most 5% of frames longer than 50 ms | `apps/web/e2e/strings.spec.ts`, which writes the measured numbers to `scale-measurements.txt` | `.github/workflows/e2e.yml` |
 | The Team scenario passes in a real browser on the Node build: an invited translator joins by link, sees no management controls and gets 403 when replaying an owner's request | `apps/web/e2e/team.spec.ts` | `.github/workflows/e2e.yml` |
 | A pull request shows its evidence: the output of `scripts/ci.sh`, and screenshots for a visible change | `.github/pull_request_template.md` | Review |
 
@@ -104,7 +110,8 @@ The browser tests are a separate workflow, `.github/workflows/e2e.yml`: it
 builds for Node, runs `pnpm --filter @tessera/web run e2e` and keeps the
 screenshots as an artifact. `pnpm --filter @tessera/web run e2e:workers` runs
 the same scenarios against the local Workers build with D1. The scenarios
-share one database and run in order: Team, then project, then Glossary.
+share one database and run in order: Team, project, Glossary, Files, then
+Strings.
 
 The local run uses the working tree and the shell on your machine. GitHub runs
 a clean checkout on Ubuntu, so it remains the final word.

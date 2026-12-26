@@ -18,6 +18,7 @@ import {
   createKey,
   deleteKey,
   getHistory,
+  getString,
   listStrings,
   MAX_PAGE_SIZE,
   saveTranslation,
@@ -72,6 +73,15 @@ export const listStringsFn = createServerFn({ method: "GET" })
       const { slug, ...query } = data;
       const project = await requireProject(platform.db, membership.workspaceId, slug);
       return listStrings(platform.db, project, query);
+    }),
+  );
+
+export const getStringFn = createServerFn({ method: "GET" })
+  .validator((input: unknown) => keyOf(fields(input)))
+  .handler(
+    guarded("string.list", async ({ data, membership }) => {
+      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+      return getString(platform.db, project, data.keyId);
     }),
   );
 

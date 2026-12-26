@@ -49,6 +49,12 @@ export default defineConfig({
       dependencies: ["glossary"],
       use: { ...devices["Desktop Chrome"] },
     },
+    {
+      name: "strings",
+      testMatch: "strings.spec.ts",
+      dependencies: ["files"],
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: {
     ...(onWorkers ? workersServer : nodeServer),

@@ -1,0 +1,154 @@
+import {
+  type InfiniteData,
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type { GlossaryTerm } from "@tessera/core/qa/index";
+import { tileStatus } from "@tessera/core/status";
+import { getGlossaryFn } from "~/server/functions/glossary";
+import { getCoverageFn } from "~/server/functions/projects";
+import {
+  approveTranslationFn,
+  getHistoryFn,
+  getStringFn,
+  listStringsFn,
+  saveTranslationFn,
+} from "~/server/functions/strings";
+import type { Coverage, Cursor, StringRow, StringsPage, Tile } from "~/server/repo/strings";
+import {
+  type BoardQuery,
+  coverageWithMove,
+  pagesWithTile,
+  rowWithTile,
+  type TileRef,
+} from "./board-model";
+
+type RowsData = InfiniteData<StringsPage, Cursor | null>;
+
+export type TileChange = TileRef & {
+  text: string;
+  approve: boolean;
+  next: Tile;
+  previous: Tile | null;
+};
+
+const ROWS = "rows";
+
+const refetchUnlessSeeded = (seed: unknown) => (seed === undefined ? "always" : false);
+
+export const boardKeys = {
+  all: (slug: string) => ["strings", slug] as const,
+  everyRows: (slug: string) => ["strings", slug, ROWS] as const,
+  rows: (slug: string, query: BoardQuery) => ["strings", slug, ROWS, query] as const,
+  row: (slug: string, keyId: string) => ["strings", slug, "row", keyId] as const,
+  coverage: (slug: string) => ["strings", slug, "coverage"] as const,
+  history: (slug: string, at: TileRef) => ["strings", slug, "history", at.keyId, at.lang] as const,
+  glossary: (slug: string) => ["glossary", slug] as const,
+};
+
+export function useBoardRows(slug: string, query: BoardQuery, seed: StringsPage | undefined) {
+  return useInfiniteQuery({
+    queryKey: boardKeys.rows(slug, query),
+    queryFn: ({ pageParam }) => listStringsFn({ data: { slug, ...query, cursor: pageParam } }),
+    initialPageParam: null as Cursor | null,
+    getNextPageParam: (last) => last.nextCursor,
+    placeholderData: keepPreviousData,
+    initialData: seed === undefined ? undefined : { pages: [seed], pageParams: [null] },
+    refetchOnMount: refetchUnlessSeeded(seed),
+  });
+}
+
+export function useCoverage(slug: string, seed: Coverage[] | undefined) {
+  return useQuery({
+    queryKey: boardKeys.coverage(slug),
+    queryFn: () => getCoverageFn({ data: { slug } }),
+    initialData: seed,
+    refetchOnMount: refetchUnlessSeeded(seed),
+  });
+}
+
+export function useGlossaryTerms(slug: string, seed: GlossaryTerm[] | undefined) {
+  return useQuery({
+    queryKey: boardKeys.glossary(slug),
+    queryFn: async (): Promise<GlossaryTerm[]> => (await getGlossaryFn({ data: { slug } })).terms,
+    initialData: seed,
+    refetchOnMount: refetchUnlessSeeded(seed),
+  });
+}
+
+export function useRowOutsideList(slug: string, keyId: string | null) {
+  return useQuery({
+    queryKey: boardKeys.row(slug, keyId ?? ""),
+    queryFn: () => getStringFn({ data: { slug, keyId } }),
+    enabled: keyId !== null,
+  });
+}
+
+export function useHistory(slug: string, at: TileRef, enabled: boolean) {
+  return useQuery({
+    queryKey: boardKeys.history(slug, at),
+    queryFn: () => getHistoryFn({ data: { slug, ...at } }),
+    enabled,
+  });
+}
+
+export function useRefreshBoard(slug: string) {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: boardKeys.all(slug) });
+}
+
+type TileChangeHandlers = {
+  onSaved: (change: TileChange) => void;
+  onRefused: (change: TileChange, why: string) => void;
+};
+
+export function useTileChange(slug: string, handlers: TileChangeHandlers) {
+  const client = useQueryClient();
+
+  const putTile = (at: TileRef, to: Tile | null) => {
+    client.setQueriesData<RowsData>({ queryKey: boardKeys.everyRows(slug) }, (data) =>
+      data === undefined ? data : { ...data, pages: pagesWithTile(data.pages, at, to) },
+    );
+    client.setQueryData<StringRow>(boardKeys.row(slug, at.keyId), (row) =>
+      row === undefined ? row : rowWithTile(row, at, to),
+    );
+  };
+  const put = (at: TileRef, from: Tile | null, to: Tile | null) => {
+    putTile(at, to);
+    client.setQueryData<Coverage[]>(boardKeys.coverage(slug), (coverage) =>
+      coverage === undefined
+        ? coverage
+        : coverageWithMove(coverage, at.lang, tileStatus(from), tileStatus(to)),
+    );
+  };
+
+  return useMutation({
+    mutationFn: (change: TileChange) => {
+      const data = { slug, keyId: change.keyId, lang: change.lang, text: change.text };
+      return change.approve ? approveTranslationFn({ data }) : saveTranslationFn({ data });
+    },
+    onMutate: async (change) => {
+      await client.cancelQueries({ queryKey: boardKeys.coverage(slug) });
+      put(change, change.previous, change.next);
+    },
+    onSuccess: (_saved, change) => {
+      putTile(change, change.next);
+      handlers.onSaved(change);
+    },
+    onError: (error, change) => {
+      put(change, change.next, change.previous);
+      handlers.onRefused(
+        change,
+        error instanceof Error ? error.message : "The server refused this change. Try again.",
+      );
+    },
+    onSettled: (_saved, _error, change) => {
+      void client.invalidateQueries({ queryKey: boardKeys.coverage(slug) });
+      void client.invalidateQueries({ queryKey: boardKeys.history(slug, change) });
+      void client.invalidateQueries({ queryKey: boardKeys.everyRows(slug), refetchType: "none" });
+    },
+  });
+}

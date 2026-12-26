@@ -1,4 +1,4 @@
-import { type Browser, expect, type Page } from "@playwright/test";
+import { type Browser, type BrowserContextOptions, expect, type Page } from "@playwright/test";
 
 export const password = "correct horse battery";
 
@@ -6,8 +6,8 @@ export async function open(page: Page, path: string) {
   await page.goto(path, { waitUntil: "networkidle" });
 }
 
-export async function signedIn(browser: Browser, email: string) {
-  const context = await browser.newContext();
+export async function signedIn(browser: Browser, email: string, options?: BrowserContextOptions) {
+  const context = await browser.newContext(options);
   const page = await context.newPage();
   await open(page, "/sign-in");
   await page.getByLabel("Email").fill(email);
