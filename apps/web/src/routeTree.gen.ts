@@ -23,6 +23,7 @@ import { Route as AppProjectsNewRouteImport } from './routes/_app/projects.new'
 import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AppPSlugIndexRouteImport } from './routes/_app/p.$slug/index'
+import { Route as AppPSlugGlossaryRouteImport } from './routes/_app/p.$slug/glossary'
 import { Route as AppPSlugSettingsRouteImport } from './routes/_app/p.$slug/settings'
 
 const AppRoute = AppRouteImport.update({
@@ -94,6 +95,11 @@ const AppPSlugIndexRoute = AppPSlugIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppPSlugRoute,
 } as any)
+const AppPSlugGlossaryRoute = AppPSlugGlossaryRouteImport.update({
+  id: '/glossary',
+  path: '/glossary',
+  getParentRoute: () => AppPSlugRoute,
+} as any)
 const AppPSlugSettingsRoute = AppPSlugSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/projects/new': typeof AppProjectsNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/p/$slug/settings': typeof AppPSlugSettingsRoute
   '/p/$slug/': typeof AppPSlugIndexRoute
 }
@@ -128,6 +135,7 @@ export interface FileRoutesByTo {
   '/projects/new': typeof AppProjectsNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/p/$slug/settings': typeof AppPSlugSettingsRoute
   '/p/$slug': typeof AppPSlugIndexRoute
 }
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   '/_app/projects/new': typeof AppProjectsNewRoute
   '/_app/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_app/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/_app/p/$slug/settings': typeof AppPSlugSettingsRoute
   '/_app/p/$slug/': typeof AppPSlugIndexRoute
 }
@@ -164,6 +173,7 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/workspaces/new'
     | '/api/auth/$'
+    | '/p/$slug/glossary'
     | '/p/$slug/settings'
     | '/p/$slug/'
   fileRoutesByTo: FileRoutesByTo
@@ -179,6 +189,7 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/workspaces/new'
     | '/api/auth/$'
+    | '/p/$slug/glossary'
     | '/p/$slug/settings'
     | '/p/$slug'
   id:
@@ -196,6 +207,7 @@ export interface FileRouteTypes {
     | '/_app/projects/new'
     | '/_app/workspaces/new'
     | '/api/auth/$'
+    | '/_app/p/$slug/glossary'
     | '/_app/p/$slug/settings'
     | '/_app/p/$slug/'
   fileRoutesById: FileRoutesById
@@ -311,6 +323,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPSlugIndexRouteImport
       parentRoute: typeof AppPSlugRoute
     }
+    '/_app/p/$slug/glossary': {
+      id: '/_app/p/$slug/glossary'
+      path: '/glossary'
+      fullPath: '/p/$slug/glossary'
+      preLoaderRoute: typeof AppPSlugGlossaryRouteImport
+      parentRoute: typeof AppPSlugRoute
+    }
     '/_app/p/$slug/settings': {
       id: '/_app/p/$slug/settings'
       path: '/settings'
@@ -322,11 +341,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppPSlugRouteChildren {
+  AppPSlugGlossaryRoute: typeof AppPSlugGlossaryRoute
   AppPSlugSettingsRoute: typeof AppPSlugSettingsRoute
   AppPSlugIndexRoute: typeof AppPSlugIndexRoute
 }
 
 const AppPSlugRouteChildren: AppPSlugRouteChildren = {
+  AppPSlugGlossaryRoute: AppPSlugGlossaryRoute,
   AppPSlugSettingsRoute: AppPSlugSettingsRoute,
   AppPSlugIndexRoute: AppPSlugIndexRoute,
 }

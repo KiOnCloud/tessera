@@ -87,7 +87,7 @@ export const DEMO_KEYS: readonly DemoKey[] = [
   },
 ];
 
-const approval = { allowed: true, blockingErrors: [] };
+const approval = { allowed: true };
 
 export async function seedDemoProject(
   db: Db,

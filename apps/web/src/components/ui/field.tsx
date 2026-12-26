@@ -26,14 +26,20 @@ type SelectFieldProps = {
   name: string;
   defaultValue: string;
   options: readonly { value: string; label: string }[];
+  onChange?: (value: string) => void;
 };
 
-export function SelectField({ label, name, defaultValue, options }: SelectFieldProps) {
+export function SelectField({ label, name, defaultValue, options, onChange }: SelectFieldProps) {
   const id = useId();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <select id={id} name={name} defaultValue={defaultValue}>
+      <select
+        id={id}
+        name={name}
+        defaultValue={defaultValue}
+        onChange={onChange ? (event) => onChange(event.target.value) : undefined}
+      >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}

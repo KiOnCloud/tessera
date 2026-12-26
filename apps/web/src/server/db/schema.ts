@@ -225,3 +225,30 @@ export const translationEvent = sqliteTable(
   },
   (table) => [index("translation_event_key_lang_idx").on(table.keyId, table.lang)],
 );
+
+export const glossaryTerm = sqliteTable(
+  "glossary_term",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    term: text("term").notNull(),
+    kind: text("kind", { enum: ["keep", "translate"] }).notNull(),
+    caseSensitive: integer("case_sensitive", { mode: "boolean" }).notNull().default(false),
+    note: text("note"),
+  },
+  (table) => [uniqueIndex("glossary_term_project_term_idx").on(table.projectId, table.term)],
+);
+
+export const glossaryTranslation = sqliteTable(
+  "glossary_translation",
+  {
+    termId: text("term_id")
+      .notNull()
+      .references(() => glossaryTerm.id, { onDelete: "cascade" }),
+    lang: text("lang").notNull(),
+    text: text("text").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.termId, table.lang] })],
+);

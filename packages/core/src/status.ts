@@ -66,9 +66,8 @@ export function approve(current: Cell, request: ApprovalRequest): Transition {
   if (isBlank(text)) {
     return { ok: false, reason: "An empty translation cannot be approved." };
   }
-  const firstError = request.blockingErrors[0];
-  if (firstError !== undefined) {
-    return { ok: false, reason: firstError };
+  if (request.blockingErrors.length > 0) {
+    return { ok: false, reason: request.blockingErrors.join(" ") };
   }
   const origin = current !== null && current.text === text ? current.origin : "human";
   return moveTo(current, { text, status: "approved", origin, stale: false });

@@ -37,6 +37,12 @@ export default defineConfig({
       dependencies: ["team"],
       use: { ...devices["Desktop Chrome"] },
     },
+    {
+      name: "glossary",
+      testMatch: "glossary.spec.ts",
+      dependencies: ["project"],
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: {
     ...(onWorkers ? workersServer : nodeServer),

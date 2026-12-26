@@ -1,21 +1,5 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
-
-const password = "correct horse battery";
-
-async function open(page: Page, path: string) {
-  await page.goto(path, { waitUntil: "networkidle" });
-}
-
-async function signedIn(browser: Browser, email: string) {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await open(page, "/sign-in");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Acme" })).toBeVisible();
-  return { context, page };
-}
+import { expect, test } from "@playwright/test";
+import { open, password, signedIn } from "./helpers";
 
 test("a developer creates a project and manages its languages; a translator cannot", async ({
   browser,

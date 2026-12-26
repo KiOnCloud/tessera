@@ -22,7 +22,7 @@ import {
   updateSource,
 } from "./strings";
 
-const allowed = { allowed: true, blockingErrors: [] };
+const allowed = { allowed: true };
 const greeting = { name: "home.greeting", sourceText: "Hello, {name}" };
 
 test("a new key has a missing tile in every language", async () => {
@@ -109,25 +109,96 @@ test("an empty translation is refused and stores nothing", async () => {
   expect(await db.select().from(translationEvent)).toEqual([]);
 });
 
-test("approval is refused for a role that may not approve, or when a check blocks it", async () => {
+test("approval is refused for a role that may not approve", async () => {
   const { db, project, actorId } = await createProjectFixture();
   const key = await createKey(db, project, greeting, actorId, now);
-  const at = { keyId: key.id, lang: "vi", text: "Xin chào" };
+  const at = { keyId: key.id, lang: "vi", text: "Xin chào, {name}" };
 
   await expect(
-    approveTranslation(db, project, at, { allowed: false, blockingErrors: [] }, actorId, now),
+    approveTranslation(db, project, at, { allowed: false }, actorId, now),
   ).rejects.toMatchObject({ status: 403 });
+  expect(await db.select().from(translation)).toEqual([]);
+});
+
+test("a translation that drops a placeholder cannot be approved, typed or already saved", async () => {
+  const { db, project, actorId } = await createProjectFixture();
+  const key = await createKey(db, project, greeting, actorId, now);
+  const at = { keyId: key.id, lang: "vi" };
+
+  await expect(
+    approveTranslation(db, project, { ...at, text: "Xin chào" }, allowed, actorId, now),
+  ).rejects.toMatchObject({ status: 422, message: "Missing {name}." });
+  expect(await db.select().from(translation)).toEqual([]);
+
+  await saveTranslation(db, project, { ...at, text: "Xin chào, {ten}" }, actorId, now);
+  await expect(approveTranslation(db, project, at, allowed, actorId, later)).rejects.toMatchObject({
+    status: 422,
+    message: "Missing {name}. Not in the source: {ten}.",
+  });
+  const page = await listStrings(db, project);
+  expect(page.rows[0]?.tiles.vi).toMatchObject({ status: "review", text: "Xin chào, {ten}" });
+  expect(await getHistory(db, project, at)).toHaveLength(1);
+
+  await approveTranslation(
+    db,
+    project,
+    { ...at, text: "Xin chào, {name}" },
+    allowed,
+    actorId,
+    later,
+  );
+  expect((await listStrings(db, project)).rows[0]?.tiles.vi).toMatchObject({ status: "approved" });
+});
+
+test("a plural translation with broken syntax cannot be approved in an ARB project", async () => {
+  const { db, workspaceId, actorId } = await createProjectFixture();
+  const arb = await createProject(
+    db,
+    { workspaceId, name: "App", sourceLang: "en", fileFormat: "arb", languages: ["pl", "vi"] },
+    now,
+  );
+  const key = await createKey(
+    db,
+    arb,
+    { name: "cups", sourceText: "{count, plural, one {# cup} other {# cups}}" },
+    actorId,
+    now,
+  );
+
   await expect(
     approveTranslation(
       db,
-      project,
-      at,
-      { allowed: true, blockingErrors: ["Placeholder {name} is missing."] },
+      arb,
+      { keyId: key.id, lang: "vi", text: "{count, plural, one {# ly}}" },
+      allowed,
       actorId,
       now,
     ),
-  ).rejects.toMatchObject({ status: 400, message: "Placeholder {name} is missing." });
-  expect(await db.select().from(translation)).toEqual([]);
+  ).rejects.toMatchObject({
+    status: 422,
+    message: 'Every plural or select needs an "other" branch.',
+  });
+  await approveTranslation(
+    db,
+    arb,
+    {
+      keyId: key.id,
+      lang: "pl",
+      text: "{count, plural, one {# filiżanka} few {# filiżanki} many {# filiżanek} other {# filiżanki}}",
+    },
+    allowed,
+    actorId,
+    now,
+  );
+  await approveTranslation(
+    db,
+    arb,
+    { keyId: key.id, lang: "vi", text: "{count, plural, other {# ly}}" },
+    allowed,
+    actorId,
+    now,
+  );
+  expect((await getCoverage(db, arb)).map((entry) => entry.percent)).toEqual([100, 100]);
 });
 
 test("a language outside the project is refused", async () => {
@@ -190,7 +261,7 @@ test("changing only the context leaves translations approved", async () => {
   const { db, workspaceId, project, actorId } = await createProjectFixture();
   const key = await createKey(db, project, greeting, actorId, now);
   const at = { keyId: key.id, lang: "vi" };
-  await approveTranslation(db, project, { ...at, text: "Xin chào" }, allowed, actorId, now);
+  await approveTranslation(db, project, { ...at, text: "Xin chào, {name}" }, allowed, actorId, now);
 
   const result = await updateSource(
     db,
@@ -214,8 +285,14 @@ test("saving or approving a stale tile again clears the stale flag", async () =>
   const { db, workspaceId, project, actorId } = await createProjectFixture();
   const key = await createKey(db, project, greeting, actorId, now);
   const at = { keyId: key.id, lang: "vi" };
-  await approveTranslation(db, project, { ...at, text: "Xin chào" }, allowed, actorId, now);
-  await updateSource(db, workspaceId, { keyId: key.id, sourceText: "Good morning" }, actorId, now);
+  await approveTranslation(db, project, { ...at, text: "Xin chào, {name}" }, allowed, actorId, now);
+  await updateSource(
+    db,
+    workspaceId,
+    { keyId: key.id, sourceText: "Good morning, {name}" },
+    actorId,
+    now,
+  );
 
   await approveTranslation(db, project, at, allowed, actorId, later);
 
@@ -229,7 +306,7 @@ test("a deleted key leaves the list and the coverage, and its name can be used a
   await approveTranslation(
     db,
     project,
-    { keyId: key.id, lang: "vi", text: "Xin chào" },
+    { keyId: key.id, lang: "vi", text: "Xin chào, {name}" },
     allowed,
     actorId,
     now,

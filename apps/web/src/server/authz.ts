@@ -22,6 +22,8 @@ export const RULES = {
   "key.delete": { scope: "workspace", roles: ["owner", "developer"] },
   "translation.save": { scope: "workspace", roles: ROLES },
   "translation.approve": { scope: "workspace", roles: ROLES },
+  "glossary.list": { scope: "workspace", roles: ROLES },
+  "glossary.update": { scope: "workspace", roles: ["owner", "developer"] },
 } as const satisfies Record<string, Rule>;
 
 export type Action = keyof typeof RULES;

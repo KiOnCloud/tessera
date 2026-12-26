@@ -39,6 +39,10 @@ is listed as pending, with the point at which it becomes enforceable.
 | No statement binds more than D1's 100 parameters: bulk writes are split by `chunkRows` | `apps/web/src/server/db/chunk.test.ts`; 5,000 keys written in one batch in `strings.integration.test.ts` on D1 and libSQL | `scripts/check.sh`, `scripts/ci.sh` |
 | A source change, its stale marks and its history are one write; a project or key of one workspace cannot be read or changed from another; coverage and the string list come from the repository, not the client | `apps/web/src/server/repo/{projects,strings}.integration.test.ts` on D1 and libSQL | `scripts/ci.sh` |
 | The project scenario passes in a real browser: a developer creates a project, adds and removes a target language; a translator sees no management controls and gets 403 when replaying the developer's request | `apps/web/e2e/project.spec.ts` | `.github/workflows/e2e.yml` |
+| Placeholders are read back exactly as written, in `{name}`, `{{name}}` and printf syntax, and a text compared with itself never has a blocking error, for any generated text | `packages/core/src/qa/placeholders.property.test.ts` with fast-check, beside the table tests in `packages/core/src/qa/*.test.ts` | `scripts/check.sh` |
+| A translation that drops, renames or adds a placeholder, or whose plural or select syntax cannot be read, cannot be approved: the server runs the checks itself and answers 422, whatever the client sent | `apps/web/src/server/repo/strings.integration.test.ts` on D1 and libSQL | `scripts/ci.sh` |
+| A glossary term and its translations are written together; a term of one project cannot be read or changed from another; only an owner or a developer may change the glossary | `apps/web/src/server/repo/glossary.integration.test.ts` on D1 and libSQL, `apps/web/src/server/authz.test.ts` | `scripts/ci.sh`, `scripts/check.sh` |
+| The Glossary scenario passes in a real browser: a developer adds a kept term and a fixed translation, edits and deletes; a translator reads the list with no controls and gets 403 when replaying the developer's request | `apps/web/e2e/glossary.spec.ts` | `.github/workflows/e2e.yml` |
 | The Team scenario passes in a real browser on the Node build: an invited translator joins by link, sees no management controls and gets 403 when replaying an owner's request | `apps/web/e2e/team.spec.ts` | `.github/workflows/e2e.yml` |
 | A pull request shows its evidence: the output of `scripts/ci.sh`, and screenshots for a visible change | `.github/pull_request_template.md` | Review |
 
@@ -94,7 +98,8 @@ workflow then fails instead.
 The browser tests are a separate workflow, `.github/workflows/e2e.yml`: it
 builds for Node, runs `pnpm --filter @tessera/web run e2e` and keeps the
 screenshots as an artifact. `pnpm --filter @tessera/web run e2e:workers` runs
-the same scenario against the local Workers build with D1.
+the same scenarios against the local Workers build with D1. The scenarios
+share one database and run in order: Team, then project, then Glossary.
 
 The local run uses the working tree and the shell on your machine. GitHub runs
 a clean checkout on Ubuntu, so it remains the final word.
