@@ -20,6 +20,7 @@ const hook = "apps/web/src/hooks";
 const repo = "apps/web/src/server/repo";
 const schema = "apps/web/src/server/db";
 const platform = "apps/web/src/server/platform";
+const ai = "apps/web/src/server/ai";
 const core = "packages/core/src";
 const appRoot = "apps/web";
 const appScript = "apps/web/scripts";
@@ -58,9 +59,24 @@ const cases = [
     at: [route, hook, repo, schema, core],
   },
   { fixture: "import-cloudflare.ts", rule: null, at: [platform] },
+  {
+    fixture: "import-anthropic.ts",
+    rule: restrictedImports,
+    hint: "server/ai",
+    at: [route, component, hook, repo, schema, platform, core],
+  },
+  { fixture: "import-anthropic.ts", rule: null, at: [ai] },
+  {
+    fixture: "import-anthropic-subpath.ts",
+    rule: restrictedImports,
+    at: [route, hook, repo, platform, core],
+  },
+  { fixture: "import-anthropic-subpath.ts", rule: null, at: [ai] },
+  { fixture: "import-drizzle.ts", rule: restrictedImports, hint: "server/repo", at: [ai] },
+  { fixture: "import-libsql.ts", rule: restrictedImports, hint: "server/platform", at: [ai] },
   { fixture: "import-node-builtin.ts", rule: nodeModules, at: [route, hook, repo, schema, core] },
   { fixture: "import-node-builtin.ts", rule: null, at: [platform, appRoot, appScript] },
-  { fixture: "read-process-env.ts", rule: processEnv, at: [route, hook, repo, schema, core] },
+  { fixture: "read-process-env.ts", rule: processEnv, at: [route, hook, repo, schema, ai, core] },
   { fixture: "read-process-env.ts", rule: null, at: [platform, appRoot, appScript] },
   {
     fixture: "use-effect.ts",

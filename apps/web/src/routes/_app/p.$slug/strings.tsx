@@ -4,8 +4,10 @@ import { approve, saveDraft, type TileStatus } from "@tessera/core/status";
 import { useMemo, useRef, useState } from "react";
 import {
   type TileChange,
+  useAiStatus,
   useBoardRows,
   useCoverage,
+  useDraftedTiles,
   useGlossaryTerms,
   useRefreshBoard,
   useRowOutsideList,
@@ -16,6 +18,8 @@ import {
   boardCounts,
   boardQuery,
   defaultLanguages,
+  fillOffer,
+  fillSummary,
   matchesStatus,
   nextReviewTile,
   readBoardSearch,
@@ -30,6 +34,7 @@ import {
 } from "~/components/strings/board-model";
 import { CoverageHeader } from "~/components/strings/coverage-header";
 import { EditorPanel } from "~/components/strings/editor-panel";
+import { SparkIcon } from "~/components/strings/icons";
 import { LanguageChips } from "~/components/strings/language-chips";
 import { languageName } from "~/components/strings/language-name";
 import { NewKeyDialog } from "~/components/strings/new-key-dialog";
@@ -37,10 +42,13 @@ import { SourceEditor } from "~/components/strings/source-editor";
 import { StatusFilter } from "~/components/strings/status-filter";
 import { StringBoard } from "~/components/strings/string-board";
 import { Button } from "~/components/ui/button";
+import { useAiFill } from "~/hooks/use-ai-fill";
 import { useDebouncedCallback } from "~/hooks/use-debounced-callback";
 import { useFocusReturn } from "~/hooks/use-focus-return";
 import { useShortcut } from "~/hooks/use-shortcut";
+import { FILL_RUN_LIMIT } from "~/server/ai/usage";
 import { mayTranslate } from "~/server/authz";
+import { getAiStatusFn } from "~/server/functions/ai";
 import { getGlossaryFn } from "~/server/functions/glossary";
 import { getCoverageFn, getProjectFn } from "~/server/functions/projects";
 import { listStringsFn } from "~/server/functions/strings";
@@ -61,12 +69,13 @@ export const Route = createFileRoute("/_app/p/$slug/strings")({
     const assigned = active?.role === "translator" ? active.languages : [];
     const defaults = defaultLanguages(project.languages, assigned);
     const query = boardQuery(resolveView(deps, project.languages, defaults));
-    const [rows, coverage, glossary] = await Promise.all([
+    const [rows, coverage, glossary, ai] = await Promise.all([
       listStringsFn({ data: { slug, ...query } }),
       getCoverageFn({ data: { slug } }),
       getGlossaryFn({ data: { slug } }),
+      getAiStatusFn(),
     ]);
-    return { queryId: JSON.stringify(query), rows, coverage, terms: glossary.terms };
+    return { queryId: JSON.stringify(query), rows, coverage, terms: glossary.terms, ai };
   },
   component: StringsPage,
 });
@@ -97,6 +106,7 @@ function StringsPage() {
   );
 
   const [notice, setNotice] = useState<string | null>(null);
+  const [fillNotice, setFillNotice] = useState<string | null>(null);
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [opens, setOpens] = useState(0);
@@ -109,6 +119,8 @@ function StringsPage() {
   const board = useBoardRows(slug, query, seed?.queryId === queryId ? seed.rows : undefined);
   const coverage = useCoverage(slug, seed?.coverage).data ?? [];
   const terms = useGlossaryTerms(slug, seed?.terms).data ?? [];
+  const ai = useAiStatus(seed?.ai).data;
+  const drafted = useDraftedTiles(slug);
   const refresh = useRefreshBoard(slug);
   const rows = useMemo(() => board.data?.pages.flatMap((page) => page.rows) ?? [], [board.data]);
   const at = view.selected ?? lastOpened;
@@ -116,8 +128,23 @@ function StringsPage() {
   const outside = useRowOutsideList(slug, at !== null && listed === undefined ? at.keyId : null);
   const editorRow = listed ?? outside.data ?? null;
 
+  const forgetTyped = (at: TileRef) =>
+    setTyped((current) => {
+      const { [tileElementId(at)]: _replaced, ...others } = current;
+      return others;
+    });
+  const aiFill = useAiFill(slug, {
+    onDrafted: (job, tile) => {
+      forgetTyped(job);
+      drafted.show(job, job.previous, tile);
+    },
+    onStopped: (why, during) => (during === "tile" ? setNotice(why) : setFillNotice(why)),
+    onSettled: drafted.settle,
+  });
+
   const change = useTileChange(slug, {
     onSaved: (saved: TileChange) => {
+      aiFill.forget(saved);
       setTyped((current) => {
         const { [tileElementId(saved)]: text, ...others } = current;
         return text === saved.text ? others : current;
@@ -193,6 +220,12 @@ function StringsPage() {
     if (after !== null) pick(after);
   };
 
+  const fillLanguages = shown.filter((lang) => translatable.includes(lang));
+  const offer =
+    ai?.available === true && fillLanguages.length > 0
+      ? fillOffer(coverage, fillLanguages, ai, FILL_RUN_LIMIT)
+      : null;
+  const editorFill = at === null ? undefined : aiFill.marks[at.keyId]?.[at.lang];
   const counts = boardCounts(coverage, shown);
   const keys = coverage[0]?.total ?? rows.length;
   const visible = rows.filter((row) => matchesStatus(row, view.status, shown)).length;
@@ -250,8 +283,43 @@ function StringsPage() {
           onPick={(status: TileStatus | null) => void show({ ...view, status })}
         />
         <span className="strings-toolbar-space" />
+        {aiFill.running ? (
+          <>
+            <span className="fill-progress" role="status">
+              {aiFill.progress === null
+                ? "Finding missing tiles…"
+                : `Drafting ${Math.min(aiFill.progress.done + 1, aiFill.progress.total)} of ${aiFill.progress.total}…`}
+            </span>
+            <Button onClick={aiFill.stop}>Stop</Button>
+          </>
+        ) : offer !== null && (offer.count > 0 || offer.blocked !== null) ? (
+          <Button
+            className="fill-button"
+            disabled={offer.blocked !== null}
+            title={offer.blocked ?? undefined}
+            onClick={() => {
+              setFillNotice(null);
+              aiFill.fill(fillLanguages);
+            }}
+          >
+            <SparkIcon />
+            {offer.blocked === null ? `Draft ${offer.count} missing with AI` : "Draft with AI"}
+          </Button>
+        ) : null}
         {canManage ? <Button onClick={() => setDialog({ kind: "new-key" })}>New key</Button> : null}
       </div>
+
+      {offer?.blocked != null ? <p className="fill-note">{offer.blocked}</p> : null}
+      {fillNotice !== null ? (
+        <p className="form-error" role="alert">
+          {fillNotice}
+        </p>
+      ) : null}
+      {aiFill.summary !== null && !aiFill.running && fillNotice === null ? (
+        <p className="fill-note" role="status">
+          {fillSummary(aiFill.summary)}
+        </p>
+      ) : null}
 
       <div className="strings-layout">
         <div className="strings-main">
@@ -276,6 +344,7 @@ function StringsPage() {
               selected={view.selected}
               terms={terms}
               syntax={syntax}
+              fills={aiFill.marks}
               virtual={shouldVirtualize(keys, project.languages.length)}
               pages={board.data?.pages.length ?? 0}
               hasMore={board.hasNextPage}
@@ -320,6 +389,24 @@ function StringsPage() {
           hasNext={hasNext}
           notice={notice}
           typed={at === null ? null : (typed[tileElementId(at)] ?? null)}
+          ai={
+            ai?.available === true
+              ? {
+                  drafting: editorFill?.state === "drafting",
+                  blocked: ai.limitReached
+                    ? "This workspace has used all its AI drafts for this month."
+                    : aiFill.running
+                      ? "AI is drafting the missing tiles. Wait for it to finish."
+                      : null,
+                  failure: editorFill?.state === "failed" ? editorFill.reason : null,
+                }
+              : null
+          }
+          onDraft={() => {
+            if (at === null || editorRow === null) return;
+            setNotice(null);
+            aiFill.draftTile({ ...at, previous: tileOf(editorRow, at.lang) });
+          }}
           onType={(text) => {
             if (at !== null) setTyped((current) => ({ ...current, [tileElementId(at)]: text }));
           }}

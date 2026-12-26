@@ -8,6 +8,8 @@ import {
 } from "@tanstack/react-query";
 import type { GlossaryTerm } from "@tessera/core/qa/index";
 import { tileStatus } from "@tessera/core/status";
+import type { AiStatus } from "~/server/ai/usage";
+import { getAiStatusFn } from "~/server/functions/ai";
 import { getGlossaryFn } from "~/server/functions/glossary";
 import { getCoverageFn } from "~/server/functions/projects";
 import {
@@ -47,6 +49,7 @@ export const boardKeys = {
   coverage: (slug: string) => ["strings", slug, "coverage"] as const,
   history: (slug: string, at: TileRef) => ["strings", slug, "history", at.keyId, at.lang] as const,
   glossary: (slug: string) => ["glossary", slug] as const,
+  ai: ["ai", "status"] as const,
 };
 
 export function useBoardRows(slug: string, query: BoardQuery, seed: StringsPage | undefined) {
@@ -95,19 +98,17 @@ export function useHistory(slug: string, at: TileRef, enabled: boolean) {
   });
 }
 
-export function useRefreshBoard(slug: string) {
-  const client = useQueryClient();
-  return () => client.invalidateQueries({ queryKey: boardKeys.all(slug) });
+export function useAiStatus(seed: AiStatus | undefined) {
+  return useQuery({
+    queryKey: boardKeys.ai,
+    queryFn: () => getAiStatusFn(),
+    initialData: seed,
+    refetchOnMount: refetchUnlessSeeded(seed),
+  });
 }
 
-type TileChangeHandlers = {
-  onSaved: (change: TileChange) => void;
-  onRefused: (change: TileChange, why: string) => void;
-};
-
-export function useTileChange(slug: string, handlers: TileChangeHandlers) {
+function useTilePut(slug: string) {
   const client = useQueryClient();
-
   const putTile = (at: TileRef, to: Tile | null) => {
     client.setQueriesData<RowsData>({ queryKey: boardKeys.everyRows(slug) }, (data) =>
       data === undefined ? data : { ...data, pages: pagesWithTile(data.pages, at, to) },
@@ -124,6 +125,36 @@ export function useTileChange(slug: string, handlers: TileChangeHandlers) {
         : coverageWithMove(coverage, at.lang, tileStatus(from), tileStatus(to)),
     );
   };
+  return { client, putTile, put };
+}
+
+export function useDraftedTiles(slug: string) {
+  const { client, put } = useTilePut(slug);
+  return {
+    show: (at: TileRef, from: Tile | null, to: Tile) => {
+      put(at, from, to);
+      void client.invalidateQueries({ queryKey: boardKeys.history(slug, at) });
+    },
+    settle: () => {
+      void client.invalidateQueries({ queryKey: boardKeys.coverage(slug) });
+      void client.invalidateQueries({ queryKey: boardKeys.ai });
+      void client.invalidateQueries({ queryKey: boardKeys.everyRows(slug), refetchType: "none" });
+    },
+  };
+}
+
+export function useRefreshBoard(slug: string) {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: boardKeys.all(slug) });
+}
+
+type TileChangeHandlers = {
+  onSaved: (change: TileChange) => void;
+  onRefused: (change: TileChange, why: string) => void;
+};
+
+export function useTileChange(slug: string, handlers: TileChangeHandlers) {
+  const { client, putTile, put } = useTilePut(slug);
 
   return useMutation({
     mutationFn: (change: TileChange) => {

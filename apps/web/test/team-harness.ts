@@ -26,6 +26,12 @@ export async function createTeamHarness(overrides: Partial<Settings> = {}, withM
     signupMode: "invite",
     signupAllowlist: [],
     mailFrom: "tessera@tessera.test",
+    ai: {
+      apiKey: undefined,
+      baseUrl: undefined,
+      model: "claude-sonnet-5-6",
+      monthlyTileLimit: null,
+    },
     ...overrides,
   };
   const auth = createAuth({

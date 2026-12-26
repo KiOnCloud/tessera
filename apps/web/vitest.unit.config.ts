@@ -6,7 +6,7 @@ export default defineConfig({
   test: {
     name: "unit",
     include: ["src/**/*.test.{ts,tsx}"],
-    exclude: ["src/**/*.integration.test.ts"],
+    exclude: ["src/**/*.integration.test.ts", "src/**/*.smoke.test.ts"],
     passWithNoTests: true,
   },
 });

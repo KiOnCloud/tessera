@@ -28,11 +28,14 @@ const fixedPairs = [
   { what: "language chip that is on", text: ["--color-text"], on: ["--color-surface-raised"] },
   { what: "check that passes", text: ["--color-text-soft"], on: ["--color-surface"] },
   { what: "check that fails", text: ["--color-danger"], on: ["--color-surface"] },
+  { what: "AI drafting progress and summary", text: ["--color-text-soft"], on: ["--color-bg"] },
+  { what: "reason an AI draft was not saved", text: ["--color-danger"], on: ["--color-bg"] },
 ];
 
 /** @type {Pair[]} */
 const dimmablePairs = [
   { what: "missing tile label", text: ["--color-text-muted"], on: ["--color-bg"] },
+  { what: "reason an AI draft was not saved", text: ["--color-danger"], on: ["--color-bg"] },
 ];
 
 /**

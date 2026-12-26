@@ -810,3 +810,52 @@ label.editor-section-title {
     white-space: nowrap;
   }
 }
+
+.fill-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fill-progress,
+.fill-note {
+  color: var(--color-text-soft);
+  font-size: 14px;
+}
+
+.fill-note {
+  margin: 0 0 14px;
+}
+
+.tile[data-fill="drafting"] {
+  cursor: progress;
+}
+
+.tile-drafting {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.tile-drafting .shimmer:last-child {
+  width: 60%;
+}
+
+.tile-failed {
+  color: var(--color-danger);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.editor-ai-note {
+  margin: 6px 0 0;
+  color: var(--color-text-soft);
+  font-size: 13px;
+}
+
+.editor-section-head .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

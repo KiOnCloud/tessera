@@ -17,6 +17,7 @@
     "e2e:workers": "rm -rf .wrangler/state/v3/d1 && wrangler d1 migrations apply tessera --local && E2E_TARGET=workers playwright test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "@libsql/client": "0.18.0",
     "@tanstack/react-query": "5.108.10",
     "@tanstack/react-router": "1.172.1",

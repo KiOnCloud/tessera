@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
+import { CLAUDE_STUB_KEY, CLAUDE_STUB_PORT, MONTHLY_LIMIT } from "./e2e/claude-stub";
 
 const onWorkers = process.env.E2E_TARGET === "workers";
 const port = onWorkers ? 3200 : 3100;
@@ -14,6 +15,9 @@ const nodeServer = {
     DATABASE_URL: ":memory:",
     BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
     SIGNUP_MODE: "invite",
+    ANTHROPIC_API_KEY: CLAUDE_STUB_KEY,
+    ANTHROPIC_BASE_URL: `http://127.0.0.1:${CLAUDE_STUB_PORT}`,
+    AI_MONTHLY_CELL_LIMIT: String(MONTHLY_LIMIT),
   },
 };
 const workersServer = {
@@ -53,6 +57,12 @@ export default defineConfig({
       name: "strings",
       testMatch: "strings.spec.ts",
       dependencies: ["files"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "ai",
+      testMatch: "ai.spec.ts",
+      dependencies: ["strings"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],

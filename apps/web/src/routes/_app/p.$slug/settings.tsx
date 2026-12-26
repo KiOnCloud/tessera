@@ -1,8 +1,10 @@
 import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { FILE_FORMAT_NAMES } from "@tessera/core/formats/types";
+import { AiSection } from "~/components/settings/ai-section";
 import { Button } from "~/components/ui/button";
 import { Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { getAiStatusFn } from "~/server/functions/ai";
 import {
   addProjectLanguageFn,
   removeProjectLanguageFn,
@@ -12,11 +14,13 @@ import {
 const projectRoute = getRouteApi("/_app/p/$slug");
 
 export const Route = createFileRoute("/_app/p/$slug/settings")({
+  loader: () => getAiStatusFn(),
   component: ProjectSettings,
 });
 
 function ProjectSettings() {
   const { project, canManage } = projectRoute.useLoaderData();
+  const ai = Route.useLoaderData();
   const router = useRouter();
   const slug = project.slug;
 
@@ -129,6 +133,8 @@ function ProjectSettings() {
           </>
         ) : null}
       </section>
+
+      <AiSection status={ai} />
     </>
   );
 }

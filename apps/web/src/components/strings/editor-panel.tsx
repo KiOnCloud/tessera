@@ -14,7 +14,7 @@ import type { HistoryEvent, StringRow } from "~/server/repo/strings";
 import { useHistory } from "./board-data";
 import { languageColor, statusLine, type TileRef, tileOf } from "./board-model";
 import { CheckList } from "./check-list";
-import { CloseIcon } from "./icons";
+import { CloseIcon, SparkIcon } from "./icons";
 import { languageName } from "./language-name";
 import { MarkedText } from "./marked-text";
 
@@ -30,12 +30,16 @@ type EditorPanelProps = {
   hasNext: boolean;
   notice: string | null;
   typed: string | null;
+  ai: EditorAi | null;
+  onDraft: () => void;
   onType: (text: string) => void;
   onClose: () => void;
   onSave: (text: string) => void;
   onApprove: (text: string) => void;
   onEditSource: () => void;
 };
+
+export type EditorAi = { drafting: boolean; blocked: string | null; failure: string | null };
 
 const focusWhenShown = (node: HTMLTextAreaElement | null) => node?.focus({ preventScroll: true });
 
@@ -77,7 +81,7 @@ function History({ slug, at, lang }: { slug: string; at: TileRef; lang: string }
 }
 
 export function EditorPanel(props: EditorPanelProps) {
-  const { open, project, at, row, terms, mayTranslate, canManage, hasNext, notice } = props;
+  const { open, project, at, row, terms, mayTranslate, canManage, hasNext, notice, ai } = props;
   const fieldId = useId();
 
   if (at === null || row === null) {
@@ -104,6 +108,7 @@ export function EditorPanel(props: EditorPanelProps) {
   const canSave = mayTranslate && saved.ok && saved.history.length > 0;
   const canApprove = approved.ok && approved.history.length > 0;
   const settled = tileStatus(tile) === "approved" && draft === tile?.text;
+  const offersAi = ai !== null && mayTranslate && tileStatus(tile) !== "approved";
   const style = { "--lang": languageColor(project.languages, at.lang) } as CSSProperties;
 
   return (
@@ -148,9 +153,25 @@ export function EditorPanel(props: EditorPanelProps) {
             {row.context === null ? null : <p className="editor-context">{row.context}</p>}
           </div>
           <div>
-            <label className="editor-section-title" htmlFor={fieldId}>
-              Translation
-            </label>
+            <div className="editor-section-head">
+              <label className="editor-section-title" htmlFor={fieldId}>
+                Translation
+              </label>
+              {offersAi ? (
+                <Button
+                  className="btn-small"
+                  disabled={ai.drafting || ai.blocked !== null}
+                  title={ai.blocked ?? undefined}
+                  onClick={props.onDraft}
+                >
+                  <SparkIcon />
+                  {ai.drafting ? "Drafting…" : "Draft with AI"}
+                </Button>
+              ) : null}
+            </div>
+            {offersAi && ai.blocked !== null ? (
+              <p className="editor-ai-note">{ai.blocked}</p>
+            ) : null}
             <textarea
               id={fieldId}
               className="editor-input"
@@ -195,7 +216,7 @@ export function EditorPanel(props: EditorPanelProps) {
             <p className="note">You are not assigned to translate {languageName(at.lang)}.</p>
           )}
           <p className="form-error" role="alert">
-            {notice}
+            {notice ?? ai?.failure ?? null}
           </p>
           <History slug={project.slug} at={at} lang={at.lang} />
         </div>
