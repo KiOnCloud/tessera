@@ -1,3 +1,4 @@
+import { AiDataNote } from "~/components/app/ai-data-note";
 import type { AiStatus } from "~/server/ai/usage";
 
 const count = new Intl.NumberFormat("en");
@@ -44,11 +45,7 @@ export function AiSection({ status }: { status: AiStatus }) {
           This workspace has reached its monthly limit. AI drafting starts again on the 1st.
         </p>
       ) : null}
-      <p className="note">
-        Drafting sends the source text, its context, the glossary terms it contains and up to three
-        approved translations from this project to the Claude API. Nothing is sent until someone
-        presses a Draft with AI button.
-      </p>
+      <AiDataNote className="note" />
     </section>
   );
 }

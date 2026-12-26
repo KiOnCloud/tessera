@@ -4,7 +4,8 @@ The product described from the user's side. These names are the shared
 vocabulary: use them for routes, components, tables, tests and commit scopes.
 Built so far: accounts, workspaces, Team, projects with their target languages,
 the Glossary, Files, the Strings board with its Editor and History, AI draft,
-API keys and the CLI.
+API keys and the CLI. [self-hosting.md](self-hosting.md) and
+[deploy-cloudflare.md](deploy-cloudflare.md) describe the two ways it runs.
 
 ## People
 
@@ -37,6 +38,8 @@ language of a project.
 | Approved | A tile a permitted person has approved |
 | Stale | A translation written before the source last changed |
 | Origin | Who wrote a translation: a person, AI, or an import |
+| Hosted service | Tessera run by KiOnCloud on Cloudflare, where sign-up is by invitation |
+| Self-hosted instance | Tessera run by someone else from the Docker image, for noncommercial use |
 | Glossary term | A word or phrase with a rule: keep it as it is, or use a fixed translation in each language |
 | Check | A rule a translation is tested against. An error blocks approval; a warning does not |
 | Coverage | The share of a language's keys that are approved |

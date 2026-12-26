@@ -7,6 +7,7 @@ import { createTransport } from "nodemailer";
 import * as schema from "../db/schema";
 import type { Mailer, Platform } from "./index";
 import { readSettings } from "./settings";
+import { backUpBeforeMigrating } from "./sqlite-backup";
 
 const databaseUrl = process.env.DATABASE_URL ?? "file:./data/tessera.db";
 const migrationsFolder = process.env.MIGRATIONS_DIR ?? "./drizzle";
@@ -16,7 +17,12 @@ if (databaseUrl.startsWith("file:")) {
   mkdirSync(dirname(databaseUrl.slice("file:".length)), { recursive: true });
 }
 
-const db = drizzle(createClient({ url: databaseUrl }), { schema });
+const client = createClient({ url: databaseUrl });
+const db = drizzle(client, { schema });
+const backup = await backUpBeforeMigrating(client, databaseUrl, migrationsFolder, new Date());
+if (backup !== null) {
+  console.info(`the database was copied to ${backup} before applying new migrations`);
+}
 await migrate(db, { migrationsFolder });
 
 function createSmtpMailer(): Mailer | null {

@@ -7,6 +7,7 @@
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
     "verbatimModuleSyntax": false,
+    "allowImportingTsExtensions": true,
     "types": ["node", "vite/client", "@cloudflare/vitest-plugin/types"],
     "paths": {
       "~/*": ["./src/*"]

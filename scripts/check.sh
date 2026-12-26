@@ -45,6 +45,7 @@ fi
 
 sh scripts/check-commit-message.test.sh || failures=$((failures + 1))
 sh scripts/check-pushed-commits.test.sh || failures=$((failures + 1))
+sh apps/web/scripts/deploy-workers.test.sh || failures=$((failures + 1))
 
 if [ ! -d node_modules ]; then
   fail "dependencies are not installed" "sh scripts/setup.sh"
@@ -54,6 +55,7 @@ else
   node scripts/check-comments.mjs || failures=$((failures + 1))
   node scripts/check-guarded-entry-points.mjs || failures=$((failures + 1))
   node scripts/check-tile-contrast.mjs || failures=$((failures + 1))
+  node scripts/check-licence-notices.mjs || failures=$((failures + 1))
   pnpm exec vitest run --project scripts --project core --project cli --project unit || failures=$((failures + 1))
 fi
 

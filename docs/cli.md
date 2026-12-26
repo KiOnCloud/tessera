@@ -23,8 +23,8 @@ That writes `packages/cli/tessera-cli-0.0.0.tgz`. In your own project, install
 that file as a development dependency with `npm install --save-dev` and the
 path to it. `npx tessera` then runs the command.
 
-The package is under the PolyForm Noncommercial License 1.0.0 and carries its
-`LICENSE` file.
+The package is under the [PolyForm Noncommercial License 1.0.0](../LICENSE),
+for noncommercial use only, and carries its `LICENSE` file.
 
 ## Set up a repository
 

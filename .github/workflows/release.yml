@@ -1,0 +1,48 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: |
+          image="ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          version="${GITHUB_REF_NAME#v}"
+          echo "image=$image" >>"$GITHUB_ENV"
+          echo "version=$version" >>"$GITHUB_ENV"
+          docker build \
+            --label "org.opencontainers.image.version=$version" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$image:$version" \
+            --tag "$image:latest" \
+            .
+
+      - name: Start it and wait until it is healthy
+        run: |
+          docker run --detach --name released \
+            --env BETTER_AUTH_SECRET="$(openssl rand -hex 32)" \
+            "$image:$version"
+          for attempt in $(seq 1 30); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' released)
+            [ "$state" = "healthy" ] && break
+            sleep 2
+          done
+          docker logs released
+          [ "$state" = "healthy" ]
+          [ "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.licenses"}}' released)" = "PolyForm-Noncommercial-1.0.0" ]
+          docker exec released test -f /app/LICENSE
+
+      - name: Push the image
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+          docker push --all-tags "$image"

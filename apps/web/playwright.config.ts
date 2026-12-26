@@ -4,7 +4,8 @@ import { CLAUDE_STUB_KEY, CLAUDE_STUB_PORT, MONTHLY_LIMIT } from "./e2e/claude-s
 
 const onWorkers = process.env.E2E_TARGET === "workers";
 const port = onWorkers ? 3200 : 3100;
-const baseURL = `http://localhost:${port}`;
+const deployedUrl = process.env.E2E_BASE_URL?.replace(/\/+$/, "");
+const baseURL = deployedUrl ?? `http://localhost:${port}`;
 const inCi = Boolean(process.env.CI);
 
 const nodeServer = {
@@ -72,9 +73,13 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
   ],
-  webServer: {
-    ...(onWorkers ? workersServer : nodeServer),
-    url: `${baseURL}/api/health`,
-    reuseExistingServer: false,
-  },
+  ...(deployedUrl === undefined
+    ? {
+        webServer: {
+          ...(onWorkers ? workersServer : nodeServer),
+          url: `${baseURL}/api/health`,
+          reuseExistingServer: false,
+        },
+      }
+    : {}),
 });

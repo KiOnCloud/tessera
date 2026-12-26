@@ -6,17 +6,24 @@ Developers push translation files in, translators edit and approve strings on
 the web, AI drafts what is missing, and approved translations return to the
 repository through a CLI.
 
-**Status:** early development. The app skeleton builds and runs on Cloudflare
-Workers and on Node, with accounts, workspaces, team invitations, projects, a glossary, file
-import and export, the Strings board where translations are written and approved, AI drafts,
-API keys and the `tessera` command. See [docs/feature-map.md](docs/feature-map.md) for what
-is built and [docs/cli.md](docs/cli.md) for syncing a repository.
+**Status:** first release in preparation. The app runs on Cloudflare Workers and on Node,
+with accounts, workspaces, team invitations, projects, a glossary, file import and export,
+the Strings board where translations are written and approved, AI drafts, API keys and the
+`tessera` command. See [docs/feature-map.md](docs/feature-map.md) for what is built.
+
+## Run it
+
+- On your own server, with Docker: [docs/self-hosting.md](docs/self-hosting.md).
+- Sync a repository with the `tessera` command: [docs/cli.md](docs/cli.md).
+- How the hosted service is deployed to Cloudflare:
+  [docs/deploy-cloudflare.md](docs/deploy-cloudflare.md).
 
 ## Licence
 
 Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 You may use, modify and share this software for noncommercial purposes.
-Commercial use is not permitted. This is not an OSI-approved open source
+Commercial use is not permitted without a commercial licence from KiOnCloud;
+[docs/self-hosting.md](docs/self-hosting.md) says how to ask for one. This is not an OSI-approved open source
 licence.
 
 Required Notice: Copyright (c) 2026 KiOnCloud (https://github.com/KiOnCloud)
@@ -68,8 +75,13 @@ The same source builds for either runtime:
 
 ```sh
 pnpm --filter @tessera/web run build:node      # then: pnpm --filter @tessera/web start
-pnpm --filter @tessera/web run build:workers   # then: wrangler deploy, from apps/web
+pnpm --filter @tessera/web run build:workers   # then: wrangler deploy --dry-run, from apps/web
 ```
+
+The Node server applies database migrations when it starts, and first copies a
+database that holds data to `backups/` beside it. A real deploy to Cloudflare
+goes through `pnpm --filter @tessera/web run deploy:workers staging`, which
+exports the D1 database before it migrates.
 
 ### Configuration
 
@@ -131,6 +143,15 @@ pnpm --filter @tessera/cli run build   # writes packages/cli/dist/tessera.mjs
 pnpm --filter @tessera/web exec playwright install chromium   # once
 pnpm --filter @tessera/cli run build
 pnpm --filter @tessera/web run build:node && pnpm --filter @tessera/web run e2e
+```
+
+To run the same scenarios against the Docker image, start it with the test
+settings and point the tests at it:
+
+```sh
+BETTER_AUTH_SECRET=$(openssl rand -hex 32) docker compose -f docker-compose.yml -f apps/web/e2e/compose.e2e.yml up --detach --build --wait
+E2E_BASE_URL=http://localhost:3000 pnpm --filter @tessera/web run e2e
+docker compose down --volumes
 ```
 
 The CLI scenario runs the built `tessera` command against the test server, and

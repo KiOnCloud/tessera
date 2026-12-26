@@ -266,6 +266,8 @@ test("a translator works on a phone with the keyboard, with reduced motion, and 
   );
   await expect(greeting).toHaveAccessibleName(/Imported: Chào buổi sáng$/);
   await expect(title(page, "1 of 4 translations approved")).toBeVisible();
+  await expect(tile(page, "order.ready", "Tiếng Việt")).toHaveAttribute("aria-expanded", "true");
+  await expect(input).toBeFocused();
 
   refusing = false;
   await greeting.focus();
