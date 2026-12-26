@@ -24,13 +24,24 @@ export function Field({ label, hint, ...input }: FieldProps) {
 type SelectFieldProps = {
   label: string;
   name: string;
-  defaultValue: string;
+  defaultValue?: string;
+  value?: string;
+  hint?: ReactNode;
   options: readonly { value: string; label: string }[];
   onChange?: (value: string) => void;
 };
 
-export function SelectField({ label, name, defaultValue, options, onChange }: SelectFieldProps) {
+export function SelectField({
+  label,
+  name,
+  defaultValue,
+  value,
+  hint,
+  options,
+  onChange,
+}: SelectFieldProps) {
   const id = useId();
+  const hintId = `${id}-hint`;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
@@ -38,6 +49,8 @@ export function SelectField({ label, name, defaultValue, options, onChange }: Se
         id={id}
         name={name}
         defaultValue={defaultValue}
+        value={value}
+        aria-describedby={hint ? hintId : undefined}
         onChange={onChange ? (event) => onChange(event.target.value) : undefined}
       >
         {options.map((option) => (
@@ -46,6 +59,11 @@ export function SelectField({ label, name, defaultValue, options, onChange }: Se
           </option>
         ))}
       </select>
+      {hint ? (
+        <p id={hintId} className="field-hint">
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }

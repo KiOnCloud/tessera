@@ -91,8 +91,8 @@ describe("text that only looks like a comment", () => {
     expect(forbidden("a.tsx", text)).toEqual([]);
   });
 
-  test("any string literal contains no comment", () => {
-    fc.assert(
+  test("any string literal contains no comment", async () => {
+    await fc.assert(
       fc.property(fc.string(), (value) => {
         const text = `export const value = ${JSON.stringify(value)};\n`;
         expect(findComments(parser, "a.ts", text)).toEqual([]);
@@ -101,9 +101,9 @@ describe("text that only looks like a comment", () => {
     );
   });
 
-  test("a line comment after any string literal is found exactly once", () => {
+  test("a line comment after any string literal is found exactly once", async () => {
     const noteText = fc.string().filter((note) => !/[\r\n\u2028\u2029]/.test(note));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.string(), noteText, (value, note) => {
         const text = `export const value = ${JSON.stringify(value)}; //${note}\n`;
         expect(findComments(parser, "a.ts", text).map((comment) => comment.text)).toEqual([

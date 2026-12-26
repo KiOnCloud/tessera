@@ -89,6 +89,12 @@ const cases = [
   },
   { fixture: "console-log.ts", rule: "lint/suspicious/noConsole", at: [route, platform, core] },
   { fixture: "console-error.ts", rule: null, at: [route, platform, core] },
+  {
+    fixture: "floating-promise.ts",
+    rule: "lint/nursery/noFloatingPromises",
+    at: [route, repo, core, appRoot],
+  },
+  { fixture: "awaited-promise.ts", rule: null, at: [route, repo, core, appRoot] },
 ];
 
 const placements = cases.flatMap(({ fixture, rule, at, hint }, caseIndex) =>

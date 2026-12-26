@@ -30,8 +30,8 @@ function apply(cell: Cell, next: Step): Transition {
   });
 }
 
-test("no sequence of actions leaves a tile approved and stale, or approved and empty", () => {
-  fc.assert(
+test("no sequence of actions leaves a tile approved and stale, or approved and empty", async () => {
+  await fc.assert(
     fc.property(fc.array(step, { maxLength: 40 }), (steps) => {
       let cell: Cell = null;
       for (const next of steps) {
@@ -47,8 +47,8 @@ test("no sequence of actions leaves a tile approved and stale, or approved and e
   );
 });
 
-test("history grows by one entry exactly when an action changes the translation", () => {
-  fc.assert(
+test("history grows by one entry exactly when an action changes the translation", async () => {
+  await fc.assert(
     fc.property(fc.array(step, { maxLength: 40 }), (steps) => {
       let cell: Cell = null;
       let changes = 0;
@@ -65,8 +65,8 @@ test("history grows by one entry exactly when an action changes the translation"
   );
 });
 
-test("a refused action never carries a new state", () => {
-  fc.assert(
+test("a refused action never carries a new state", async () => {
+  await fc.assert(
     fc.property(fc.array(step, { maxLength: 20 }), step, (steps, last) => {
       let cell: Cell = null;
       for (const next of steps) {

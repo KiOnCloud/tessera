@@ -1,0 +1,7 @@
+{
+  "@@locale": "vi",
+  "orderReadyNote": "Đơn của bạn đã sẵn sàng để nhận tại quầy ở {store}.",
+  "checkoutPay": "Thanh toán {amount}",
+  "cartItems": "{count, plural, =0{Giỏ hàng trống} other{{count} món trong giỏ}}",
+  "appName": "Kopi"
+}

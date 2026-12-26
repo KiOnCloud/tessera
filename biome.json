@@ -5,6 +5,7 @@
     "includes": [
       "**",
       "!scripts/lint-fixtures",
+      "!packages/core/fixtures",
       "!**/*.md",
       "!**/routeTree.gen.ts",
       "!**/worker-configuration.d.ts"
@@ -18,7 +19,8 @@
         "noExplicitAny": "error",
         "noConsole": { "level": "error", "options": { "allow": ["error", "warn", "info"] } }
       },
-      "style": { "noNonNullAssertion": "error" }
+      "style": { "noNonNullAssertion": "error" },
+      "nursery": { "noFloatingPromises": "error" }
     }
   },
   "overrides": [

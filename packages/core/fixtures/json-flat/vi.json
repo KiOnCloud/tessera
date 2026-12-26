@@ -1,0 +1,7 @@
+{
+  "order.ready_note": "Đơn của bạn đã sẵn sàng để nhận tại quầy ở {{store}}.",
+  "checkout.pay": "Thanh toán {{amount}}",
+  "home.greeting": "Chào buổi sáng, {{name}}",
+  "cart.items_other": "{{count}} món trong giỏ",
+  "404": "Không tìm thấy trang đó."
+}

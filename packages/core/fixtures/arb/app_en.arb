@@ -1,0 +1,41 @@
+{
+  "@@locale": "en",
+  "@@last_modified": "2026-11-30T09:12:44.120Z",
+  "orderReadyNote": "Your order is ready for pickup at {store}.",
+  "@orderReadyNote": {
+    "description": "Push notification body",
+    "placeholders": {
+      "store": {
+        "type": "String",
+        "example": "Kopi Nguyen Hue"
+      }
+    }
+  },
+  "checkoutPay": "Pay {amount}",
+  "@checkoutPay": {
+    "description": "Primary button on checkout",
+    "placeholders": {
+      "amount": {
+        "type": "double",
+        "format": "currency",
+        "optionalParameters": {
+          "decimalDigits": 2,
+          "symbol": "$"
+        }
+      }
+    }
+  },
+  "cartItems": "{count, plural, =0{Your cart is empty} =1{1 item in your cart} other{{count} items in your cart}}",
+  "@cartItems": {
+    "type": "text",
+    "description": "Cart summary line",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appName": "Kopi",
+  "@appName": {},
+  "signOut": "Sign out"
+}

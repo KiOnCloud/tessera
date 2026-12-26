@@ -7,7 +7,8 @@ the web, AI drafts what is missing, and approved translations return to the
 repository through a CLI.
 
 **Status:** early development. The app skeleton builds and runs on Cloudflare
-Workers and on Node, with accounts, workspaces, team invitations, projects and a glossary. See
+Workers and on Node, with accounts, workspaces, team invitations, projects, a glossary and file
+import and export. See
 [docs/feature-map.md](docs/feature-map.md) for what is built and what is planned.
 
 ## Licence

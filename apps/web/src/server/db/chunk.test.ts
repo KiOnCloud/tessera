@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { chunkRows, MAX_BOUND_PARAMETERS } from "./chunk";
+import { chunkRows, chunkValues, MAX_BOUND_PARAMETERS } from "./chunk";
 
 const rows = (count: number) => Array.from({ length: count }, (_, index) => index);
 
@@ -26,8 +26,8 @@ test("a row wider than one statement, or a nonsense width, is refused", () => {
   expect(() => chunkRows(rows(1), 2.5)).toThrow("positive whole number");
 });
 
-test("chunks keep every row in order and never exceed the parameter limit", () => {
-  fc.assert(
+test("chunks keep every row in order and never exceed the parameter limit", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.integer(), { maxLength: 400 }),
       fc.integer({ min: 1, max: MAX_BOUND_PARAMETERS }),
@@ -41,4 +41,11 @@ test("chunks keep every row in order and never exceed the parameter limit", () =
       },
     ),
   );
+});
+
+test("a list of values leaves room for the other parameters of its statement", () => {
+  expect(chunkValues(rows(250)).map((chunk) => chunk.length)).toEqual([100, 100, 50]);
+  expect(chunkValues(rows(250), 1).map((chunk) => chunk.length)).toEqual([99, 99, 52]);
+  expect(chunkValues([], 1)).toEqual([]);
+  expect(() => chunkValues(rows(1), 100)).toThrow("leave no room for a value");
 });

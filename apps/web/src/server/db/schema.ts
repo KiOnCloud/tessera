@@ -159,6 +159,7 @@ export const project = sqliteTable(
     sourceLang: text("source_lang").notNull(),
     fileFormat: text("file_format").notNull(),
     createdAt: timestamp("created_at").notNull(),
+    layout: text("layout"),
   },
   (table) => [uniqueIndex("project_workspace_slug_idx").on(table.workspaceId, table.slug)],
 );
@@ -188,6 +189,8 @@ export const stringKey = sqliteTable(
     maxLength: integer("max_length"),
     sourceHash: text("source_hash").notNull(),
     deletedAt: timestamp("deleted_at"),
+    position: integer("position"),
+    meta: text("meta"),
   },
   (table) => [uniqueIndex("string_key_project_name_idx").on(table.projectId, table.name)],
 );

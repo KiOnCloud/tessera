@@ -1,0 +1,9 @@
+{
+    "checkout": {
+        "pay": "{{amount}}を支払う"
+    },
+    "home": {
+        "greeting": "おはようございます、{{name}}さん"
+    },
+    "app_name": "Kopi"
+}

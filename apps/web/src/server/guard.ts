@@ -60,6 +60,27 @@ export function publicFn<Input, Result>(
   return ({ data }) => answering(() => handler({ data, headers: getRequestHeaders() }));
 }
 
+type RouteContext = { request: globalThis.Request; params: Record<string, string> };
+
+export function guardedRoute<A extends Action>(
+  action: A,
+  handler: (context: RouteContext & Authorized<A>) => Promise<Response>,
+): (context: RouteContext) => Promise<Response> {
+  return async (context) => {
+    try {
+      const identity = await resolveIdentity({ auth, db: platform.db }, context.request.headers);
+      return await handler({ ...context, ...authorize(action, identity) });
+    } catch (error) {
+      const refused = error instanceof Error ? refusal(error) : null;
+      if (refused !== null) {
+        return new Response(refused.message, { status: refused.status });
+      }
+      console.error("request failed", error instanceof Error ? error.name : "unknown");
+      return new Response("Something went wrong on the server. Try again.", { status: 500 });
+    }
+  };
+}
+
 export function publicRoute(
   _reason: string,
   handler: (context: { request: globalThis.Request }) => Promise<Response>,
