@@ -1,0 +1,8 @@
+# One package pattern and the exact licence it may carry, as "pattern = licence".
+# An exception covers a development tool that is never shipped in a build.
+# It does not allow the licence for any other package.
+#
+# sharp and its bundled libvips arrive through miniflare, the local Workers
+# runtime used by wrangler and the Vitest plugin.
+@img/sharp-* = Apache-2.0 AND LGPL-3.0-or-later
+@img/sharp-libvips-* = LGPL-3.0-or-later

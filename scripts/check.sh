@@ -45,9 +45,9 @@ if [ ! -d node_modules ]; then
   fail "dependencies are not installed" "sh scripts/setup.sh"
 else
   pnpm exec biome check . || failures=$((failures + 1))
-  pnpm exec tsc --noEmit || failures=$((failures + 1))
+  pnpm run --silent typecheck || failures=$((failures + 1))
   node scripts/check-comments.mjs || failures=$((failures + 1))
-  pnpm exec vitest run || failures=$((failures + 1))
+  pnpm exec vitest run --project scripts --project unit || failures=$((failures + 1))
 fi
 
 if [ "$failures" -gt 0 ]; then

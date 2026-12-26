@@ -1,0 +1,128 @@
+@import "./fonts.css";
+
+:root {
+  --color-bg: #171514;
+  --color-surface: #211e1c;
+  --color-surface-raised: #2c2826;
+  --color-border: #3a3532;
+  --color-border-strong: #4a4541;
+  --color-text: #f4efe8;
+  --color-text-muted: #a8a098;
+  --color-text-soft: #d8d1c8;
+  --color-text-faint: #8c847c;
+  --color-danger: #ff9a88;
+
+  --color-language-1: #ffc247;
+  --color-language-2: #ff9eb5;
+  --color-language-3: #7eddb8;
+  --color-language-4: #a6b4ff;
+
+  --font-body: "Be Vietnam Pro", "Noto Sans JP", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 0.2s;
+  --duration-medium: 0.25s;
+  --duration-slow: 0.55s;
+
+  --touch-target: 44px;
+  --page-max-width: 1440px;
+  --page-gutter: clamp(16px, 2.4vw, 28px);
+  --shadow-overlay: 0 24px 80px rgba(0, 0, 0, 0.6);
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 15px;
+}
+
+a {
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color var(--duration-fast);
+}
+
+a:hover {
+  color: var(--color-text);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.placeholder {
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: 18px var(--page-gutter) 56px;
+}
+
+.placeholder h1 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.placeholder p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override every animation and transition */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override every animation and transition */
+    transition: none !important;
+  }
+}

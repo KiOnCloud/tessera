@@ -4,8 +4,9 @@ A lightweight translation management system for software products. Developers
 push translation files in, translators edit and approve strings on the web, and
 approved translations go back to the repository through a CLI.
 
-The repository holds no application code yet. Read `docs/feature-map.md` for the
-product vocabulary before naming anything.
+The web app is `apps/web` (TanStack Start, built for Cloudflare Workers and for
+Node), shared logic is `packages/core`, the CLI is `packages/cli`. Read
+`docs/feature-map.md` for the product vocabulary before naming anything.
 
 ## Commands
 
@@ -17,8 +18,8 @@ product vocabulary before naming anything.
 
 `scripts/check.sh` is the definition of "passing". If it passes and the change
 is still wrong, the fix includes a new check, not only the code. `scripts/ci.sh`
-is the full pipeline: it adds the dependency licence check and the commit policy
-for commits not yet pushed. GitHub runs it on every push; the `pre-push` hook
+is the full pipeline: it adds the licence check, both builds, the database
+tests on D1 and libSQL, and the commit policy for commits not yet pushed. GitHub runs it on every push; the `pre-push` hook
 runs only the fast tier, `scripts/check.sh` and the commit policy.
 
 ## How this repository is governed

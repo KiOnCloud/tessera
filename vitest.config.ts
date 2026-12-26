@@ -2,8 +2,18 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ["scripts/**/*.test.mjs"],
-    exclude: ["**/node_modules/**", "scripts/lint-fixtures/**"],
-    testTimeout: 30_000,
+    projects: [
+      {
+        test: {
+          name: "scripts",
+          include: ["scripts/**/*.test.mjs"],
+          exclude: ["scripts/lint-fixtures/**"],
+          testTimeout: 30_000,
+        },
+      },
+      "apps/web/vitest.unit.config.ts",
+      "apps/web/vitest.libsql.config.ts",
+      "apps/web/vitest.d1.config.ts",
+    ],
   },
 });
