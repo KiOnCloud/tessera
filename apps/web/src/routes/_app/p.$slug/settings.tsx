@@ -1,0 +1,134 @@
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
+import { FILE_FORMAT_NAMES } from "@tessera/core/formats/types";
+import { Button } from "~/components/ui/button";
+import { Field, FormError } from "~/components/ui/field";
+import { useSubmit } from "~/hooks/use-submit";
+import {
+  addProjectLanguageFn,
+  removeProjectLanguageFn,
+  renameProjectFn,
+} from "~/server/functions/projects";
+
+const projectRoute = getRouteApi("/_app/p/$slug");
+
+export const Route = createFileRoute("/_app/p/$slug/settings")({
+  component: ProjectSettings,
+});
+
+function ProjectSettings() {
+  const { project, canManage } = projectRoute.useLoaderData();
+  const router = useRouter();
+  const slug = project.slug;
+
+  const rename = useSubmit(async (form: HTMLFormElement) => {
+    await renameProjectFn({ data: { slug, name: String(new FormData(form).get("name")) } });
+    await router.invalidate();
+  });
+  const add = useSubmit(async (form: HTMLFormElement) => {
+    await addProjectLanguageFn({ data: { slug, lang: String(new FormData(form).get("lang")) } });
+    form.reset();
+    await router.invalidate();
+  });
+  const remove = useSubmit(async (lang: string) => {
+    await removeProjectLanguageFn({ data: { slug, lang } });
+    await router.invalidate();
+  });
+
+  return (
+    <>
+      <section className="card" aria-labelledby="details-heading">
+        <h2 id="details-heading">Details</h2>
+        {canManage ? (
+          <form
+            method="post"
+            className="inline-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void rename.run(event.currentTarget);
+            }}
+          >
+            <Field
+              key={project.name}
+              label="Project name"
+              name="name"
+              required
+              maxLength={80}
+              defaultValue={project.name}
+            />
+            <Button type="submit" disabled={rename.pending}>
+              {rename.pending ? "Saving…" : "Save name"}
+            </Button>
+          </form>
+        ) : null}
+        <FormError message={rename.error} />
+        <dl className="facts">
+          <dt>Source language</dt>
+          <dd>
+            <code>{project.sourceLang}</code>
+          </dd>
+          <dt>File format</dt>
+          <dd>{FILE_FORMAT_NAMES[project.fileFormat]}</dd>
+        </dl>
+      </section>
+
+      <section className="card" aria-labelledby="languages-heading">
+        <h2 id="languages-heading">Target languages</h2>
+        {project.languages.length === 0 ? (
+          <p className="muted">This project is not translated into any language yet.</p>
+        ) : (
+          <table className="rows">
+            <thead>
+              <tr>
+                <th scope="col">Language</th>
+                {canManage ? <th scope="col">Actions</th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {project.languages.map((lang) => (
+                <tr key={lang}>
+                  <th scope="row">
+                    <code>{lang}</code>
+                  </th>
+                  {canManage ? (
+                    <td>
+                      <Button
+                        variant="danger"
+                        aria-label={`Remove ${lang}`}
+                        disabled={remove.pending}
+                        onClick={() => void remove.run(lang)}
+                      >
+                        Remove
+                      </Button>
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <FormError message={remove.error} />
+        {canManage ? (
+          <>
+            <form
+              method="post"
+              className="inline-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void add.run(event.currentTarget);
+              }}
+            >
+              <Field label="Language code" name="lang" required placeholder="ja" maxLength={35} />
+              <Button type="submit" variant="primary" disabled={add.pending}>
+                {add.pending ? "Adding…" : "Add language"}
+              </Button>
+            </form>
+            <FormError message={add.error} />
+            <p className="field-hint">
+              Removing a language hides its translations. They return if you add the language again.
+            </p>
+          </>
+        ) : null}
+      </section>
+    </>
+  );
+}

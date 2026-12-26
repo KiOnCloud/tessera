@@ -2,7 +2,9 @@
 
 The product described from the user's side. These names are the shared
 vocabulary: use them for routes, components, tables, tests and commit scopes.
-Built so far: accounts, workspaces and Team. Everything else is planned.
+Built so far: accounts, workspaces, Team and projects with their target
+languages. The rules for keys, translations, status, history and coverage exist
+on the server; their screens are planned, like everything else.
 
 ## People
 
@@ -11,6 +13,9 @@ Built so far: accounts, workspaces and Team. Everything else is planned.
 | Owner | Everything, including managing members |
 | Developer | Projects, keys, files, API keys, glossary |
 | Translator | Edit and approve translations in the languages assigned to them |
+
+An owner and a developer may also edit and approve translations in every
+language of a project.
 
 ## Vocabulary
 
@@ -48,6 +53,7 @@ Built so far: accounts, workspaces and Team. Everything else is planned.
 | AI draft | Fills missing tiles with drafts that still need review |
 | Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in, resets a forgotten password by email |
 | Workspaces | Creates a workspace and switches between the workspaces they belong to |
+| Projects | Creates a project with a source language and a file format, renames it, adds and removes target languages, sees coverage per language. Removing a language hides its translations; adding it again brings them back |
 | Team | Invites members by link or email, assigns roles and languages, renews or cancels invitations, removes members |
 | API keys | Creates and revokes a key for one project |
 | CLI | Pushes the source file, pulls translations, checks coverage in CI |

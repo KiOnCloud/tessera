@@ -13,6 +13,15 @@ export const RULES = {
   "member.update": { scope: "workspace", roles: ["owner"] },
   "member.remove": { scope: "workspace", roles: ["owner"] },
   "invitation.cancel": { scope: "workspace", roles: ["owner"] },
+  "project.list": { scope: "workspace", roles: ROLES },
+  "project.create": { scope: "workspace", roles: ["owner", "developer"] },
+  "project.update": { scope: "workspace", roles: ["owner", "developer"] },
+  "string.list": { scope: "workspace", roles: ROLES },
+  "key.create": { scope: "workspace", roles: ["owner", "developer"] },
+  "key.update": { scope: "workspace", roles: ["owner", "developer"] },
+  "key.delete": { scope: "workspace", roles: ["owner", "developer"] },
+  "translation.save": { scope: "workspace", roles: ROLES },
+  "translation.approve": { scope: "workspace", roles: ROLES },
 } as const satisfies Record<string, Rule>;
 
 export type Action = keyof typeof RULES;
@@ -51,6 +60,13 @@ export function isRole(value: unknown): value is Role {
 export function can(role: Role, action: WorkspaceAction): boolean {
   const roles: readonly Role[] = RULES[action].roles;
   return roles.includes(role);
+}
+
+export function mayTranslate(
+  membership: Pick<Membership, "role" | "languages">,
+  lang: string,
+): boolean {
+  return membership.role !== "translator" || membership.languages.includes(lang);
 }
 
 export function authorize<A extends Action>(action: A, identity: Identity | null): Authorized<A>;

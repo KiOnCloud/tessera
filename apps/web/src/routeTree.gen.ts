@@ -18,8 +18,12 @@ import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password.$token'
+import { Route as AppPSlugRouteImport } from './routes/_app/p.$slug'
+import { Route as AppProjectsNewRouteImport } from './routes/_app/projects.new'
 import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AppPSlugIndexRouteImport } from './routes/_app/p.$slug/index'
+import { Route as AppPSlugSettingsRouteImport } from './routes/_app/p.$slug/settings'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -65,6 +69,16 @@ const ResetPasswordTokenRoute = ResetPasswordTokenRouteImport.update({
   path: '/reset-password/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppPSlugRoute = AppPSlugRouteImport.update({
+  id: '/p/$slug',
+  path: '/p/$slug',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProjectsNewRoute = AppProjectsNewRouteImport.update({
+  id: '/projects/new',
+  path: '/projects/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppWorkspacesNewRoute = AppWorkspacesNewRouteImport.update({
   id: '/workspaces/new',
   path: '/workspaces/new',
@@ -74,6 +88,16 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppPSlugIndexRoute = AppPSlugIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppPSlugRoute,
+} as any)
+const AppPSlugSettingsRoute = AppPSlugSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppPSlugRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -85,8 +109,12 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/invite/$token': typeof InviteTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
+  '/p/$slug': typeof AppPSlugRouteWithChildren
+  '/projects/new': typeof AppProjectsNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/p/$slug/settings': typeof AppPSlugSettingsRoute
+  '/p/$slug/': typeof AppPSlugIndexRoute
 }
 export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
@@ -97,8 +125,11 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/': typeof AppIndexRoute
+  '/projects/new': typeof AppProjectsNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/p/$slug/settings': typeof AppPSlugSettingsRoute
+  '/p/$slug': typeof AppPSlugIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -111,8 +142,12 @@ export interface FileRoutesById {
   '/invite/$token': typeof InviteTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/p/$slug': typeof AppPSlugRouteWithChildren
+  '/_app/projects/new': typeof AppProjectsNewRoute
   '/_app/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_app/p/$slug/settings': typeof AppPSlugSettingsRoute
+  '/_app/p/$slug/': typeof AppPSlugIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -125,8 +160,12 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/invite/$token'
     | '/reset-password/$token'
+    | '/p/$slug'
+    | '/projects/new'
     | '/workspaces/new'
     | '/api/auth/$'
+    | '/p/$slug/settings'
+    | '/p/$slug/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/forgot-password'
@@ -137,8 +176,11 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/reset-password/$token'
     | '/'
+    | '/projects/new'
     | '/workspaces/new'
     | '/api/auth/$'
+    | '/p/$slug/settings'
+    | '/p/$slug'
   id:
     | '__root__'
     | '/_app'
@@ -150,8 +192,12 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/reset-password/$token'
     | '/_app/'
+    | '/_app/p/$slug'
+    | '/_app/projects/new'
     | '/_app/workspaces/new'
     | '/api/auth/$'
+    | '/_app/p/$slug/settings'
+    | '/_app/p/$slug/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -230,6 +276,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/p/$slug': {
+      id: '/_app/p/$slug'
+      path: '/p/$slug'
+      fullPath: '/p/$slug'
+      preLoaderRoute: typeof AppPSlugRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/projects/new': {
+      id: '/_app/projects/new'
+      path: '/projects/new'
+      fullPath: '/projects/new'
+      preLoaderRoute: typeof AppProjectsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/workspaces/new': {
       id: '/_app/workspaces/new'
       path: '/workspaces/new'
@@ -244,18 +304,50 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/p/$slug/': {
+      id: '/_app/p/$slug/'
+      path: '/'
+      fullPath: '/p/$slug/'
+      preLoaderRoute: typeof AppPSlugIndexRouteImport
+      parentRoute: typeof AppPSlugRoute
+    }
+    '/_app/p/$slug/settings': {
+      id: '/_app/p/$slug/settings'
+      path: '/settings'
+      fullPath: '/p/$slug/settings'
+      preLoaderRoute: typeof AppPSlugSettingsRouteImport
+      parentRoute: typeof AppPSlugRoute
+    }
   }
 }
+
+interface AppPSlugRouteChildren {
+  AppPSlugSettingsRoute: typeof AppPSlugSettingsRoute
+  AppPSlugIndexRoute: typeof AppPSlugIndexRoute
+}
+
+const AppPSlugRouteChildren: AppPSlugRouteChildren = {
+  AppPSlugSettingsRoute: AppPSlugSettingsRoute,
+  AppPSlugIndexRoute: AppPSlugIndexRoute,
+}
+
+const AppPSlugRouteWithChildren = AppPSlugRoute._addFileChildren(
+  AppPSlugRouteChildren,
+)
 
 interface AppRouteChildren {
   AppTeamRoute: typeof AppTeamRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppPSlugRoute: typeof AppPSlugRouteWithChildren
+  AppProjectsNewRoute: typeof AppProjectsNewRoute
   AppWorkspacesNewRoute: typeof AppWorkspacesNewRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppTeamRoute: AppTeamRoute,
   AppIndexRoute: AppIndexRoute,
+  AppPSlugRoute: AppPSlugRouteWithChildren,
+  AppProjectsNewRoute: AppProjectsNewRoute,
   AppWorkspacesNewRoute: AppWorkspacesNewRoute,
 }
 

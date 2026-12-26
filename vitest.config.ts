@@ -11,6 +11,12 @@ export default defineConfig({
           testTimeout: 30_000,
         },
       },
+      {
+        test: {
+          name: "core",
+          include: ["packages/core/src/**/*.test.ts"],
+        },
+      },
       "apps/web/vitest.unit.config.ts",
       "apps/web/vitest.libsql.config.ts",
       "apps/web/vitest.d1.config.ts",

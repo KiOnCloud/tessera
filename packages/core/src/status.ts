@@ -1,0 +1,82 @@
+export const TRANSLATION_STATUSES = ["review", "approved"] as const;
+export type TranslationStatus = (typeof TRANSLATION_STATUSES)[number];
+
+export const ORIGINS = ["human", "ai", "import"] as const;
+export type Origin = (typeof ORIGINS)[number];
+
+export type Translation = {
+  text: string;
+  status: TranslationStatus;
+  origin: Origin;
+  stale: boolean;
+};
+
+export type Cell = Translation | null;
+export type TileStatus = "missing" | TranslationStatus;
+export type HistoryEntry = { text: string; status: TranslationStatus; origin: Origin };
+
+export type Transition =
+  { ok: true; cell: Cell; history: HistoryEntry[] } | { ok: false; reason: string };
+
+export type ApprovalRequest = {
+  text?: string;
+  allowed: boolean;
+  blockingErrors: readonly string[];
+};
+
+const isBlank = (text: string) => text.trim() === "";
+
+const sameTranslation = (a: Cell, b: Translation) =>
+  a !== null &&
+  a.text === b.text &&
+  a.status === b.status &&
+  a.origin === b.origin &&
+  a.stale === b.stale;
+
+function moveTo(current: Cell, next: Translation): Transition {
+  if (sameTranslation(current, next)) {
+    return { ok: true, cell: current, history: [] };
+  }
+  return {
+    ok: true,
+    cell: next,
+    history: [{ text: next.text, status: next.status, origin: next.origin }],
+  };
+}
+
+export function tileStatus(cell: Cell): TileStatus {
+  return cell === null || isBlank(cell.text) ? "missing" : cell.status;
+}
+
+export function saveDraft(current: Cell, text: string, origin: Origin = "human"): Transition {
+  if (isBlank(text)) {
+    return { ok: false, reason: "A translation cannot be empty." };
+  }
+  if (current !== null && current.text === text && !current.stale) {
+    return { ok: true, cell: current, history: [] };
+  }
+  return moveTo(current, { text, status: "review", origin, stale: false });
+}
+
+export function approve(current: Cell, request: ApprovalRequest): Transition {
+  if (!request.allowed) {
+    return { ok: false, reason: "Your role cannot approve translations in this language." };
+  }
+  const text = request.text ?? current?.text ?? "";
+  if (isBlank(text)) {
+    return { ok: false, reason: "An empty translation cannot be approved." };
+  }
+  const firstError = request.blockingErrors[0];
+  if (firstError !== undefined) {
+    return { ok: false, reason: firstError };
+  }
+  const origin = current !== null && current.text === text ? current.origin : "human";
+  return moveTo(current, { text, status: "approved", origin, stale: false });
+}
+
+export function sourceChanged(current: Cell): Transition {
+  if (current === null) {
+    return { ok: true, cell: null, history: [] };
+  }
+  return moveTo(current, { ...current, status: "review", stale: true });
+}

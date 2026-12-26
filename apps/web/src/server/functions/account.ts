@@ -6,6 +6,7 @@ import { resolveIdentity } from "../identity";
 import { fields, text } from "../input";
 import { platform } from "../platform";
 import { listWorkspacesOf, type WorkspaceSummary } from "../repo/members";
+import { listProjects, type Project } from "../repo/projects";
 import { auth, team } from "../request";
 import { describeInvite, type InviteSummary, switchWorkspace } from "../team";
 
@@ -13,6 +14,7 @@ export type AppContext = {
   user: { id: string; name: string; email: string };
   workspaces: WorkspaceSummary[];
   active: { workspaceId: string; role: Role; languages: readonly string[] } | null;
+  projects: Project[];
 };
 
 export const getAppContext = createServerFn({ method: "GET" }).handler(
@@ -33,6 +35,7 @@ export const getAppContext = createServerFn({ method: "GET" }).handler(
       return {
         user: identity.user,
         workspaces,
+        projects: membership ? await listProjects(platform.db, membership.workspaceId) : [],
         active: membership && {
           workspaceId: membership.workspaceId,
           role: membership.role,

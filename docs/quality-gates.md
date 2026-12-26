@@ -35,6 +35,10 @@ is listed as pending, with the point at which it becomes enforceable.
 | Every server function and server route handler checks permission through `guarded` or `guardedRoute`; one that a visitor may reach uses `publicFn` or `publicRoute` and is listed in `scripts/public-entry-points.txt` | `scripts/check-guarded-entry-points.mjs`, tested by `scripts/check-guarded-entry-points.test.mjs` | `scripts/check.sh` |
 | Each role may do exactly the actions in the permission matrix, and a visitor who is not signed in may do none | `apps/web/src/server/authz.test.ts` | `scripts/check.sh` |
 | Sign-up is by invitation, allow-list or first user only; invitations bind to one email, are stored hashed and survive a double accept; members of one workspace cannot reach another; a password reset link works once | `apps/web/src/server/team.integration.test.ts` on D1 and libSQL | `scripts/ci.sh` |
+| A tile is never approved and stale, never approved and empty, and its history gains exactly one entry for each action that changes it, for any sequence of saves, approvals and source changes | `packages/core/src/status.property.test.ts` with fast-check, beside the case tests in `status.test.ts` | `scripts/check.sh` |
+| No statement binds more than D1's 100 parameters: bulk writes are split by `chunkRows` | `apps/web/src/server/db/chunk.test.ts`; 5,000 keys written in one batch in `strings.integration.test.ts` on D1 and libSQL | `scripts/check.sh`, `scripts/ci.sh` |
+| A source change, its stale marks and its history are one write; a project or key of one workspace cannot be read or changed from another; coverage and the string list come from the repository, not the client | `apps/web/src/server/repo/{projects,strings}.integration.test.ts` on D1 and libSQL | `scripts/ci.sh` |
+| The project scenario passes in a real browser: a developer creates a project, adds and removes a target language; a translator sees no management controls and gets 403 when replaying the developer's request | `apps/web/e2e/project.spec.ts` | `.github/workflows/e2e.yml` |
 | The Team scenario passes in a real browser on the Node build: an invited translator joins by link, sees no management controls and gets 403 when replaying an owner's request | `apps/web/e2e/team.spec.ts` | `.github/workflows/e2e.yml` |
 | A pull request shows its evidence: the output of `scripts/ci.sh`, and screenshots for a visible change | `.github/pull_request_template.md` | Review |
 
@@ -60,6 +64,11 @@ libSQL. Four rules keep that true:
   tables, so they are never mixed on one database.
 - **Migrations only add tables or columns.** D1 always enforces foreign keys,
   so a migration that rebuilds a table can cascade-delete child rows.
+- **At most 100 bound parameters per statement.** That is D1's limit. A bulk
+  insert goes through `chunkRows` in `apps/web/src/server/db/chunk.ts`, which
+  puts `floor(100 / columns)` rows in each statement, and all statements go in
+  one `db.batch()`. A project has at most 60 target languages so that a list
+  filtered by language stays under the limit.
 - **Drizzle is pinned.** `drizzle-orm` and `drizzle-kit` are exact versions
   in `apps/web/package.json` and change together.
 
@@ -96,7 +105,7 @@ a clean checkout on Ubuntu, so it remains the final word.
 |---|---|---|
 | Every correction becomes a check | A new row in the table above for each one | Ongoing |
 | Repeated agent workflows become small tested CLIs | Scripts under `scripts/` with a test beside each | Ongoing |
-| Property-based tests for parsers and status rules | Round-trip properties for file formats | The format parsers are written |
+| Property-based tests for parsers | Round-trip properties for file formats | The format parsers are written |
 | Measure outcomes, not volume | Revert rate tracked per month | After the first release |
 
 ## Adding a gate

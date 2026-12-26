@@ -4,13 +4,19 @@ import { type Action, type Authorized, AuthzError, authorize } from "./authz";
 import { resolveIdentity } from "./identity";
 import { InputError } from "./input";
 import { platform } from "./platform";
+import { Refusal } from "./refusal";
 import { auth } from "./request";
 import { TeamError } from "./team";
 
 type Request<Input> = { data: Input; headers: Headers };
 
 function refusal(error: unknown): { status: number; message: string } | null {
-  if (error instanceof AuthzError || error instanceof TeamError || error instanceof InputError) {
+  if (
+    error instanceof AuthzError ||
+    error instanceof TeamError ||
+    error instanceof InputError ||
+    error instanceof Refusal
+  ) {
     return { status: error.status, message: error.message };
   }
   if (error instanceof APIError) {
