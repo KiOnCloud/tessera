@@ -19,31 +19,52 @@ is listed as pending, with the point at which it becomes enforceable.
 | `AGENTS.md` stays within 80 lines | `scripts/check.sh` | `pre-commit` hook, `pre-push` hook, CI |
 | `CLAUDE.md` and `GEMINI.md` only import `AGENTS.md` | `scripts/check.sh` | `pre-commit` hook, `pre-push` hook, CI |
 | Hooks are tracked as executable and installed in the clone | `scripts/check.sh` | `pre-commit` hook, `pre-push` hook, CI |
+| Dependencies are installed before any check runs; the failure names `sh scripts/setup.sh` | `scripts/check.sh` | `pre-commit` hook, `pre-push` hook, CI |
+| Code is formatted, and passes the recommended lint rules | `biome check` with `biome.json` | `scripts/check.sh` |
+| Types are strict, including `noUncheckedIndexedAccess`; check scripts are type-checked too | `tsc --noEmit` with `tsconfig.base.json` | `scripts/check.sh` |
+| No explicit `any`, no non-null assertion, no `console.log` (`error`, `warn` and `info` are allowed) | Biome `noExplicitAny`, `noNonNullAssertion`, `noConsole` | `scripts/check.sh` |
+| `useEffect` and `useLayoutEffect` exist only in `apps/web/src/hooks/`; React is imported by name elsewhere so the ban cannot be bypassed through `React.useEffect` | Biome `noRestrictedImports` | `scripts/check.sh` |
+| `drizzle-orm` is imported only in `apps/web/src/server/{db,repo,platform}/` | Biome `noRestrictedImports` | `scripts/check.sh` |
+| `process.env`, `node:*`, `cloudflare:*` and `@libsql/*` are used only in `apps/web/src/server/platform/` | Biome `noProcessEnv`, `noNodejsModules`, `noRestrictedImports` | `scripts/check.sh` |
+| `packages/core` imports nothing from `apps/`, from `node:*` or from a runtime-specific package | Biome `noRestrictedImports`, `noNodejsModules` | `scripts/check.sh` |
+| Every lint rule above rejects a fixture in each directory it covers, and accepts it where it is allowed | `scripts/lint-rules.test.mjs` with `scripts/lint-fixtures/` | `scripts/check.sh` |
+| Source under `apps/` and `packages/` has no comments, except tool directives with a reason and comments that carry a URL | `scripts/check-comments.mjs`, tested by `scripts/check-comments.test.mjs` | `scripts/check.sh` |
+| Every installed dependency carries a licence from `scripts/allowed-licenses.txt` | `scripts/check-licenses.mjs`, tested by `scripts/check-licenses.test.mjs` | `scripts/ci.sh` |
+| A pull request shows its evidence: the output of `scripts/ci.sh`, and screenshots for a visible change | `.github/pull_request_template.md` | Review |
 
-## Local CI
+The boundary rules apply to `apps/web/src/**` and `packages/**`. Configuration
+files and `apps/web/scripts/` are outside them. In `biome.json`, an override
+that sets `noRestrictedImports` replaces the restrictions of that rule for its
+directory, so each override restates every restriction that still applies
+there. `scripts/lint-rules.test.mjs` places each fixture in each directory to
+prove the combinations.
 
-`sh scripts/ci.sh` is the whole pipeline: `scripts/check.sh` followed by the
-commit policy over a range of commits. Without arguments the range is every
-commit not yet on a remote. The GitHub workflow calls the same script with the
-range of the push or pull request, so there is one definition of CI.
+## Two tiers
 
-The `pre-push` hook runs the pipeline for exactly the commits being pushed and
-stops the push when it fails. Hooks can be skipped with `--no-verify`; the
-GitHub workflow then fails instead.
+`sh scripts/check.sh` is the fast tier: repository hygiene, formatting, lint,
+types, the comment check and unit tests. The `pre-commit` and `pre-push` hooks
+run it. If it takes more than 60 seconds on a developer machine, its slowest
+step moves to the full tier.
+
+`sh scripts/ci.sh` is the full tier and the whole pipeline: the fast tier, the
+dependency licence check, and the commit policy over a range of commits.
+Without arguments the range is every commit not yet on a remote. The GitHub
+workflow calls the same script with the range of the push or pull request, so
+there is one definition of CI. Run it by hand before pushing a large change.
+
+The `pre-push` hook does not run the full tier. It checks the commit policy
+for exactly the commits being pushed, then runs the fast tier, and stops the
+push when either fails. Hooks can be skipped with `--no-verify`; the GitHub
+workflow then fails instead.
 
 The local run uses the working tree and the shell on your machine. GitHub runs
 a clean checkout on Ubuntu, so it remains the final word.
 
-## Pending until application code exists
+## Pending
 
 | Principle from the talk | Planned enforcement | Becomes possible when |
 |---|---|---|
-| Types and lints over prose | TypeScript strict mode and a linter wired into `scripts/check.sh` | The first package is added |
-| Ban error-prone APIs instead of documenting them | Lint rules that forbid the API and name the replacement | The first misuse is found |
-| Architecture boundaries are checked, not described | Import-boundary lint between server, client and shared packages | Two packages exist |
-| Ban most comments | Lint rule that rejects comments outside an allow-list | The linter is added |
 | Every correction becomes a check | A new row in the table above for each one | Ongoing |
-| Review verification artifacts, not only diffs | Pull request template requiring test output or screenshots | The first UI change |
 | Repeated agent workflows become small tested CLIs | Scripts under `scripts/` with a test beside each | Ongoing |
 | Property-based tests for parsers and status rules | Round-trip properties for file formats | The format parsers are written |
 | Measure outcomes, not volume | Revert rate tracked per month | After the first release |
@@ -52,8 +73,9 @@ a clean checkout on Ubuntu, so it remains the final word.
 
 1. Write the check so that it exits non-zero on violation.
 2. Make the failure message name the root-cause fix, not a local workaround.
-3. Call it from `scripts/check.sh`.
-4. Move its row from "Pending" to "Enforced now".
+3. Add a fixture it rejects and a test that proves it, beside the check.
+4. Call it from `scripts/check.sh`, or from `scripts/ci.sh` when it is slow.
+5. Move its row from "Pending" to "Enforced now".
 
 ## Tool settings
 
