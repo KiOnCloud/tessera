@@ -57,7 +57,7 @@ function TeamPage() {
 
       <section className="card" aria-labelledby="members-heading">
         <h2 id="members-heading">Members</h2>
-        <table className="rows">
+        <table className="rows rows-stack">
           <thead>
             <tr>
               <th scope="col">Member</th>
@@ -73,8 +73,10 @@ function TeamPage() {
                   <span className="row-title">{member.name}</span>
                   <span className="muted">{member.email}</span>
                 </th>
-                <td className="role">{member.role}</td>
-                <td>
+                <td className="role" data-label="Role">
+                  {member.role}
+                </td>
+                <td data-label="Languages">
                   <LanguageChips languages={member.languages} />
                 </td>
                 {team.canManage ? (
@@ -111,7 +113,7 @@ function TeamPage() {
           {team.invitations.length === 0 ? (
             <p className="muted">Nobody is waiting on an invitation.</p>
           ) : (
-            <table className="rows">
+            <table className="rows rows-stack">
               <thead>
                 <tr>
                   <th scope="col">Email</th>
@@ -129,8 +131,10 @@ function TeamPage() {
                         Expires {invitation.expiresAt.toISOString().slice(0, 10)}
                       </span>
                     </th>
-                    <td className="role">{invitation.role}</td>
-                    <td>
+                    <td className="role" data-label="Role">
+                      {invitation.role}
+                    </td>
+                    <td data-label="Languages">
                       <LanguageChips languages={invitation.languages} />
                     </td>
                     <td>
