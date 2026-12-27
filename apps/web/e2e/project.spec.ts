@@ -71,7 +71,8 @@ test("a developer creates a project and manages its languages; a translator cann
   });
 
   await picker.selectOption({ label: "Demo" });
-  await expect(developer).toHaveURL(/\/p\/demo$/);
+  await expect(developer).toHaveURL(/\/p\/demo\/strings$/);
+  await expect(developer.getByText("No keys yet")).toBeVisible();
 
   const translator = await signedIn(browser, "linh@acme.test");
   await expect(translator.page.getByRole("link", { name: "New project" })).toHaveCount(0);

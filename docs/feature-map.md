@@ -3,9 +3,8 @@
 The product described from the user's side. These names are the shared
 vocabulary: use them for routes, components, tables, tests and commit scopes.
 Built so far: accounts, workspaces, Team, projects with their target languages,
-the Glossary and Files. The rules for keys, translations, status, history, coverage
-and checks exist on the server; their screens are planned, like everything
-else.
+the Glossary, Files, and the Strings board with its Editor and History. AI
+draft, API keys and the CLI are planned.
 
 ## People
 
@@ -50,7 +49,7 @@ language of a project.
 | Editor | Opens a tile, reads the source and context, writes a translation, sees checks update while typing, saves a draft or approves |
 | History | Sees who changed a translation and when |
 | Files | An owner or developer imports a source or translation file after a preview of what will change, and exports one language or all languages as a zip |
-| Glossary | An owner or developer adds, edits and deletes terms; everyone reads them. Underlining terms in the source is planned with the Editor |
+| Glossary | An owner or developer adds, edits and deletes terms; everyone reads them. A term found in a source text is underlined on the board and in the Editor |
 | AI draft | Fills missing tiles with drafts that still need review |
 | Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in, resets a forgotten password by email |
 | Workspaces | Creates a workspace and switches between the workspaces they belong to |
@@ -58,6 +57,40 @@ language of a project.
 | Team | Invites members by link or email, assigns roles and languages, renews or cancels invitations, removes members |
 | API keys | Creates and revokes a key for one project |
 | CLI | Pushes the source file, pulls translations, checks coverage in CI |
+
+## Strings board
+
+The first page of a project. Each row is a key: a source card with the key
+name, the source text and the context, then one tile for each language shown.
+A placeholder is drawn as a chip and a glossary term is underlined.
+
+| Tile label | Meaning |
+|---|---|
+| Missing | No translation yet |
+| Edited · name | To review, last written by that person |
+| Imported | To review, came from a file |
+| AI draft | To review, written by AI |
+| Source changed | To review and Stale |
+| Approved | Approved |
+
+A translator first sees the languages assigned to them; everyone else sees the
+first four. The languages shown, the status filter, the search text and the
+open tile are in the address, so a link reopens the same view. The numbers in
+the title and in the filter count the tiles of the languages shown. A status
+filter keeps the rows that have such a tile in a language shown, and dims the
+other tiles of those rows.
+
+The Editor opens beside the board, or as a drawer over it on a narrow screen.
+Save draft stores the text as To review. Approve is off while a check with the
+level Error fails, and for a language the person may not translate. Approve and
+next moves to the next To review tile the person may translate. `Ctrl+Enter`
+(`⌘+Enter`) approves, `Esc` closes and returns focus to the tile. A change shows
+at once and is undone, with a message, if the server refuses it.
+
+An owner or a developer adds a key with New key, and edits the source text,
+the context and the length limit, or deletes the key, from Edit source in the
+Editor. Before saving a changed source text the dialog says how many approved
+translations go back to To review.
 
 ## Checks
 

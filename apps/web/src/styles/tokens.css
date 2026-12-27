@@ -16,6 +16,14 @@
   --color-language-2: #ff9eb5;
   --color-language-3: #7eddb8;
   --color-language-4: #a6b4ff;
+  --color-language-5: #8fd3ff;
+  --color-language-6: #ffb38a;
+  --color-language-7: #d3b8ff;
+  --color-language-8: #c7e36b;
+  --color-on-language-muted: rgba(23, 21, 20, 0.82);
+  --color-mark-on-dark: rgba(244, 239, 232, 0.13);
+  --color-mark-on-language: rgba(23, 21, 20, 0.14);
+  --tile-dimmed-opacity: 0.8;
 
   --font-body: "Be Vietnam Pro", "Noto Sans JP", system-ui, sans-serif;
   --font-display: "Bricolage Grotesque", sans-serif;
@@ -32,6 +40,10 @@
   --duration-fast: 0.2s;
   --duration-medium: 0.25s;
   --duration-slow: 0.55s;
+  --duration-filter: 0.45s;
+  --duration-collapse: 0.5s;
+  --duration-approve: 0.5s;
+  --duration-progress: 0.7s;
 
   --touch-target: 44px;
   --page-max-width: 1440px;

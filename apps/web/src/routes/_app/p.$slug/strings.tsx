@@ -1,0 +1,348 @@
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
+import { blockingErrors, runChecks, syntaxForFormat } from "@tessera/core/qa/index";
+import { approve, saveDraft, type TileStatus } from "@tessera/core/status";
+import { useMemo, useRef, useState } from "react";
+import {
+  type TileChange,
+  useBoardRows,
+  useCoverage,
+  useGlossaryTerms,
+  useRefreshBoard,
+  useRowOutsideList,
+  useTileChange,
+} from "~/components/strings/board-data";
+import {
+  type BoardView,
+  boardCounts,
+  boardQuery,
+  defaultLanguages,
+  matchesStatus,
+  nextReviewTile,
+  readBoardSearch,
+  resolveView,
+  rowWithTile,
+  shouldVirtualize,
+  type TileRef,
+  tileElementId,
+  tileOf,
+  toggleLanguage,
+  toSearch,
+} from "~/components/strings/board-model";
+import { CoverageHeader } from "~/components/strings/coverage-header";
+import { EditorPanel } from "~/components/strings/editor-panel";
+import { LanguageChips } from "~/components/strings/language-chips";
+import { languageName } from "~/components/strings/language-name";
+import { NewKeyDialog } from "~/components/strings/new-key-dialog";
+import { SourceEditor } from "~/components/strings/source-editor";
+import { StatusFilter } from "~/components/strings/status-filter";
+import { StringBoard } from "~/components/strings/string-board";
+import { Button } from "~/components/ui/button";
+import { useDebouncedCallback } from "~/hooks/use-debounced-callback";
+import { useFocusReturn } from "~/hooks/use-focus-return";
+import { useShortcut } from "~/hooks/use-shortcut";
+import { mayTranslate } from "~/server/authz";
+import { getGlossaryFn } from "~/server/functions/glossary";
+import { getCoverageFn, getProjectFn } from "~/server/functions/projects";
+import { listStringsFn } from "~/server/functions/strings";
+import type { StringRow, Tile } from "~/server/repo/strings";
+
+const projectRoute = getRouteApi("/_app/p/$slug");
+const appRoute = getRouteApi("/_app");
+const SEARCH_DELAY_MS = 250;
+
+export const Route = createFileRoute("/_app/p/$slug/strings")({
+  validateSearch: readBoardSearch,
+  loaderDeps: ({ search }) => search,
+  loader: async ({ params, deps, context }) => {
+    if (!import.meta.env.SSR) return null;
+    const slug = params.slug;
+    const { project } = await getProjectFn({ data: { slug } });
+    const active = context.app.active;
+    const assigned = active?.role === "translator" ? active.languages : [];
+    const defaults = defaultLanguages(project.languages, assigned);
+    const query = boardQuery(resolveView(deps, project.languages, defaults));
+    const [rows, coverage, glossary] = await Promise.all([
+      listStringsFn({ data: { slug, ...query } }),
+      getCoverageFn({ data: { slug } }),
+      getGlossaryFn({ data: { slug } }),
+    ]);
+    return { queryId: JSON.stringify(query), rows, coverage, terms: glossary.terms };
+  },
+  component: StringsPage,
+});
+
+type OpenDialog = { kind: "new-key" } | { kind: "source"; row: StringRow } | null;
+
+const sameTile = (a: TileRef | null, b: TileRef | null) =>
+  a?.keyId === b?.keyId && a?.lang === b?.lang;
+
+function StringsPage() {
+  const { project, canManage } = projectRoute.useLoaderData();
+  const { app } = appRoute.useRouteContext();
+  const seed = Route.useLoaderData();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const slug = project.slug;
+  const active = app.active;
+  const assigned = active?.role === "translator" ? active.languages : [];
+  const defaults = defaultLanguages(project.languages, assigned);
+  const view = resolveView(search, project.languages, defaults);
+  const query = boardQuery(view);
+  const queryId = JSON.stringify(query);
+  const syntax = syntaxForFormat(project.fileFormat);
+  const shownId = view.shown.join(",");
+  const shown = useMemo(() => (shownId === "" ? [] : shownId.split(",")), [shownId]);
+  const translatable = project.languages.filter(
+    (lang) => active !== null && mayTranslate(active, lang),
+  );
+
+  const [notice, setNotice] = useState<string | null>(null);
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const [dialog, setDialog] = useState<OpenDialog>(null);
+  const [opens, setOpens] = useState(0);
+  const [lastOpened, setLastOpened] = useState(view.selected);
+  if (view.selected !== null && !sameTile(view.selected, lastOpened)) {
+    setLastOpened(view.selected);
+  }
+  const searchInput = useRef<HTMLInputElement>(null);
+
+  const board = useBoardRows(slug, query, seed?.queryId === queryId ? seed.rows : undefined);
+  const coverage = useCoverage(slug, seed?.coverage).data ?? [];
+  const terms = useGlossaryTerms(slug, seed?.terms).data ?? [];
+  const refresh = useRefreshBoard(slug);
+  const rows = useMemo(() => board.data?.pages.flatMap((page) => page.rows) ?? [], [board.data]);
+  const at = view.selected ?? lastOpened;
+  const listed = at === null ? undefined : rows.find((row) => row.id === at.keyId);
+  const outside = useRowOutsideList(slug, at !== null && listed === undefined ? at.keyId : null);
+  const editorRow = listed ?? outside.data ?? null;
+
+  const change = useTileChange(slug, {
+    onSaved: (saved: TileChange) => {
+      setTyped((current) => {
+        const { [tileElementId(saved)]: text, ...others } = current;
+        return text === saved.text ? others : current;
+      });
+    },
+    onRefused: (refused: TileChange, why) => {
+      const name = rows.find((row) => row.id === refused.keyId)?.name ?? "This translation";
+      setNotice(`${name} in ${languageName(refused.lang)} was not saved. ${why}`);
+    },
+  });
+
+  const show = (next: BoardView, replace = false) =>
+    navigate({ search: toSearch(next, defaults), replace, resetScroll: false });
+  const close = () => show({ ...view, selected: null });
+  const pick = (tile: TileRef) => {
+    setOpens((count) => count + 1);
+    setNotice(null);
+    void navigate({
+      search: (previous) => ({ ...previous, key: tile.keyId, lang: tile.lang }),
+      resetScroll: false,
+    });
+  };
+  const applySearch = useDebouncedCallback((text: string) => {
+    void navigate({
+      search: (previous) => ({ ...previous, q: text.trim() === "" ? undefined : text.trim() }),
+      replace: true,
+      resetScroll: false,
+    });
+  }, SEARCH_DELAY_MS);
+  const showAll = () => {
+    applySearch.cancel();
+    if (searchInput.current !== null) searchInput.current.value = "";
+    void show({ ...view, status: null, search: "" });
+  };
+
+  useShortcut("Escape", () => void close(), view.selected !== null);
+  useFocusReturn(view.selected === null ? null : tileElementId(view.selected));
+
+  const submit = (text: string, approving: boolean) => {
+    if (at === null || editorRow === null) return;
+    const previous = tileOf(editorRow, at.lang);
+    const result = approving
+      ? approve(previous, {
+          text,
+          allowed: translatable.includes(at.lang),
+          blockingErrors: blockingErrors(
+            runChecks({
+              source: editorRow.sourceText,
+              target: text,
+              lang: at.lang,
+              maxLength: editorRow.maxLength,
+              glossary: terms,
+              syntax,
+            }),
+          ),
+        })
+      : saveDraft(previous, text);
+    if (!result.ok) {
+      setNotice(result.reason);
+      return;
+    }
+    if (result.cell === null || result.history.length === 0) return;
+    const next: Tile = { ...result.cell, updatedBy: app.user.name };
+    setNotice(null);
+    change.mutate({ ...at, text, approve: approving, next, previous });
+    if (!approving) return;
+    const after = nextReviewTile(
+      rows.map((row) => rowWithTile(row, at, next)),
+      shown,
+      translatable,
+      at,
+    );
+    if (after !== null) pick(after);
+  };
+
+  const counts = boardCounts(coverage, shown);
+  const keys = coverage[0]?.total ?? rows.length;
+  const visible = rows.filter((row) => matchesStatus(row, view.status, shown)).length;
+  const filtered = view.status !== null || view.search !== "";
+  const hasNext =
+    at !== null &&
+    nextReviewTile(rows, shown, translatable, at) !== null &&
+    translatable.includes(at.lang);
+
+  if (project.languages.length === 0) {
+    return (
+      <section className="card">
+        <h2>Strings</h2>
+        <p className="muted">
+          This project has no target language yet.{" "}
+          <Link to="/p/$slug/settings" params={{ slug }}>
+            Add one in Settings
+          </Link>{" "}
+          to start translating.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <CoverageHeader sourceLanguage={languageName(project.sourceLang)} counts={counts}>
+        <LanguageChips
+          languages={project.languages}
+          shown={shown}
+          coverage={coverage}
+          onToggle={(lang) => void show(toggleLanguage(view, lang, project.languages))}
+        />
+      </CoverageHeader>
+
+      <div className="strings-toolbar">
+        <label className="visually-hidden" htmlFor="strings-search">
+          Search keys and text
+        </label>
+        <input
+          id="strings-search"
+          ref={searchInput}
+          type="search"
+          className="strings-search"
+          placeholder="Search keys and text"
+          defaultValue={view.search}
+          onChange={(event) => applySearch.call(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") applySearch.flush();
+          }}
+        />
+        <StatusFilter
+          status={view.status}
+          counts={counts}
+          onPick={(status: TileStatus | null) => void show({ ...view, status })}
+        />
+        <span className="strings-toolbar-space" />
+        {canManage ? <Button onClick={() => setDialog({ kind: "new-key" })}>New key</Button> : null}
+      </div>
+
+      <div className="strings-layout">
+        <div className="strings-main">
+          {board.isError ? (
+            <p className="form-error" role="alert">
+              {board.error.message}
+            </p>
+          ) : null}
+          {board.isPending ? (
+            <div className="board-loading" aria-busy="true">
+              <span className="visually-hidden">Loading strings…</span>
+              <span className="shimmer" />
+              <span className="shimmer" />
+              <span className="shimmer" />
+            </div>
+          ) : (
+            <StringBoard
+              rows={rows}
+              languages={project.languages}
+              shown={shown}
+              status={view.status}
+              selected={view.selected}
+              terms={terms}
+              syntax={syntax}
+              virtual={shouldVirtualize(keys, project.languages.length)}
+              pages={board.data?.pages.length ?? 0}
+              hasMore={board.hasNextPage}
+              loadingMore={board.isFetchingNextPage}
+              onMore={() => {
+                if (!board.isFetchingNextPage) void board.fetchNextPage();
+              }}
+              onPick={pick}
+            />
+          )}
+          {!board.isPending && visible === 0 && !board.hasNextPage ? (
+            <div className="board-empty">
+              {filtered ? (
+                <>
+                  <p className="board-empty-title">Nothing left here</p>
+                  <p className="muted">No string matches this filter in the languages shown.</p>
+                  <Button onClick={showAll}>Show all strings</Button>
+                </>
+              ) : (
+                <>
+                  <p className="board-empty-title">No keys yet</p>
+                  <p className="muted">
+                    {canManage
+                      ? "Import a source file in Files, or add the first key here."
+                      : "A developer adds keys by importing a file or creating them here."}
+                  </p>
+                </>
+              )}
+            </div>
+          ) : null}
+        </div>
+
+        <EditorPanel
+          open={view.selected !== null && editorRow !== null}
+          focusKey={opens}
+          project={project}
+          at={at}
+          row={editorRow}
+          terms={terms}
+          mayTranslate={at !== null && translatable.includes(at.lang)}
+          canManage={canManage}
+          hasNext={hasNext}
+          notice={notice}
+          typed={at === null ? null : (typed[tileElementId(at)] ?? null)}
+          onType={(text) => {
+            if (at !== null) setTyped((current) => ({ ...current, [tileElementId(at)]: text }));
+          }}
+          onClose={() => void close()}
+          onSave={(text) => submit(text, false)}
+          onApprove={(text) => submit(text, true)}
+          onEditSource={() => {
+            if (editorRow !== null) setDialog({ kind: "source", row: editorRow });
+          }}
+        />
+      </div>
+
+      {dialog?.kind === "new-key" ? (
+        <NewKeyDialog slug={slug} onClose={() => setDialog(null)} onCreated={refresh} />
+      ) : null}
+      {dialog?.kind === "source" ? (
+        <SourceEditor
+          row={dialog.row}
+          onClose={() => setDialog(null)}
+          onChanged={refresh}
+          onDeleted={() => void close()}
+        />
+      ) : null}
+    </>
+  );
+}

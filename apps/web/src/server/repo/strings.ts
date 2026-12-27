@@ -437,6 +437,19 @@ export async function listStrings(
   const nextCursor = keys.length > limit && last ? { name: last.name, id: last.id } : null;
   if (page.length === 0) return { rows: [], nextCursor: null };
 
+  const tiles = await readTiles(
+    db,
+    target,
+    page.map((key) => key.id),
+  );
+  return { rows: page.map((key) => toStringRow(key, tiles)), nextCursor };
+}
+
+async function readTiles(
+  db: Db,
+  target: Project,
+  keyIds: readonly string[],
+): Promise<Map<string, Record<string, Tile>>> {
   const cells = await db
     .select({
       keyId: translation.keyId,
@@ -449,29 +462,29 @@ export async function listStrings(
     })
     .from(translation)
     .leftJoin(user, eq(user.id, translation.updatedBy))
-    .where(
-      inArray(
-        translation.keyId,
-        page.map((key) => key.id),
-      ),
-    );
+    .where(inArray(translation.keyId, [...keyIds]));
   const tiles = new Map<string, Record<string, Tile>>();
   for (const { keyId, lang, ...tile } of cells) {
-    if (!languages.includes(lang)) continue;
+    if (!target.languages.includes(lang)) continue;
     tiles.set(keyId, { ...tiles.get(keyId), [lang]: tile });
   }
+  return tiles;
+}
 
+function toStringRow(key: Key, tiles: Map<string, Record<string, Tile>>): StringRow {
   return {
-    rows: page.map((key) => ({
-      id: key.id,
-      name: key.name,
-      sourceText: key.sourceText,
-      context: key.context,
-      maxLength: key.maxLength,
-      tiles: tiles.get(key.id) ?? {},
-    })),
-    nextCursor,
+    id: key.id,
+    name: key.name,
+    sourceText: key.sourceText,
+    context: key.context,
+    maxLength: key.maxLength,
+    tiles: tiles.get(key.id) ?? {},
   };
+}
+
+export async function getString(db: Db, target: Project, keyId: string): Promise<StringRow> {
+  const key = await findKeyInProject(db, target, keyId);
+  return toStringRow(key, await readTiles(db, target, [key.id]));
 }
 
 export async function getCoverage(db: Db, target: Project): Promise<Coverage[]> {

@@ -1,6 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import appCss from "~/styles/app.css?url";
+import motionCss from "~/styles/motion.css?url";
+import stringsCss from "~/styles/strings.css?url";
 import tokensCss from "~/styles/tokens.css?url";
 
 export const Route = createRootRoute({
@@ -13,15 +16,23 @@ export const Route = createRootRoute({
     links: [
       { rel: "stylesheet", href: tokensCss },
       { rel: "stylesheet", href: appCss },
+      { rel: "stylesheet", href: motionCss },
+      { rel: "stylesheet", href: stringsCss },
     ],
   }),
   component: RootComponent,
 });
 
+const newQueryClient = () =>
+  new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
+
 function RootComponent() {
+  const [queryClient] = useState(newQueryClient);
   return (
     <RootDocument>
-      <Outlet />
+      <QueryClientProvider client={queryClient}>
+        <Outlet />
+      </QueryClientProvider>
     </RootDocument>
   );
 }
