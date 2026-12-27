@@ -20,6 +20,7 @@ export type Transition =
 
 export type ApprovalRequest = {
   text?: string;
+  origin?: Origin;
   allowed: boolean;
   blockingErrors: readonly string[];
 };
@@ -69,7 +70,8 @@ export function approve(current: Cell, request: ApprovalRequest): Transition {
   if (request.blockingErrors.length > 0) {
     return { ok: false, reason: request.blockingErrors.join(" ") };
   }
-  const origin = current !== null && current.text === text ? current.origin : "human";
+  const origin =
+    current !== null && current.text === text ? current.origin : (request.origin ?? "human");
   return moveTo(current, { text, status: "approved", origin, stale: false });
 }
 

@@ -93,6 +93,18 @@ export function language(value: unknown, label: string): string {
   return tag;
 }
 
+export function wholeText(value: unknown, label: string, maxBytes: number): string {
+  if (typeof value !== "string" || value === "") {
+    throw new InputError(`${label} is empty.`);
+  }
+  if (value.length > maxBytes || new TextEncoder().encode(value).length > maxBytes) {
+    throw new InputError(
+      `${label} is larger than ${Math.floor(maxBytes / (1024 * 1024))} MB. Split it into smaller files.`,
+    );
+  }
+  return value;
+}
+
 export function flag(value: unknown, label: string): boolean {
   if (typeof value !== "boolean") {
     throw new InputError(`${label} must be true or false.`);

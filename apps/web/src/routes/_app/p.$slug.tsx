@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_app/p/$slug")({
 const current = { "aria-current": "page" } as const;
 
 function ProjectLayout() {
-  const { project } = Route.useLoaderData();
+  const { project, canManage } = Route.useLoaderData();
   const params = { slug: project.slug };
 
   return (
@@ -25,6 +25,11 @@ function ProjectLayout() {
         <Link to="/p/$slug/glossary" params={params} activeProps={current}>
           Glossary
         </Link>
+        {canManage ? (
+          <Link to="/p/$slug/files" params={params} activeProps={current}>
+            Files
+          </Link>
+        ) : null}
         <Link to="/p/$slug/settings" params={params} activeProps={current}>
           Settings
         </Link>

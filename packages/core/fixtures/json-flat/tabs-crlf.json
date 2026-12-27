@@ -1,0 +1,4 @@
+{
+	"checkout.pay": "Pay {{amount}}",
+	"home.greeting": "Good morning, {{name}}"
+}

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { fields, InputError, oneOf, text, textList } from "./input";
+import { fields, InputError, oneOf, text, textList, wholeText } from "./input";
 
 test("a body that is not an object is refused", () => {
   for (const body of [null, "x", 3, ["a"]]) {
@@ -26,5 +26,19 @@ test("a choice outside the options is refused with the options named", () => {
   expect(oneOf("owner", ["owner", "translator"], "Role")).toBe("owner");
   expect(() => oneOf("admin", ["owner", "translator"], "Role")).toThrow(
     "Role must be one of: owner, translator.",
+  );
+});
+
+test("a whole file keeps its spaces and line endings, and is refused when empty or over the limit", () => {
+  expect(wholeText('{\r\n\t"a": " x "\r\n}\r\n', "This file", 1024 * 1024)).toBe(
+    '{\r\n\t"a": " x "\r\n}\r\n',
+  );
+  expect(() => wholeText("", "This file", 1024 * 1024)).toThrow("This file is empty.");
+  expect(() => wholeText(7, "This file", 1024 * 1024)).toThrow("This file is empty.");
+  expect(() => wholeText("a".repeat(1024 * 1024 + 1), "This file", 1024 * 1024)).toThrow(
+    "This file is larger than 1 MB. Split it into smaller files.",
+  );
+  expect(() => wholeText("ề".repeat(400_000), "This file", 1024 * 1024)).toThrow(
+    "This file is larger than 1 MB.",
   );
 });

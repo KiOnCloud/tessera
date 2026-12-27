@@ -3,7 +3,7 @@
 The product described from the user's side. These names are the shared
 vocabulary: use them for routes, components, tables, tests and commit scopes.
 Built so far: accounts, workspaces, Team, projects with their target languages,
-and the Glossary. The rules for keys, translations, status, history, coverage
+the Glossary and Files. The rules for keys, translations, status, history, coverage
 and checks exist on the server; their screens are planned, like everything
 else.
 
@@ -49,7 +49,7 @@ language of a project.
 | Strings board | Sees every key with one tile per language, filters by status, searches, shows or hides languages |
 | Editor | Opens a tile, reads the source and context, writes a translation, sees checks update while typing, saves a draft or approves |
 | History | Sees who changed a translation and when |
-| Files | Imports a source or translation file with a preview of what will change, exports one language or all |
+| Files | An owner or developer imports a source or translation file after a preview of what will change, and exports one language or all languages as a zip |
 | Glossary | An owner or developer adds, edits and deletes terms; everyone reads them. Underlining terms in the source is planned with the Editor |
 | AI draft | Fills missing tiles with drafts that still need review |
 | Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in, resets a forgotten password by email |
@@ -76,5 +76,21 @@ spaces, such as Japanese, Chinese and Thai, where it matches anywhere.
 
 ## File formats
 
-Flat JSON, nested JSON, and Flutter ARB. An exported file keeps the key order,
-indentation and metadata of the file that was imported.
+Flat JSON, nested JSON, and Flutter ARB, up to 5 MB a file. The format is read
+from the file and can be corrected before the preview. A broken file is refused
+with the line and column of the mistake.
+
+An exported file keeps the key order, indentation, line endings and metadata of
+the last source file that was imported, so exporting what was imported gives
+the same bytes. A key added on the web goes after the keys of that file. In
+nested JSON a dot in a key name separates groups. In ARB the `description` of
+`@key` is the Context; the other attributes of `@key` are kept as they are.
+
+| Import of | What happens |
+|---|---|
+| A source file | New keys are added. A changed source text marks its translations Stale and sends approved ones back to To review. Keys that are not in the file stay, unless the person ticks the box to delete them |
+| A translation file | Imported as To review or as Approved. An approved import still runs the checks: a translation that fails one is imported as To review. Keys the project does not have and empty texts are skipped |
+
+An export can hold only approved translations. A key without a translation
+either stays in the file with an empty text, or is left out. File names are
+`<language>.json` and `app_<language>.arb`.

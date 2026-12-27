@@ -32,8 +32,8 @@ function sentence(token: fc.Arbitrary<string>) {
 }
 
 for (const syntax of ["icu", "json"] as const) {
-  test(`${syntax}: a sentence built from text and placeholders gives back exactly those placeholders`, () => {
-    fc.assert(
+  test(`${syntax}: a sentence built from text and placeholders gives back exactly those placeholders`, async () => {
+    await fc.assert(
       fc.property(sentence(tokensFor[syntax]), ({ text, tokens }) => {
         const found = extractPlaceholders(text, syntax);
         expect(found.map((placeholder) => placeholder.token)).toEqual(tokens);
@@ -45,7 +45,7 @@ for (const syntax of ["icu", "json"] as const) {
   });
 }
 
-test("a text compared with itself never has a blocking error", () => {
+test("a text compared with itself never has a blocking error", async () => {
   const anyText = fc.oneof(
     fc.string(),
     sentence(tokensFor.json).map((built) => built.text),
@@ -56,7 +56,7 @@ test("a text compared with itself never has a blocking error", () => {
       "'{' {{ }} %% {",
     ),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(anyText, fc.constantFrom(...PLACEHOLDER_SYNTAXES), (text, syntax) => {
       const checks = runChecks({ source: text, target: text, lang: "vi", glossary: [], syntax });
       expect(blockingErrors(checks)).toEqual([]);

@@ -1,0 +1,16 @@
+{
+  "order": {
+    "ready_note": "Your order is ready for pickup at {{store}}."
+  },
+  "checkout": {
+    "pay": "Pay {{amount}}",
+    "errors": {
+      "declined": "Your card was declined.",
+      "404": "This order no longer exists."
+    }
+  },
+  "home": {
+    "greeting": "Good morning, {{name}}"
+  },
+  "app_name": "Kopi"
+}

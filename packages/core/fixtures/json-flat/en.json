@@ -1,0 +1,11 @@
+{
+  "order.ready_note": "Your order is ready for pickup at {{store}}.",
+  "checkout.pay": "Pay {{amount}}",
+  "home.greeting": "Good morning, {{name}}",
+  "cart.items_one": "{{count}} item in your cart",
+  "cart.items_other": "{{count}} items in your cart",
+  "cart.empty": "",
+  "404": "We could not find that page.",
+  "legal.note": "Prices include tax.\nTips are optional — thank you!",
+  "quote": "Say \"kopi\" like a local"
+}

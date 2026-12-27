@@ -29,6 +29,8 @@ const allowedRoles: Record<WorkspaceAction, readonly Role[]> = {
   "translation.approve": ["owner", "developer", "translator"],
   "glossary.list": ["owner", "developer", "translator"],
   "glossary.update": ["owner", "developer"],
+  "file.import": ["owner", "developer"],
+  "file.export": ["owner", "developer"],
 };
 
 const accountActions: readonly Action[] = [

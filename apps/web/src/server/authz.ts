@@ -24,6 +24,8 @@ export const RULES = {
   "translation.approve": { scope: "workspace", roles: ROLES },
   "glossary.list": { scope: "workspace", roles: ROLES },
   "glossary.update": { scope: "workspace", roles: ["owner", "developer"] },
+  "file.import": { scope: "workspace", roles: ["owner", "developer"] },
+  "file.export": { scope: "workspace", roles: ["owner", "developer"] },
 } as const satisfies Record<string, Rule>;
 
 export type Action = keyof typeof RULES;
