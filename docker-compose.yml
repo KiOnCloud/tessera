@@ -1,0 +1,23 @@
+services:
+  tessera:
+    build: .
+    image: tessera
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in the .env file beside docker-compose.yml, for example to the output of openssl rand -hex 32}
+      SIGNUP_MODE: ${SIGNUP_MODE:-invite}
+      SIGNUP_ALLOWLIST: ${SIGNUP_ALLOWLIST:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      SMTP_URL: ${SMTP_URL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_MONTHLY_CELL_LIMIT: ${AI_MONTHLY_CELL_LIMIT:-}
+    volumes:
+      - tessera-data:/data
+
+volumes:
+  tessera-data:

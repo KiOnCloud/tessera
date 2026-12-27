@@ -7,6 +7,7 @@ export const MONTHLY_LIMIT = 7;
 export const STUBBORN_REPLY = "Dòng này bỏ mất tên";
 
 const ANSWER_DELAY_MS = 250;
+const STUB_HOST = process.env.E2E_BASE_URL === undefined ? "127.0.0.1" : "0.0.0.0";
 
 export type StubCall = {
   path: string | undefined;
@@ -48,7 +49,7 @@ export async function startClaudeStub(): Promise<ClaudeStub> {
       }, ANSWER_DELAY_MS);
     });
   });
-  await new Promise<void>((resolve) => server.listen(CLAUDE_STUB_PORT, "127.0.0.1", resolve));
+  await new Promise<void>((resolve) => server.listen(CLAUDE_STUB_PORT, STUB_HOST, resolve));
 
   return {
     calls,

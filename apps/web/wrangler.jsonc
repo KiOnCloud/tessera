@@ -20,5 +20,47 @@
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "drizzle"
     }
-  ]
+  ],
+  "env": {
+    "staging": {
+      "name": "tessera-staging",
+      "vars": {
+        "APP_URL": "",
+        "SIGNUP_MODE": "invite",
+        "SIGNUP_ALLOWLIST": "",
+        "MAIL_FROM": "",
+        "AI_MODEL": "claude-sonnet-5-6",
+        "AI_MONTHLY_CELL_LIMIT": "2000"
+      },
+      "send_email": [{ "name": "EMAIL" }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tessera-staging",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "drizzle"
+        }
+      ]
+    },
+    "production": {
+      "name": "tessera-production",
+      "vars": {
+        "APP_URL": "",
+        "SIGNUP_MODE": "invite",
+        "SIGNUP_ALLOWLIST": "",
+        "MAIL_FROM": "",
+        "AI_MODEL": "claude-sonnet-5-6",
+        "AI_MONTHLY_CELL_LIMIT": "2000"
+      },
+      "send_email": [{ "name": "EMAIL" }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tessera-production",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "drizzle"
+        }
+      ]
+    }
+  }
 }

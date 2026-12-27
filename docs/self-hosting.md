@@ -1,0 +1,139 @@
+# Self-hosting Tessera
+
+Tessera runs as one container with one SQLite file. This page takes you from a
+clone of the repository to a server your team can use, and covers upgrades,
+backups and restoring.
+
+## What you may use it for
+
+Tessera is under the [PolyForm Noncommercial License 1.0.0](../LICENSE). You
+may run, change and share it for noncommercial purposes: personal projects,
+study, research, charities, schools and public bodies. Running it for a
+business, or as part of a paid product or service, is commercial use and the
+licence does not allow it. The Docker image carries the same licence as the
+label `org.opencontainers.image.licenses` and as the file `/app/LICENSE`.
+
+To use Tessera commercially you need a commercial licence from KiOnCloud. Ask
+for one by opening an issue at https://github.com/KiOnCloud/tessera/issues, or
+use the hosted service instead.
+
+## Start a server
+
+You need Docker with the compose plugin.
+
+```sh
+git clone https://github.com/KiOnCloud/tessera.git
+cd tessera
+cp .env.example .env
+```
+
+Open `.env` and set `BETTER_AUTH_SECRET` to a long random value, for example
+the output of `openssl rand -hex 32`. The server signs sessions with it, so
+keep it private and do not change it later: changing it signs everyone out.
+
+```sh
+docker compose up --detach --build --wait
+```
+
+The first build takes a few minutes; later starts take seconds. When the
+command returns, open http://localhost:3000/sign-up and create the first
+account. The first account on a new server needs no invitation, so create it
+before you share the address. Everyone after that joins through an invite link
+from the Team page.
+
+## Settings
+
+`docker compose` reads these from `.env`. Change a value, then run
+`docker compose up --detach` again.
+
+| Name | Meaning | Default |
+|---|---|---|
+| `BETTER_AUTH_SECRET` | Signs sessions. Required. | none |
+| `APP_URL` | The public address, used in invite and reset links | `http://localhost:3000` |
+| `PORT` | The port on the host | `3000` |
+| `SIGNUP_MODE` | `invite`, or `open` to let anyone create an account | `invite` |
+| `SIGNUP_ALLOWLIST` | Comma-separated emails that may sign up without an invitation | empty |
+| `MAIL_FROM` | Sender address for invitations and password resets | none |
+| `SMTP_URL` | The SMTP server, for example `smtps://user:password@mail.example.org` | none |
+| `ANTHROPIC_API_KEY` | Claude API key. Without it AI draft is off and its buttons are hidden. | none |
+| `AI_MODEL` | Claude model that writes AI drafts | `claude-sonnet-5-6` |
+| `AI_MONTHLY_CELL_LIMIT` | AI drafts one workspace may request in a calendar month. `0` turns AI draft off. | no limit |
+
+Without `MAIL_FROM` and `SMTP_URL` the server sends no email. Invitations are
+then shared as links that the owner copies from the Team page, and the password
+reset page says that email is not set up.
+
+With `ANTHROPIC_API_KEY` set, a draft sends the source text, its context, the
+glossary terms it contains and up to three approved translations of the same
+project to the Claude API. Nothing is sent until someone presses a Draft with
+AI button. The bill is on the Claude Console account that owns the key.
+
+To serve the app on your own domain, put a reverse proxy that terminates HTTPS
+in front of port 3000 and set `APP_URL` to the public `https://` address.
+
+## Where the data is
+
+Everything is in the Docker volume `tessera-data`, mounted at `/data`: the
+database `tessera.db` and the folder `backups`. Deleting the volume deletes
+the workspace, so `docker compose down --volumes` is the one command to avoid.
+
+`GET /api/health` answers `{"ok":true,...}` when the server and the database
+work. The image uses it as its health check.
+
+## Upgrade
+
+```sh
+git pull
+docker compose up --detach --build --wait
+```
+
+The server applies new database migrations when it starts. Before it applies
+any, it copies the database to
+`/data/backups/tessera-<time>-before-<migration>.db` and writes the name of the
+copy to the log (`docker compose logs tessera`). Migrations only add tables and
+columns, so the previous version still runs on the upgraded database.
+
+## Back up
+
+To copy the database of the running server:
+
+```sh
+docker compose exec tessera node scripts/backup-sqlite.ts
+```
+
+The command prints the file it wrote, `/data/backups/tessera-<time>-manual.db`.
+It never overwrites a backup. Copy the backups off the machine regularly:
+
+```sh
+docker compose cp tessera:/data/backups ./tessera-backups
+```
+
+## Restore
+
+Stop the server, put a backup in place of the database, and start it again.
+Replace the file name with the backup you want.
+
+```sh
+docker compose stop tessera
+docker compose run --rm --no-deps --entrypoint sh tessera -c "cp /data/backups/tessera-2026-03-01T093005Z-manual.db /data/tessera.db && rm -f /data/tessera.db-wal /data/tessera.db-shm"
+docker compose start tessera
+```
+
+To go back to an earlier version after a bad upgrade, check out that version
+with git, restore the copy made before the migration, and run
+`docker compose up --detach --build --wait`.
+
+## Without Docker
+
+The same server runs on Node.js 24.15 or newer with pnpm:
+
+```sh
+sh scripts/setup.sh
+pnpm --filter @tessera/web run build:node
+BETTER_AUTH_SECRET=... pnpm --filter @tessera/web start
+```
+
+It listens on port 3000 and keeps its database in `apps/web/data/tessera.db`;
+set `DATABASE_URL=file:/some/path/tessera.db` to move it. Back it up with
+`pnpm --filter @tessera/web run db:backup`. The automatic copy before a
+migration works the same way.

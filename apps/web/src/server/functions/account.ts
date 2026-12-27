@@ -123,7 +123,11 @@ export const resetPassword = createServerFn({ method: "POST" })
     }),
   );
 
-export type InvitePage = { invite: InviteSummary | null; signedInEmail: string | null };
+export type InvitePage = {
+  invite: InviteSummary | null;
+  signedInEmail: string | null;
+  aiDraft: boolean;
+};
 
 export const getInvite = createServerFn({ method: "GET" })
   .validator((input: unknown) => ({ token: text(fields(input).token, "Invite link") }))
@@ -135,6 +139,7 @@ export const getInvite = createServerFn({ method: "GET" })
         return {
           invite: await describeInvite(team, data.token, new Date()),
           signedInEmail: identity?.user.email ?? null,
+          aiDraft: platform.env.ai.apiKey !== undefined,
         };
       },
     ),

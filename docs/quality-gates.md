@@ -70,6 +70,15 @@ is listed as pending, with the point at which it becomes enforceable.
 | The CLI package carries the licence of the repository, and its bundle builds | `scripts/check.sh` compares `packages/cli/LICENSE` with `LICENSE`; `scripts/ci.sh` runs the CLI build | `scripts/check.sh`, `scripts/ci.sh` |
 | The sync scenario passes with the built `tessera` command and a real browser on the Node build: a developer creates a key and sees it once, a translator sees no keys, push, pull and status work, a second pull changes only the edited line, another project's key is refused, the 121st request in a minute gets 429, and a revoked key stops at once | `apps/web/e2e/cli.spec.ts` | `.github/workflows/e2e.yml` |
 | Every `npx tessera` line in `docs/cli.md` runs against the server | `apps/web/e2e/cli.spec.ts` | `.github/workflows/e2e.yml` |
+| The Node server copies a database that holds data before it applies a pending migration, and copies nothing for a new or up-to-date database; the copy opens with the data it had | `apps/web/src/server/platform/sqlite-backup.test.ts` | `scripts/check.sh` |
+| The backup command copies the database of a running server, never overwrites a backup, and says what to change when the database is not a file | `apps/web/src/server/platform/sqlite-backup.test.ts` runs `apps/web/scripts/backup-sqlite.ts` | `scripts/check.sh` |
+| A deploy to Cloudflare exports the D1 database before it applies migrations; when the export fails nothing is migrated or deployed | `apps/web/scripts/deploy-workers.test.sh` | `scripts/check.sh` |
+| A D1 export can be restored: every table is created before any row is inserted, and a semicolon or SQL inside a value moves nothing | `scripts/order-d1-export.test.mjs` | `scripts/check.sh` |
+| The licence is named wherever a person gets the product: every `package.json`, the label and `LICENSE` file of the Docker image, the CLI package's files, and the README, self-hosting and CLI documents | `scripts/check-licence-notices.mjs` | `scripts/check.sh` |
+| The packed CLI contains `LICENSE` | `npm pack --dry-run` in `scripts/ci.sh` | `scripts/ci.sh` |
+| The Docker image passes the same browser scenarios as the Node and Workers builds, started with `docker compose` as `docs/self-hosting.md` describes | job `container` in `.github/workflows/e2e.yml` | every push and pull request |
+| A released image starts, becomes healthy, and carries the licence label and file before it is pushed | `.github/workflows/release.yml` | every `v*` tag |
+| The invite page says what AI draft sends to the Claude API when the server has it on | `apps/web/e2e/team.spec.ts` | `.github/workflows/e2e.yml` |
 | A pull request shows its evidence: the output of `scripts/ci.sh`, and screenshots for a visible change | `.github/pull_request_template.md` | Review |
 
 The boundary rules apply to `apps/web/src/**` and `packages/**`. Configuration
@@ -138,6 +147,7 @@ a clean checkout on Ubuntu, so it remains the final word.
 | Every correction becomes a check | A new row in the table above for each one | Ongoing |
 | Repeated agent workflows become small tested CLIs | Scripts under `scripts/` with a test beside each | Ongoing |
 | Measure outcomes, not volume | Revert rate tracked per month | After the first release |
+| The deployed Worker passes the browser scenarios | job `staging` in `.github/workflows/e2e.yml`, started by hand with the staging address | When a staging Worker exists; it needs an empty database for each run |
 
 ## Adding a gate
 

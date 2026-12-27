@@ -13,6 +13,7 @@ playwright-report/
 *.db-journal
 *.log
 *.tgz
+backups/
 .DS_Store
 .claude/settings.local.json
 plans/

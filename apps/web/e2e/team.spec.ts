@@ -3,6 +3,8 @@ import { open, password } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
+const serverDraftsWithAi = process.env.E2E_TARGET !== "workers";
+
 test("an invited translator joins by link and cannot manage the team", async ({
   browser,
   page,
@@ -35,6 +37,12 @@ test("an invited translator joins by link and cannot manage the team", async ({
   const translator = await translatorContext.newPage();
   await open(translator, new URL(link).pathname);
   await expect(translator.getByText("as translator for vi")).toBeVisible();
+  if (serverDraftsWithAi) {
+    await expect(
+      translator.getByText(/approved translations from this project to the Claude API/),
+    ).toBeVisible();
+    await translator.screenshot({ path: testInfo.outputPath("invite-page.png"), fullPage: true });
+  }
   await translator.getByLabel("Name").fill("Linh Translator");
   await translator.getByLabel("Password").fill(password);
   await translator.getByRole("button", { name: "Create account and join" }).click();

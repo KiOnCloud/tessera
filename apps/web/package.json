@@ -11,6 +11,8 @@
     "start": "node .output/server/index.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply tessera --local",
+    "db:backup": "node scripts/backup-sqlite.ts",
+    "deploy:workers": "sh scripts/deploy-workers.sh",
     "typecheck": "wrangler types && tsc --noEmit",
     "seed:demo": "node scripts/seed-demo.ts",
     "e2e": "playwright test",

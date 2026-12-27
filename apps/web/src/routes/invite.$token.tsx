@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { AiDataNote } from "~/components/app/ai-data-note";
 import { AuthCard } from "~/components/app/auth-card";
 import { Button } from "~/components/ui/button";
 import { Field, FormError } from "~/components/ui/field";
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/invite/$token")({
 
 function InvitePage() {
   const { token } = Route.useParams();
-  const { invite, signedInEmail } = Route.useLoaderData();
+  const { invite, signedInEmail, aiDraft } = Route.useLoaderData();
   const navigate = useNavigate();
   const router = useRouter();
 
@@ -62,11 +63,18 @@ function InvitePage() {
       for {invite.email}.
     </p>
   );
+  const aiNote = aiDraft ? (
+    <>
+      <p className="auth-note">This workspace can ask Claude for first drafts of translations.</p>
+      <AiDataNote className="auth-note" />
+    </>
+  ) : null;
 
   if (signedInEmail !== null && signedInEmail.toLowerCase() === invite.email.toLowerCase()) {
     return (
       <AuthCard title={`Join ${invite.workspaceName}`}>
         {summary}
+        {aiNote}
         <FormError message={accept.error} />
         <Button variant="primary" disabled={accept.pending} onClick={() => void accept.run()}>
           {invite.state === "accepted" ? "Open workspace" : "Accept invitation"}
@@ -99,6 +107,7 @@ function InvitePage() {
   return (
     <AuthCard title={`Join ${invite.workspaceName}`}>
       {summary}
+      {aiNote}
       <form
         method="post"
         onSubmit={(event) => {
