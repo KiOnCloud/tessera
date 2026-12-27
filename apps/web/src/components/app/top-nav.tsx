@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "~/components/ui/button";
 import type { AppContext } from "~/server/functions/account";
 import { signOut } from "~/server/functions/account";
+import { BrandMark } from "./brand-mark";
 import { ProjectPicker } from "./project-picker";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
@@ -16,6 +17,7 @@ export function TopNav({ app }: { app: AppContext }) {
   return (
     <header className="top-nav">
       <Link to="/" className="brand">
+        <BrandMark />
         Tessera
       </Link>
       <WorkspaceSwitcher

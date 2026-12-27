@@ -68,7 +68,7 @@ export function ApiKeysSection({ slug }: { slug: string }) {
       ) : keys.data.length === 0 ? (
         <p className="muted">This project has no API keys.</p>
       ) : (
-        <table className="rows">
+        <table className="rows rows-stack">
           <thead>
             <tr>
               <th scope="col">Name</th>
@@ -82,11 +82,13 @@ export function ApiKeysSection({ slug }: { slug: string }) {
             {keys.data.map((key) => (
               <tr key={key.id}>
                 <th scope="row">{key.name}</th>
-                <td>
+                <td data-label="Key">
                   <code>{key.prefix}…</code>
                 </td>
-                <td>{day.format(key.createdAt)}</td>
-                <td>{key.lastUsedAt === null ? "Never" : moment.format(key.lastUsedAt)}</td>
+                <td data-label="Created">{day.format(key.createdAt)}</td>
+                <td data-label="Last used">
+                  {key.lastUsedAt === null ? "Never" : moment.format(key.lastUsedAt)}
+                </td>
                 <td>
                   <Button
                     variant="danger"

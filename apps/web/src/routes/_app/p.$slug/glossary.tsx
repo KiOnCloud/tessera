@@ -46,7 +46,7 @@ function GlossaryPage() {
       {terms.length === 0 ? (
         <p className="muted">The glossary is empty.</p>
       ) : (
-        <table className="rows">
+        <table className="rows rows-stack">
           <thead>
             <tr>
               <th scope="col">Term</th>
@@ -66,8 +66,8 @@ function GlossaryPage() {
                       .join(" · ")}
                   </span>
                 </th>
-                <td>{RULE_NAMES[entry.kind]}</td>
-                <td>
+                <td data-label="Rule">{RULE_NAMES[entry.kind]}</td>
+                <td data-label="Translations">
                   {Object.keys(entry.translations).length === 0 ? (
                     <span className="muted">—</span>
                   ) : (

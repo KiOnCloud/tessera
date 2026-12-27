@@ -27,7 +27,7 @@ function ProjectOverview() {
               ? "This project has no keys yet."
               : `${keys} ${keys === 1 ? "key" : "keys"} in ${project.sourceLang}.`}
           </p>
-          <table className="rows">
+          <table className="rows rows-stack">
             <thead>
               <tr>
                 <th scope="col">Language</th>
@@ -43,17 +43,19 @@ function ProjectOverview() {
                   <th scope="row">
                     <code>{entry.lang}</code>
                   </th>
-                  <td>{entry.approved}</td>
-                  <td>{entry.review}</td>
-                  <td>{entry.missing}</td>
-                  <td>
-                    <progress
-                      className="coverage"
-                      max={100}
-                      value={entry.percent}
-                      aria-label={`${entry.lang} coverage`}
-                    />{" "}
-                    {entry.percent}%
+                  <td data-label="Approved">{entry.approved}</td>
+                  <td data-label="To review">{entry.review}</td>
+                  <td data-label="Missing">{entry.missing}</td>
+                  <td data-label="Coverage">
+                    <span>
+                      <progress
+                        className="coverage"
+                        max={100}
+                        value={entry.percent}
+                        aria-label={`${entry.lang} coverage`}
+                      />{" "}
+                      {entry.percent}%
+                    </span>
                   </td>
                 </tr>
               ))}
