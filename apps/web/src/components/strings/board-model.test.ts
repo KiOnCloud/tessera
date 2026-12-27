@@ -6,6 +6,8 @@ import {
   boardQuery,
   coverageWithMove,
   defaultLanguages,
+  fillOffer,
+  fillSummary,
   languageColor,
   matchesStatus,
   nextReviewTile,
@@ -209,4 +211,31 @@ test("a long board is drawn only where it is visible", () => {
   expect(shouldVirtualize(199, 4)).toBe(false);
   expect(shouldVirtualize(200, 1)).toBe(true);
   expect(shouldVirtualize(100, 8)).toBe(true);
+});
+
+test("the AI button offers the missing tiles of the given languages, up to one run and the month's limit", () => {
+  const all = [coverage("vi", 3, 2, 6), coverage("ja", 2, 1, 6)];
+  expect(fillOffer(all, ["vi", "ja"], { tiles: 0, limit: null }, 500)).toEqual({
+    count: 4,
+    blocked: null,
+  });
+  expect(fillOffer(all, ["ja"], { tiles: 0, limit: null }, 500).count).toBe(3);
+  expect(fillOffer(all, ["vi", "ja"], { tiles: 0, limit: null }, 2).count).toBe(2);
+  expect(fillOffer(all, ["vi", "ja"], { tiles: 1997, limit: 2000 }, 500).count).toBe(3);
+  expect(fillOffer(all, ["vi", "ja"], { tiles: 2000, limit: 2000 }, 500)).toEqual({
+    count: 0,
+    blocked: "This workspace has used all 2000 AI drafts for this month.",
+  });
+});
+
+test("a finished AI run says how many drafts were added and how many tiles stayed missing", () => {
+  expect(fillSummary({ saved: 5, notSaved: 0 })).toBe("5 AI drafts added for review.");
+  expect(fillSummary({ saved: 1, notSaved: 0 })).toBe("1 AI draft added for review.");
+  expect(fillSummary({ saved: 4, notSaved: 1 })).toBe(
+    "4 AI drafts added for review. 1 tile was not drafted; each one says why.",
+  );
+  expect(fillSummary({ saved: 0, notSaved: 2 })).toBe(
+    "2 tiles were not drafted; each one says why.",
+  );
+  expect(fillSummary({ saved: 0, notSaved: 0 })).toBe("Nothing was missing.");
 });

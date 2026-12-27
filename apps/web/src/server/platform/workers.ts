@@ -10,6 +10,10 @@ const settings = readSettings({
   SIGNUP_MODE: bindings.SIGNUP_MODE,
   SIGNUP_ALLOWLIST: bindings.SIGNUP_ALLOWLIST,
   MAIL_FROM: bindings.MAIL_FROM,
+  ANTHROPIC_API_KEY: bindings.ANTHROPIC_API_KEY,
+  ANTHROPIC_BASE_URL: bindings.ANTHROPIC_BASE_URL,
+  AI_MODEL: bindings.AI_MODEL,
+  AI_MONTHLY_CELL_LIMIT: bindings.AI_MONTHLY_CELL_LIMIT,
 });
 
 function createEmailSendingMailer(): Mailer | null {

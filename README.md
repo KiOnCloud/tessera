@@ -74,7 +74,8 @@ pnpm --filter @tessera/web run build:workers   # then: wrangler deploy, from app
 
 The Node server reads environment variables. The Worker reads the same names
 from `vars` in `apps/web/wrangler.jsonc`, and `BETTER_AUTH_SECRET` from a
-secret (locally from `apps/web/.dev.vars`; copy `.dev.vars.example`).
+secret (locally from `apps/web/.dev.vars`; copy `.dev.vars.example`). On the Worker
+`ANTHROPIC_API_KEY` is a secret too: `wrangler secret put ANTHROPIC_API_KEY`.
 
 | Name | Meaning | Default |
 |---|---|---|
@@ -85,6 +86,10 @@ secret (locally from `apps/web/.dev.vars`; copy `.dev.vars.example`).
 | `MAIL_FROM` | Sender address. Without it no email is sent and invitations are shared as links. | none |
 | `SMTP_URL` | Node only: the SMTP server, for example `smtps://user:pass@host` | none |
 | `DATABASE_URL` | Node only: the libSQL database | `file:./data/tessera.db` |
+| `ANTHROPIC_API_KEY` | Claude API key. Without it AI draft is off and its buttons are hidden. | none |
+| `AI_MODEL` | Claude model that writes AI drafts, for example `claude-haiku-5-5` for lower cost | `claude-sonnet-5-6` |
+| `AI_MONTHLY_CELL_LIMIT` | AI drafts one workspace may request in a calendar month (UTC). `0` turns AI draft off. | no limit; `2000` in `wrangler.jsonc` |
+| `ANTHROPIC_BASE_URL` | Address of the Claude API, for a gateway or a test server | the Claude API |
 
 On a new server the first person to sign up needs no invitation; create that
 account before sharing the address. With `SIGNUP_MODE=invite` everyone after
@@ -92,12 +97,33 @@ that needs an invite link or an allow-listed email. The Worker sends email
 through the `EMAIL` binding of Cloudflare Email Sending, which needs a domain
 onboarded to it.
 
+### AI draft
+
+AI draft is optional. With `ANTHROPIC_API_KEY` set, a person who may translate a
+language can ask Claude for a first draft of a missing translation, one tile
+from the Editor or every missing tile from the Strings board. Each draft sends
+the source text, its context, the length limit, the glossary terms found in the
+source and up to three approved translations of the same project to the Claude
+API, and nothing else; nothing is sent until someone presses a Draft with AI
+button. A draft is saved as To review and is never approved by the server. The
+key stays on the server: it is not sent to the browser and not written to logs.
+Usage is counted per workspace and month in the `ai_usage` table and shown in
+the project's Settings; the bill itself is on the Claude Console account that
+owns the key.
+
 ### Browser tests
 
 ```sh
 pnpm --filter @tessera/web exec playwright install chromium   # once
 pnpm --filter @tessera/web run build:node && pnpm --filter @tessera/web run e2e
 ```
+
+The AI scenario talks to a stand-in Claude server that the test starts on port
+3190, so the browser tests need no key and spend nothing. To try a real key
+against six sample strings, run
+`ANTHROPIC_API_KEY=... pnpm exec vitest run --config apps/web/vitest.smoke.config.ts`;
+without a key those tests are skipped. They are not part of `scripts/check.sh`
+or `scripts/ci.sh`, because they spend money.
 
 Commit messages must not credit an AI tool as author or co-author, and must not
 link to an AI session. The hooks reject such commits and CI checks every pushed

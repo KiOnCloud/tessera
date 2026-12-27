@@ -22,6 +22,8 @@ export const RULES = {
   "key.delete": { scope: "workspace", roles: ["owner", "developer"] },
   "translation.save": { scope: "workspace", roles: ROLES },
   "translation.approve": { scope: "workspace", roles: ROLES },
+  "translation.draft": { scope: "workspace", roles: ROLES },
+  "ai.status": { scope: "workspace", roles: ROLES },
   "glossary.list": { scope: "workspace", roles: ROLES },
   "glossary.update": { scope: "workspace", roles: ["owner", "developer"] },
   "file.import": { scope: "workspace", roles: ["owner", "developer"] },

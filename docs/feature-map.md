@@ -3,8 +3,8 @@
 The product described from the user's side. These names are the shared
 vocabulary: use them for routes, components, tables, tests and commit scopes.
 Built so far: accounts, workspaces, Team, projects with their target languages,
-the Glossary, Files, and the Strings board with its Editor and History. AI
-draft, API keys and the CLI are planned.
+the Glossary, Files, the Strings board with its Editor and History, and AI
+draft. API keys and the CLI are planned.
 
 ## People
 
@@ -50,7 +50,7 @@ language of a project.
 | History | Sees who changed a translation and when |
 | Files | An owner or developer imports a source or translation file after a preview of what will change, and exports one language or all languages as a zip |
 | Glossary | An owner or developer adds, edits and deletes terms; everyone reads them. A term found in a source text is underlined on the board and in the Editor |
-| AI draft | Fills missing tiles with drafts that still need review |
+| AI draft | Asks Claude for a first draft of one tile from the Editor, or of every missing tile from the Strings board; each draft still needs a person to approve it. Settings shows the model, this month's usage and the limit |
 | Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in, resets a forgotten password by email |
 | Workspaces | Creates a workspace and switches between the workspaces they belong to |
 | Projects | Creates a project with a source language and a file format, renames it, adds and removes target languages, sees coverage per language. Removing a language hides its translations; adding it again brings them back |
@@ -91,6 +91,30 @@ An owner or a developer adds a key with New key, and edits the source text,
 the context and the length limit, or deletes the key, from Edit source in the
 Editor. Before saving a changed source text the dialog says how many approved
 translations go back to To review.
+
+## AI draft
+
+AI draft is on when the server has a Claude API key; without one its buttons
+are hidden and the project's Settings says why. A person may draft only in a
+language they may translate.
+
+| Control | Where | What it does |
+|---|---|---|
+| Draft N missing with AI | Strings board toolbar | Drafts the missing tiles of the languages shown, three at a time, up to 500 in one run. N is the number this click will draft. Stop ends the run after the requests in flight |
+| Draft with AI | Editor | Drafts the open tile, replacing a text that is still To review. Not offered on an approved tile |
+
+A tile shows Drafting… while its request runs. The draft is saved as To review
+with the origin AI, so the tile reads AI draft and History says who asked for
+it. The server runs the checks on every draft: one that fails a check with the
+level Error, or is longer than the length limit, is sent back to Claude once
+with the failed checks. If it still fails an Error check it is not saved: the
+tile stays Missing and shows the reason. A draft that is only too long is kept,
+with its warning, for the reviewer.
+
+Each request for a draft counts as one AI draft for the workspace in that
+calendar month (UTC), whether or not the draft was saved; a request the Claude
+API refused or could not answer is not counted. At the monthly limit the
+buttons are off and say so until the 1st.
 
 ## Checks
 

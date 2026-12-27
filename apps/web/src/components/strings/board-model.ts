@@ -139,6 +139,32 @@ export function boardCounts(coverage: readonly Coverage[], shown: readonly strin
   return counts;
 }
 
+export type FillOffer = { count: number; blocked: string | null };
+
+export function fillOffer(
+  coverage: readonly Coverage[],
+  languages: readonly string[],
+  usage: { tiles: number; limit: number | null },
+  runLimit: number,
+): FillOffer {
+  const missing = boardCounts(coverage, languages).missing;
+  const left = usage.limit === null ? Number.POSITIVE_INFINITY : usage.limit - usage.tiles;
+  if (left <= 0) {
+    return {
+      count: 0,
+      blocked: `This workspace has used all ${usage.limit} AI drafts for this month.`,
+    };
+  }
+  return { count: Math.min(missing, runLimit, left), blocked: null };
+}
+
+export function fillSummary(result: { saved: number; notSaved: number }): string {
+  const saved = `${result.saved} AI ${result.saved === 1 ? "draft" : "drafts"} added for review.`;
+  if (result.notSaved === 0) return result.saved === 0 ? "Nothing was missing." : saved;
+  const kept = `${result.notSaved} ${result.notSaved === 1 ? "tile was" : "tiles were"} not drafted; each one says why.`;
+  return result.saved === 0 ? kept : `${saved} ${kept}`;
+}
+
 export function nextReviewTile(
   rows: readonly StringRow[],
   shown: readonly string[],

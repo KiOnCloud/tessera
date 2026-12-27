@@ -47,37 +47,50 @@ const composed = (text: string) => text.normalize("NFC");
 const contains = (text: string, term: string, caseSensitive: boolean) =>
   findTerm(composed(text), composed(term), caseSensitive).length > 0;
 
+export type TermRule = {
+  term: string;
+  kind: GlossaryKind;
+  caseSensitive: boolean;
+  expected: string;
+};
+
+export function termRulesFor(
+  source: string,
+  lang: string,
+  glossary: readonly GlossaryTerm[],
+): TermRule[] {
+  return glossary.flatMap(({ term, kind, caseSensitive, translations }): TermRule[] => {
+    if (!contains(source, term, caseSensitive)) return [];
+    if (kind === "keep") return [{ term, kind, caseSensitive, expected: term }];
+    const fixed = translations[lang]?.trim();
+    if (fixed === undefined || fixed === "") return [];
+    return [{ term, kind, caseSensitive, expected: fixed }];
+  });
+}
+
 export function checkGlossary(
   source: string,
   target: string,
   lang: string,
   glossary: readonly GlossaryTerm[],
 ): GlossaryFinding[] {
-  return glossary.flatMap((entry) => {
-    if (!contains(source, entry.term, entry.caseSensitive)) return [];
-    if (entry.kind === "keep") {
-      const ok = contains(target, entry.term, entry.caseSensitive);
-      return [
-        {
-          term: entry.term,
-          ok,
-          message: ok
-            ? `"${entry.term}" is kept as it is.`
-            : `Keep "${entry.term}" as it is; do not translate it.`,
-        },
-      ];
-    }
-    const fixed = entry.translations[lang]?.trim();
-    if (fixed === undefined || fixed === "") return [];
-    const ok = contains(target, fixed, entry.caseSensitive);
-    return [
-      {
-        term: entry.term,
+  return termRulesFor(source, lang, glossary).map(({ term, kind, caseSensitive, expected }) => {
+    const ok = contains(target, expected, caseSensitive);
+    if (kind === "keep") {
+      return {
+        term,
         ok,
         message: ok
-          ? `"${entry.term}" is translated as "${fixed}".`
-          : `Translate "${entry.term}" as "${fixed}".`,
-      },
-    ];
+          ? `"${term}" is kept as it is.`
+          : `Keep "${term}" as it is; do not translate it.`,
+      };
+    }
+    return {
+      term,
+      ok,
+      message: ok
+        ? `"${term}" is translated as "${expected}".`
+        : `Translate "${term}" as "${expected}".`,
+    };
   });
 }

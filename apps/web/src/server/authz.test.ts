@@ -27,6 +27,8 @@ const allowedRoles: Record<WorkspaceAction, readonly Role[]> = {
   "key.delete": ["owner", "developer"],
   "translation.save": ["owner", "developer", "translator"],
   "translation.approve": ["owner", "developer", "translator"],
+  "translation.draft": ["owner", "developer", "translator"],
+  "ai.status": ["owner", "developer", "translator"],
   "glossary.list": ["owner", "developer", "translator"],
   "glossary.update": ["owner", "developer"],
   "file.import": ["owner", "developer"],

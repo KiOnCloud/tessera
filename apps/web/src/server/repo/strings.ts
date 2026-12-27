@@ -20,6 +20,8 @@ import {
   gt,
   inArray,
   isNull,
+  ne,
+  notExists,
   or,
   type SQL,
   sql,
@@ -307,7 +309,7 @@ async function applyTransition(
   return cell;
 }
 
-function requireTargetLanguage(target: Project, lang: string): void {
+export function requireTargetLanguage(target: Project, lang: string): void {
   if (!target.languages.includes(lang)) {
     throw new Refusal(400, `${lang} is not a target language of ${target.name}.`);
   }
@@ -485,6 +487,71 @@ function toStringRow(key: Key, tiles: Map<string, Record<string, Tile>>): String
 export async function getString(db: Db, target: Project, keyId: string): Promise<StringRow> {
   const key = await findKeyInProject(db, target, keyId);
   return toStringRow(key, await readTiles(db, target, [key.id]));
+}
+
+export type ApprovedSample = { source: string; translation: string };
+
+export async function listApprovedSamples(
+  db: Db,
+  target: Project,
+  at: { keyId: string; lang: string },
+  limit: number,
+): Promise<ApprovedSample[]> {
+  return db
+    .select({ source: stringKey.sourceText, translation: translation.text })
+    .from(translation)
+    .innerJoin(stringKey, eq(stringKey.id, translation.keyId))
+    .where(
+      and(
+        eq(stringKey.projectId, target.id),
+        isNull(stringKey.deletedAt),
+        ne(stringKey.id, at.keyId),
+        eq(translation.lang, at.lang),
+        eq(translation.status, "approved"),
+        eq(translation.stale, false),
+      ),
+    )
+    .orderBy(desc(translation.updatedAt), stringKey.id)
+    .limit(limit);
+}
+
+export type MissingTile = { keyId: string; lang: string };
+
+export async function listMissingTiles(
+  db: Db,
+  target: Project,
+  languages: readonly string[],
+  limit: number,
+): Promise<MissingTile[]> {
+  const wanted = target.languages.filter((lang) => languages.includes(lang));
+  const perLanguage = await Promise.all(
+    wanted.map((lang) =>
+      db
+        .select({ keyId: stringKey.id, name: stringKey.name })
+        .from(stringKey)
+        .where(
+          and(
+            eq(stringKey.projectId, target.id),
+            isNull(stringKey.deletedAt),
+            notExists(
+              sql`(select 1 from ${translation} where ${eq(translation.keyId, stringKey.id)} and ${eq(translation.lang, lang)})`,
+            ),
+          ),
+        )
+        .orderBy(stringKey.name, stringKey.id)
+        .limit(limit),
+    ),
+  );
+  return perLanguage
+    .flatMap((keys, index) => keys.map((key) => ({ ...key, order: index })))
+    .sort(
+      (a, b) =>
+        Number(a.name > b.name) - Number(a.name < b.name) ||
+        Number(a.keyId > b.keyId) - Number(a.keyId < b.keyId) ||
+        a.order - b.order,
+    )
+    .slice(0, limit)
+    .map(({ keyId, order }) => ({ keyId, lang: wanted[order] ?? "" }));
 }
 
 export async function getCoverage(db: Db, target: Project): Promise<Coverage[]> {

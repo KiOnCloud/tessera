@@ -5,5 +5,7 @@ declare module "tessera:platform-runtime" {
 declare namespace Cloudflare {
   interface Env {
     BETTER_AUTH_SECRET?: string;
+    ANTHROPIC_API_KEY?: string;
+    ANTHROPIC_BASE_URL?: string;
   }
 }

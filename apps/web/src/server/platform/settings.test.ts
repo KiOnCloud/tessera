@@ -16,6 +16,36 @@ test("the allow-list is trimmed, lower-cased and free of empty entries", () => {
   });
 });
 
+test("AI drafting is off without a key and uses the default model with no limit", () => {
+  expect(readSettings({}).ai).toEqual({
+    apiKey: undefined,
+    baseUrl: undefined,
+    model: "claude-sonnet-5-6",
+    monthlyTileLimit: null,
+  });
+});
+
+test("the operator chooses the model, the monthly limit and the API address", () => {
+  expect(
+    readSettings({
+      ANTHROPIC_API_KEY: " key ",
+      ANTHROPIC_BASE_URL: "https://gateway.example.com/",
+      AI_MODEL: "claude-haiku-5-5",
+      AI_MONTHLY_CELL_LIMIT: "2000",
+    }).ai,
+  ).toEqual({
+    apiKey: "key",
+    baseUrl: "https://gateway.example.com",
+    model: "claude-haiku-5-5",
+    monthlyTileLimit: 2000,
+  });
+});
+
+test("a monthly limit that is not a whole number stops the server instead of lifting the limit", () => {
+  expect(() => readSettings({ AI_MONTHLY_CELL_LIMIT: "2k" })).toThrow("whole number");
+  expect(() => readSettings({ AI_MONTHLY_CELL_LIMIT: "-1" })).toThrow("whole number");
+});
+
 test("blank values count as unset and the app URL loses its trailing slash", () => {
   expect(readSettings({ MAIL_FROM: "  ", APP_URL: "https://tms.example.com/" })).toMatchObject({
     mailFrom: undefined,

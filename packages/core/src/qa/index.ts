@@ -4,8 +4,8 @@ import { parseIcu } from "./icu";
 import { checkEdgeSpaces, checkLength } from "./length";
 import { comparePlaceholders, extractPlaceholders, type PlaceholderSyntax } from "./placeholders";
 
-export type { GlossaryKind, GlossaryTerm } from "./glossary";
-export { GLOSSARY_KINDS } from "./glossary";
+export type { GlossaryKind, GlossaryTerm, TermRule } from "./glossary";
+export { GLOSSARY_KINDS, termRulesFor } from "./glossary";
 export { findMarks, type Mark } from "./marks";
 export { PLACEHOLDER_SYNTAXES, type PlaceholderSyntax } from "./placeholders";
 

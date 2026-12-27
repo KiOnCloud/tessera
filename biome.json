@@ -1,6 +1,10 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
     "includes": [
       "**",
@@ -11,16 +15,29 @@
       "!**/worker-configuration.d.ts"
     ]
   },
-  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
   "linter": {
     "rules": {
       "preset": "recommended",
       "suspicious": {
         "noExplicitAny": "error",
-        "noConsole": { "level": "error", "options": { "allow": ["error", "warn", "info"] } }
+        "noConsole": {
+          "level": "error",
+          "options": {
+            "allow": ["error", "warn", "info"]
+          }
+        }
       },
-      "style": { "noNonNullAssertion": "error" },
-      "nursery": { "noFloatingPromises": "error" }
+      "style": {
+        "noNonNullAssertion": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error"
+      }
     }
   },
   "overrides": [
@@ -28,7 +45,9 @@
       "includes": ["apps/web/src/**", "packages/**"],
       "linter": {
         "rules": {
-          "correctness": { "noNodejsModules": "error" },
+          "correctness": {
+            "noNodejsModules": "error"
+          },
           "style": {
             "noProcessEnv": "error",
             "noRestrictedImports": {
@@ -48,6 +67,10 @@
                   {
                     "group": ["cloudflare:*", "@libsql/*", "@libsql/**", "nodemailer"],
                     "message": "This module exists on one runtime only. Import platform from apps/web/src/server/platform and use its db, env or mailer."
+                  },
+                  {
+                    "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
+                    "message": "Only apps/web/src/server/ai may import the Claude SDK, so prompts, retries and usage counting stay in one place. Call draftCell from apps/web/src/server/ai/draft-cell, or add a function there."
                   }
                 ]
               }
@@ -74,6 +97,10 @@
                   {
                     "group": ["cloudflare:*", "@libsql/*", "@libsql/**", "nodemailer"],
                     "message": "This module exists on one runtime only. Import platform from apps/web/src/server/platform and use its db, env or mailer."
+                  },
+                  {
+                    "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
+                    "message": "Only apps/web/src/server/ai may import the Claude SDK, so prompts, retries and usage counting stay in one place. Call draftCell from apps/web/src/server/ai/draft-cell, or add a function there."
                   }
                 ]
               }
@@ -86,7 +113,9 @@
       "includes": ["apps/web/src/server/platform/**"],
       "linter": {
         "rules": {
-          "correctness": { "noNodejsModules": "off" },
+          "correctness": {
+            "noNodejsModules": "off"
+          },
           "style": {
             "noProcessEnv": "off",
             "noRestrictedImports": {
@@ -97,7 +126,43 @@
                     "importNames": ["useEffect", "useLayoutEffect", "*", "default"],
                     "message": "Effects are banned outside apps/web/src/hooks, and React must be imported by name so this rule can see them. Derive the value during render, fetch with TanStack Query, keep state in search params, or write a named hook in apps/web/src/hooks."
                   }
-                }
+                },
+                "patterns": [
+                  {
+                    "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
+                    "message": "Only apps/web/src/server/ai may import the Claude SDK, so prompts, retries and usage counting stay in one place. Call draftCell from apps/web/src/server/ai/draft-cell, or add a function there."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/server/ai/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": {
+                    "importNames": ["useEffect", "useLayoutEffect", "*", "default"],
+                    "message": "Effects are banned outside apps/web/src/hooks, and React must be imported by name so this rule can see them. Derive the value during render, fetch with TanStack Query, keep state in search params, or write a named hook in apps/web/src/hooks."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "Only server/db, server/repo and server/platform may import drizzle-orm. Call a function from apps/web/src/server/repo, or add one there."
+                  },
+                  {
+                    "group": ["cloudflare:*", "@libsql/*", "@libsql/**", "nodemailer"],
+                    "message": "This module exists on one runtime only. Import platform from apps/web/src/server/platform and use its db, env or mailer."
+                  }
+                ]
               }
             }
           }
@@ -120,6 +185,10 @@
                   {
                     "group": ["cloudflare:*", "@libsql/*", "@libsql/**", "nodemailer"],
                     "message": "This module exists on one runtime only. Import platform from apps/web/src/server/platform and use its db, env or mailer."
+                  },
+                  {
+                    "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
+                    "message": "Only apps/web/src/server/ai may import the Claude SDK, so prompts, retries and usage counting stay in one place. Call draftCell from apps/web/src/server/ai/draft-cell, or add a function there."
                   }
                 ]
               }
@@ -154,6 +223,10 @@
                   {
                     "group": ["**/apps/**"],
                     "message": "packages/core is shared by the web app and the CLI, so it cannot depend on an app. Move the shared code into packages/core."
+                  },
+                  {
+                    "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
+                    "message": "Only apps/web/src/server/ai may import the Claude SDK, so prompts, retries and usage counting stay in one place. Call draftCell from apps/web/src/server/ai/draft-cell, or add a function there."
                   }
                 ]
               }

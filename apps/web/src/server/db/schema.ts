@@ -229,6 +229,20 @@ export const translationEvent = sqliteTable(
   (table) => [index("translation_event_key_lang_idx").on(table.keyId, table.lang)],
 );
 
+export const aiUsage = sqliteTable(
+  "ai_usage",
+  {
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    month: text("month").notNull(),
+    cells: integer("cells").notNull().default(0),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.workspaceId, table.month] })],
+);
+
 export const glossaryTerm = sqliteTable(
   "glossary_term",
   {
