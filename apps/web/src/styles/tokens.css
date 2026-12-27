@@ -80,24 +80,6 @@ button:disabled {
   outline-offset: 2px;
 }
 
-.placeholder {
-  max-width: var(--page-max-width);
-  margin: 0 auto;
-  padding: 18px var(--page-gutter) 56px;
-}
-
-.placeholder h1 {
-  margin: 0 0 8px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.placeholder p {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
 @keyframes rise {
   from {
     opacity: 0;

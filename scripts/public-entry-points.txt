@@ -1,0 +1,13 @@
+# Entry points a visitor can reach without signing in, one per line as
+# "file export". Adding a line is a reviewed decision: the handler must use
+# publicFn or publicRoute and say why in its first argument.
+apps/web/src/routes/api/auth/$.ts GET
+apps/web/src/routes/api/auth/$.ts POST
+apps/web/src/routes/api/health.ts GET
+apps/web/src/server/functions/account.ts getAppContext
+apps/web/src/server/functions/account.ts getSignInOptions
+apps/web/src/server/functions/account.ts signIn
+apps/web/src/server/functions/account.ts signUp
+apps/web/src/server/functions/account.ts requestPasswordReset
+apps/web/src/server/functions/account.ts resetPassword
+apps/web/src/server/functions/account.ts getInvite

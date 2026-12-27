@@ -25,13 +25,17 @@ is listed as pending, with the point at which it becomes enforceable.
 | No explicit `any`, no non-null assertion, no `console.log` (`error`, `warn` and `info` are allowed) | Biome `noExplicitAny`, `noNonNullAssertion`, `noConsole` | `scripts/check.sh` |
 | `useEffect` and `useLayoutEffect` exist only in `apps/web/src/hooks/`; React is imported by name elsewhere so the ban cannot be bypassed through `React.useEffect` | Biome `noRestrictedImports` | `scripts/check.sh` |
 | `drizzle-orm` is imported only in `apps/web/src/server/{db,repo,platform}/` | Biome `noRestrictedImports` | `scripts/check.sh` |
-| `process.env`, `node:*`, `cloudflare:*` and `@libsql/*` are used only in `apps/web/src/server/platform/` | Biome `noProcessEnv`, `noNodejsModules`, `noRestrictedImports` | `scripts/check.sh` |
+| `process.env`, `node:*`, `cloudflare:*`, `@libsql/*` and `nodemailer` are used only in `apps/web/src/server/platform/` | Biome `noProcessEnv`, `noNodejsModules`, `noRestrictedImports` | `scripts/check.sh` |
 | `packages/core` imports nothing from `apps/`, from `node:*` or from a runtime-specific package | Biome `noRestrictedImports`, `noNodejsModules` | `scripts/check.sh` |
 | Every lint rule above rejects a fixture in each directory it covers, and accepts it where it is allowed | `scripts/lint-rules.test.mjs` with `scripts/lint-fixtures/` | `scripts/check.sh` |
 | Source under `apps/` and `packages/` has no comments, except tool directives with a reason and comments that carry a URL | `scripts/check-comments.mjs`, tested by `scripts/check-comments.test.mjs` | `scripts/check.sh` |
 | Every installed dependency carries a licence from `scripts/allowed-licenses.txt`; a development-only tool may be excepted by package name in `scripts/license-exceptions.txt`, which allows that licence for no other package | `scripts/check-licenses.mjs`, tested by `scripts/check-licenses.test.mjs` | `scripts/ci.sh` |
 | The app builds for both targets, Cloudflare Workers and Node, from one source, and the Worker bundle passes a deploy dry run | `build:workers`, `wrangler deploy --dry-run` and `build:node` in `apps/web` | `scripts/ci.sh` |
 | Repository functions behave the same on D1 and on libSQL, including all-or-nothing `db.batch()` writes | every `*.integration.test.ts`, run by the `integration-d1` and `integration-libsql` Vitest projects | `scripts/ci.sh` |
+| Every server function and server route handler checks permission through `guarded` or `guardedRoute`; one that a visitor may reach uses `publicFn` or `publicRoute` and is listed in `scripts/public-entry-points.txt` | `scripts/check-guarded-entry-points.mjs`, tested by `scripts/check-guarded-entry-points.test.mjs` | `scripts/check.sh` |
+| Each role may do exactly the actions in the permission matrix, and a visitor who is not signed in may do none | `apps/web/src/server/authz.test.ts` | `scripts/check.sh` |
+| Sign-up is by invitation, allow-list or first user only; invitations bind to one email, are stored hashed and survive a double accept; members of one workspace cannot reach another; a password reset link works once | `apps/web/src/server/team.integration.test.ts` on D1 and libSQL | `scripts/ci.sh` |
+| The Team scenario passes in a real browser on the Node build: an invited translator joins by link, sees no management controls and gets 403 when replaying an owner's request | `apps/web/e2e/team.spec.ts` | `.github/workflows/e2e.yml` |
 | A pull request shows its evidence: the output of `scripts/ci.sh`, and screenshots for a visible change | `.github/pull_request_template.md` | Review |
 
 The boundary rules apply to `apps/web/src/**` and `packages/**`. Configuration
@@ -77,6 +81,11 @@ The `pre-push` hook does not run the full tier. It checks the commit policy
 for exactly the commits being pushed, then runs the fast tier, and stops the
 push when either fails. Hooks can be skipped with `--no-verify`; the GitHub
 workflow then fails instead.
+
+The browser tests are a separate workflow, `.github/workflows/e2e.yml`: it
+builds for Node, runs `pnpm --filter @tessera/web run e2e` and keeps the
+screenshots as an artifact. `pnpm --filter @tessera/web run e2e:workers` runs
+the same scenario against the local Workers build with D1.
 
 The local run uses the working tree and the shell on your machine. GitHub runs
 a clean checkout on Ubuntu, so it remains the final word.

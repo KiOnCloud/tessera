@@ -47,6 +47,7 @@ else
   pnpm exec biome check . || failures=$((failures + 1))
   pnpm run --silent typecheck || failures=$((failures + 1))
   node scripts/check-comments.mjs || failures=$((failures + 1))
+  node scripts/check-guarded-entry-points.mjs || failures=$((failures + 1))
   pnpm exec vitest run --project scripts --project unit || failures=$((failures + 1))
 fi
 

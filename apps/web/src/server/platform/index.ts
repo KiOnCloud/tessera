@@ -1,6 +1,7 @@
 import type { BatchItem, BatchResponse } from "drizzle-orm/batch";
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 import type * as schema from "../db/schema";
+import type { Settings } from "./settings";
 
 type BatchQueries = readonly [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]];
 
@@ -8,13 +9,25 @@ export type Db = BaseSQLiteDatabase<"async", unknown, typeof schema> & {
   batch<Queries extends BatchQueries>(queries: Queries): Promise<BatchResponse<Queries>>;
 };
 
-export type Env = {
+export type Env = Settings & {
   runtime: "workers" | "node";
+};
+
+export type Mail = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+};
+
+export type Mailer = {
+  send(mail: Mail): Promise<void>;
 };
 
 export type Platform = {
   db: Db;
   env: Env;
+  mailer: Mailer | null;
   afterResponse(task: Promise<unknown>): void;
 };
 
