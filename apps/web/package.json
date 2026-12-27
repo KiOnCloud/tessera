@@ -12,11 +12,13 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply tessera --local",
     "typecheck": "wrangler types && tsc --noEmit",
+    "seed:demo": "node scripts/seed-demo.ts",
     "e2e": "playwright test",
     "e2e:workers": "rm -rf .wrangler/state/v3/d1 && wrangler d1 migrations apply tessera --local && E2E_TARGET=workers playwright test"
   },
   "dependencies": {
     "@libsql/client": "0.18.0",
+    "@tessera/core": "workspace:*",
     "@tanstack/react-router": "1.172.1",
     "@tanstack/react-start": "1.170.3",
     "better-auth": "1.7.32",

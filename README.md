@@ -7,7 +7,7 @@ the web, AI drafts what is missing, and approved translations return to the
 repository through a CLI.
 
 **Status:** early development. The app skeleton builds and runs on Cloudflare
-Workers and on Node, with accounts, workspaces and team invitations. See
+Workers and on Node, with accounts, workspaces, team invitations and projects. See
 [docs/feature-map.md](docs/feature-map.md) for what is built and what is planned.
 
 ## Licence
@@ -53,6 +53,13 @@ To run the app locally on Node with a SQLite file under `apps/web/data/`:
 
 ```sh
 pnpm --filter @tessera/web dev
+```
+
+To add the sample project "Kopi mobile" (6 keys, 4 languages) to the first
+workspace of that local database, after you have signed up and created one:
+
+```sh
+pnpm --filter @tessera/web run seed:demo
 ```
 
 The same source builds for either runtime:

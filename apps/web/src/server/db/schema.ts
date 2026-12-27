@@ -1,4 +1,11 @@
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -139,3 +146,82 @@ export const inviteLink = sqliteTable("invite_link", {
   tokenHash: text("token_hash").notNull().unique(),
   languages: text("languages", { mode: "json" }).$type<string[]>().notNull(),
 });
+
+export const project = sqliteTable(
+  "project",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    sourceLang: text("source_lang").notNull(),
+    fileFormat: text("file_format").notNull(),
+    createdAt: timestamp("created_at").notNull(),
+  },
+  (table) => [uniqueIndex("project_workspace_slug_idx").on(table.workspaceId, table.slug)],
+);
+
+export const projectLanguage = sqliteTable(
+  "project_language",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    lang: text("lang").notNull(),
+    position: integer("position").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.lang] })],
+);
+
+export const stringKey = sqliteTable(
+  "string_key",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    sourceText: text("source_text").notNull(),
+    context: text("context"),
+    maxLength: integer("max_length"),
+    sourceHash: text("source_hash").notNull(),
+    deletedAt: timestamp("deleted_at"),
+  },
+  (table) => [uniqueIndex("string_key_project_name_idx").on(table.projectId, table.name)],
+);
+
+export const translation = sqliteTable(
+  "translation",
+  {
+    keyId: text("key_id")
+      .notNull()
+      .references(() => stringKey.id, { onDelete: "cascade" }),
+    lang: text("lang").notNull(),
+    text: text("text").notNull(),
+    status: text("status", { enum: ["review", "approved"] }).notNull(),
+    origin: text("origin", { enum: ["human", "ai", "import"] }).notNull(),
+    stale: integer("stale", { mode: "boolean" }).notNull().default(false),
+    updatedBy: text("updated_by"),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.keyId, table.lang] })],
+);
+
+export const translationEvent = sqliteTable(
+  "translation_event",
+  {
+    id: text("id").primaryKey(),
+    keyId: text("key_id")
+      .notNull()
+      .references(() => stringKey.id, { onDelete: "cascade" }),
+    lang: text("lang").notNull(),
+    text: text("text").notNull(),
+    status: text("status", { enum: ["review", "approved"] }).notNull(),
+    origin: text("origin", { enum: ["human", "ai", "import"] }).notNull(),
+    actorId: text("actor_id"),
+    createdAt: timestamp("created_at").notNull(),
+  },
+  (table) => [index("translation_event_key_lang_idx").on(table.keyId, table.lang)],
+);

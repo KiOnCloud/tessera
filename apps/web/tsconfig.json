@@ -20,6 +20,7 @@
     "drizzle.config.ts",
     "worker-configuration.d.ts",
     "e2e",
+    "scripts",
     "playwright.config.ts"
   ]
 }

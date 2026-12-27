@@ -29,7 +29,15 @@ export default defineConfig({
   retries: 0,
   reporter: inCi ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: { baseURL, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "team", testMatch: "team.spec.ts", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "project",
+      testMatch: "project.spec.ts",
+      dependencies: ["team"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
   webServer: {
     ...(onWorkers ? workersServer : nodeServer),
     url: `${baseURL}/api/health`,

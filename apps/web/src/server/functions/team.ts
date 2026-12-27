@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { can, ROLES } from "../authz";
 import { guarded } from "../guard";
-import { fields, oneOf, text, textList } from "../input";
-import { parseLanguageTags } from "../language-tags";
+import { fields, languageList, oneOf, text } from "../input";
 import { platform } from "../platform";
 import {
   listMembers,
@@ -17,19 +16,10 @@ import {
   inviteMember,
   removeMember,
   renewInviteLink,
-  TeamError,
   updateMember,
 } from "../team";
 
 const invitableRoles = ["developer", "translator"] as const;
-
-function languageTags(value: unknown): string[] {
-  try {
-    return parseLanguageTags(textList(value, "Languages"));
-  } catch (error) {
-    throw new TeamError(400, error instanceof Error ? error.message : "Invalid languages.");
-  }
-}
 
 export type TeamPage = {
   members: TeamMember[];
@@ -60,7 +50,7 @@ export const inviteMemberFn = createServerFn({ method: "POST" })
     return {
       email: text(body.email, "Email"),
       role: oneOf(body.role, invitableRoles, "Role"),
-      languages: languageTags(body.languages),
+      languages: languageList(body.languages, "Languages"),
     };
   })
   .handler(
@@ -98,7 +88,7 @@ export const updateMemberFn = createServerFn({ method: "POST" })
     return {
       memberId: text(body.memberId, "Member"),
       role: oneOf(body.role, ROLES, "Role"),
-      languages: languageTags(body.languages),
+      languages: languageList(body.languages, "Languages"),
     };
   })
   .handler(

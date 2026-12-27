@@ -5,6 +5,7 @@ import {
   authorize,
   can,
   type Identity,
+  mayTranslate,
   ROLES,
   type Role,
   RULES,
@@ -17,6 +18,15 @@ const allowedRoles: Record<WorkspaceAction, readonly Role[]> = {
   "member.update": ["owner"],
   "member.remove": ["owner"],
   "invitation.cancel": ["owner"],
+  "project.list": ["owner", "developer", "translator"],
+  "project.create": ["owner", "developer"],
+  "project.update": ["owner", "developer"],
+  "string.list": ["owner", "developer", "translator"],
+  "key.create": ["owner", "developer"],
+  "key.update": ["owner", "developer"],
+  "key.delete": ["owner", "developer"],
+  "translation.save": ["owner", "developer", "translator"],
+  "translation.approve": ["owner", "developer", "translator"],
 };
 
 const accountActions: readonly Action[] = [
@@ -52,6 +62,20 @@ describe("permission matrix", () => {
       });
     }
   }
+});
+
+describe("translating a language", () => {
+  test("a translator may translate only the languages assigned to them", () => {
+    const translator = { role: "translator" as const, languages: ["vi", "ja"] };
+    expect(mayTranslate(translator, "vi")).toBe(true);
+    expect(mayTranslate(translator, "de")).toBe(false);
+    expect(mayTranslate({ role: "translator", languages: [] }, "vi")).toBe(false);
+  });
+
+  test("an owner and a developer may translate every language", () => {
+    expect(mayTranslate({ role: "owner", languages: [] }, "de")).toBe(true);
+    expect(mayTranslate({ role: "developer", languages: [] }, "de")).toBe(true);
+  });
 });
 
 describe("authorize", () => {

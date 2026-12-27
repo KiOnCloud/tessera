@@ -1,3 +1,5 @@
+import { parseLanguageTags } from "./language-tags";
+
 export class InputError extends Error {
   readonly status = 400;
 
@@ -41,4 +43,52 @@ export function oneOf<const Options extends readonly string[]>(
     throw new InputError(`${label} must be one of: ${options.join(", ")}.`);
   }
   return match;
+}
+
+export function plainText(value: unknown, label: string, maxLength: number): string {
+  if (typeof value !== "string") {
+    throw new InputError(`${label} must be text.`);
+  }
+  if (value.length > maxLength) {
+    throw new InputError(`${label} must be at most ${maxLength} characters.`);
+  }
+  return value;
+}
+
+export function optionalText(value: unknown, label: string, maxLength: number): string | null {
+  if (value === undefined || value === null) return null;
+  const given = plainText(value, label, maxLength).trim();
+  return given === "" ? null : given;
+}
+
+export function optionalWholeNumber(
+  value: unknown,
+  label: string,
+  range: { min: number; max: number },
+): number | null {
+  if (value === undefined || value === null || value === "") return null;
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < range.min ||
+    value > range.max
+  ) {
+    throw new InputError(`${label} must be a whole number from ${range.min} to ${range.max}.`);
+  }
+  return value;
+}
+
+export function languageList(value: unknown, label: string, maxItems = 100): string[] {
+  try {
+    return parseLanguageTags(textList(value, label, maxItems));
+  } catch (error) {
+    if (error instanceof InputError) throw error;
+    throw new InputError(error instanceof Error ? error.message : `${label} are not valid.`);
+  }
+}
+
+export function language(value: unknown, label: string): string {
+  const [tag] = languageList([value], label);
+  if (tag === undefined) throw new InputError(`${label} is required.`);
+  return tag;
 }

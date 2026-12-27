@@ -15,6 +15,13 @@
       "when": 1798310266346,
       "tag": "0001_add_accounts_and_workspaces",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798312125888,
+      "tag": "0002_add_projects_keys_and_translations",
+      "breakpoints": true
     }
   ]
 }

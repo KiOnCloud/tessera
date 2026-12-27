@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "~/components/ui/button";
 import type { AppContext } from "~/server/functions/account";
 import { signOut } from "~/server/functions/account";
+import { ProjectPicker } from "./project-picker";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
 export function TopNav({ app }: { app: AppContext }) {
@@ -21,7 +22,8 @@ export function TopNav({ app }: { app: AppContext }) {
         workspaces={app.workspaces}
         activeWorkspaceId={app.active?.workspaceId ?? null}
       />
-      <nav aria-label="Main">
+      <ProjectPicker projects={app.projects} />
+      <nav className="nav-links" aria-label="Main">
         {app.active ? (
           <Link to="/team" activeProps={{ "aria-current": "page" }}>
             Team
