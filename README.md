@@ -11,6 +11,24 @@ with accounts, workspaces, team invitations, projects, a glossary, file import a
 the Strings board where translations are written and approved, AI drafts, API keys and the
 `tessera` command. See [docs/feature-map.md](docs/feature-map.md) for what is built.
 
+## What it looks like
+
+The screenshots show a sample project with made-up strings.
+
+The Strings board lists every key beside its translation in each language, with the
+state of each one: approved, waiting for review, changed at the source, or missing.
+
+![The Strings board of a sample project, with Vietnamese and Japanese columns](docs/images/strings-board.png)
+
+The Editor opens beside the board. It runs the checks as you type, and a translation
+that drops a placeholder cannot be approved.
+
+![The Editor open on a Vietnamese translation that is missing a placeholder](docs/images/translation-editor.png)
+
+Importing a file shows every change before anything is applied.
+
+![The import preview listing one changed source text](docs/images/file-import-preview.png)
+
 ## Run it
 
 - On your own server, with Docker: [docs/self-hosting.md](docs/self-hosting.md).
