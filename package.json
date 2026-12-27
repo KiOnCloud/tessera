@@ -10,7 +10,7 @@
   "scripts": {
     "format": "biome check --write .",
     "lint": "biome check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && pnpm -r --if-present run typecheck",
     "test": "vitest run"
   },
   "devDependencies": {

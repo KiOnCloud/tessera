@@ -4,8 +4,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import {
   findDisallowedPackages,
+  isExcepted,
   isLicenseAllowed,
   parseAllowedLicenses,
+  parseLicenseExceptions,
 } from "./check-licenses.mjs";
 
 const allowed = parseAllowedLicenses("# comment\nMIT\n\nApache-2.0\r\nISC\n");
@@ -39,6 +41,43 @@ describe("isLicenseAllowed", () => {
     ["(MIT", false],
   ])("%s -> %s", (expression, expected) => {
     expect(isLicenseAllowed(expression, allowed)).toBe(expected);
+  });
+});
+
+describe("licence exceptions", () => {
+  const exceptions = parseLicenseExceptions(
+    "# dev tool\n@img/sharp-* = Apache-2.0 AND LGPL-3.0-or-later\n\n@img/sharp-libvips-* = LGPL-3.0-or-later\n",
+  );
+
+  test("cover the named package with exactly the named licence", () => {
+    expect(isExcepted("@img/sharp-win32-x64", "Apache-2.0 AND LGPL-3.0-or-later", exceptions)).toBe(
+      true,
+    );
+    expect(isExcepted("@img/sharp-libvips-linux-x64", "LGPL-3.0-or-later", exceptions)).toBe(true);
+  });
+
+  test("do not cover another package, another licence or a nested scope path", () => {
+    expect(isExcepted("some-lgpl-lib", "LGPL-3.0-or-later", exceptions)).toBe(false);
+    expect(isExcepted("@img/sharp-win32-x64", "GPL-3.0-only", exceptions)).toBe(false);
+    expect(isExcepted("@img/sharp-libvips-x64/nested", "LGPL-3.0-or-later", exceptions)).toBe(
+      false,
+    );
+  });
+
+  test("leave other packages under the same licence rejected", () => {
+    const report = {
+      "LGPL-3.0-or-later": [
+        { name: "@img/sharp-libvips-linux-x64", versions: ["1.3.0"] },
+        { name: "runtime-lgpl-lib", versions: ["1.0.0"] },
+      ],
+    };
+    expect(findDisallowedPackages(report, allowed, exceptions)).toEqual([
+      { name: "runtime-lgpl-lib", versions: ["1.0.0"], license: "LGPL-3.0-or-later" },
+    ]);
+  });
+
+  test("a line without a licence is an error", () => {
+    expect(() => parseLicenseExceptions("@img/sharp-*")).toThrow("pattern = licence");
   });
 });
 

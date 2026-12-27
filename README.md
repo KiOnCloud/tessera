@@ -6,7 +6,8 @@ Developers push translation files in, translators edit and approve strings on
 the web, AI drafts what is missing, and approved translations return to the
 repository through a CLI.
 
-**Status:** early setup. No application code yet. See
+**Status:** early development. The app skeleton builds and runs on Cloudflare
+Workers and on Node; no product feature is built yet. See
 [docs/feature-map.md](docs/feature-map.md) for what is planned.
 
 ## Licence
@@ -47,6 +48,19 @@ sh scripts/ci.sh
 
 The `pre-commit` and `pre-push` hooks run the fast tier for you. On Windows,
 run these commands from Git Bash.
+
+To run the app locally on Node with a SQLite file under `apps/web/data/`:
+
+```sh
+pnpm --filter @tessera/web dev
+```
+
+The same source builds for either runtime:
+
+```sh
+pnpm --filter @tessera/web run build:node      # then: pnpm --filter @tessera/web start
+pnpm --filter @tessera/web run build:workers   # then: wrangler deploy, from apps/web
+```
 
 Commit messages must not credit an AI tool as author or co-author, and must not
 link to an AI session. The hooks reject such commits and CI checks every pushed

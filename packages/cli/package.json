@@ -1,0 +1,6 @@
+{
+  "name": "@tessera/cli",
+  "private": true,
+  "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0"
+}

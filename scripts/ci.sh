@@ -12,5 +12,9 @@ fi
 
 sh scripts/check.sh
 node scripts/check-licenses.mjs
+pnpm --filter @tessera/web run build:workers
+pnpm --filter @tessera/web exec wrangler deploy --dry-run
+pnpm --filter @tessera/web run build:node
+pnpm exec vitest run --project integration-libsql --project integration-d1
 sh scripts/check-commits.sh "$@"
 echo "ci: pass"

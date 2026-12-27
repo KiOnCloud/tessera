@@ -29,7 +29,9 @@ is listed as pending, with the point at which it becomes enforceable.
 | `packages/core` imports nothing from `apps/`, from `node:*` or from a runtime-specific package | Biome `noRestrictedImports`, `noNodejsModules` | `scripts/check.sh` |
 | Every lint rule above rejects a fixture in each directory it covers, and accepts it where it is allowed | `scripts/lint-rules.test.mjs` with `scripts/lint-fixtures/` | `scripts/check.sh` |
 | Source under `apps/` and `packages/` has no comments, except tool directives with a reason and comments that carry a URL | `scripts/check-comments.mjs`, tested by `scripts/check-comments.test.mjs` | `scripts/check.sh` |
-| Every installed dependency carries a licence from `scripts/allowed-licenses.txt` | `scripts/check-licenses.mjs`, tested by `scripts/check-licenses.test.mjs` | `scripts/ci.sh` |
+| Every installed dependency carries a licence from `scripts/allowed-licenses.txt`; a development-only tool may be excepted by package name in `scripts/license-exceptions.txt`, which allows that licence for no other package | `scripts/check-licenses.mjs`, tested by `scripts/check-licenses.test.mjs` | `scripts/ci.sh` |
+| The app builds for both targets, Cloudflare Workers and Node, from one source, and the Worker bundle passes a deploy dry run | `build:workers`, `wrangler deploy --dry-run` and `build:node` in `apps/web` | `scripts/ci.sh` |
+| Repository functions behave the same on D1 and on libSQL, including all-or-nothing `db.batch()` writes | every `*.integration.test.ts`, run by the `integration-d1` and `integration-libsql` Vitest projects | `scripts/ci.sh` |
 | A pull request shows its evidence: the output of `scripts/ci.sh`, and screenshots for a visible change | `.github/pull_request_template.md` | Review |
 
 The boundary rules apply to `apps/web/src/**` and `packages/**`. Configuration
@@ -39,6 +41,24 @@ directory, so each override restates every restriction that still applies
 there. `scripts/lint-rules.test.mjs` places each fixture in each directory to
 prove the combinations.
 
+## Database rules
+
+The same Drizzle schema and the same migration files serve Cloudflare D1 and
+libSQL. Four rules keep that true:
+
+- **No `db.transaction()`.** D1 rejects `BEGIN`. Several statements are
+  written atomically with `db.batch([...])`. A function that uses a
+  transaction passes on libSQL and fails on D1, which is why every repository
+  test runs on both drivers.
+- **One migration tool per database.** D1 is migrated only with
+  `wrangler d1 migrations apply`; libSQL is migrated only by the Drizzle
+  migrator when the Node server starts. The two tools keep separate tracking
+  tables, so they are never mixed on one database.
+- **Migrations only add tables or columns.** D1 always enforces foreign keys,
+  so a migration that rebuilds a table can cascade-delete child rows.
+- **Drizzle is pinned.** `drizzle-orm` and `drizzle-kit` are exact versions
+  in `apps/web/package.json` and change together.
+
 ## Two tiers
 
 `sh scripts/check.sh` is the fast tier: repository hygiene, formatting, lint,
@@ -47,7 +67,8 @@ run it. If it takes more than 60 seconds on a developer machine, its slowest
 step moves to the full tier.
 
 `sh scripts/ci.sh` is the full tier and the whole pipeline: the fast tier, the
-dependency licence check, and the commit policy over a range of commits.
+dependency licence check, the build for both targets, the repository tests on
+both database drivers, and the commit policy over a range of commits.
 Without arguments the range is every commit not yet on a remote. The GitHub
 workflow calls the same script with the range of the push or pull request, so
 there is one definition of CI. Run it by hand before pushing a large change.
