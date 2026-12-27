@@ -1,0 +1,225 @@
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import type { ApiImport, ApiImportRequest, ApiStatus, SourcePreview } from "@tessera/core/api";
+import { adapterFor } from "@tessera/core/formats/detect";
+import { diffSource } from "@tessera/core/formats/diff";
+import { DEFAULT_LAYOUT, type FileFormatId, FormatError } from "@tessera/core/formats/types";
+
+export type Tile = { text: string; status: "review" | "approved" };
+
+export type SeenRequest = {
+  method: string;
+  path: string;
+  authorization: string | undefined;
+  body: unknown;
+};
+
+export type StandIn = {
+  url: string;
+  key: string;
+  project: ApiStatus["project"];
+  keys: Map<string, string>;
+  tiles: Map<string, Map<string, Tile>>;
+  requests: SeenRequest[];
+  limited: boolean;
+  translate(lang: string, name: string, text: string, status: Tile["status"]): void;
+  close(): Promise<void>;
+};
+
+const ROUTE = /^\/api\/v1\/projects\/([^/]+)\/(status|import|export)$/;
+
+async function bodyOf(request: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk as Buffer);
+  const text = Buffer.concat(chunks).toString("utf8");
+  return text === "" ? null : JSON.parse(text);
+}
+
+function send(response: ServerResponse, status: number, body: unknown, headers = {}): void {
+  const text = typeof body === "string" ? body : JSON.stringify(body);
+  const type = typeof body === "string" ? "application/json; charset=utf-8" : "application/json";
+  response.writeHead(status, { "content-type": type, ...headers });
+  response.end(text);
+}
+
+function statusOf(server: StandIn): ApiStatus {
+  const total = server.keys.size;
+  return {
+    project: server.project,
+    keys: total,
+    coverage: server.project.languages.map((lang) => {
+      const tiles = [...(server.tiles.get(lang) ?? [])]
+        .filter(([name]) => server.keys.has(name))
+        .map(([, tile]) => tile);
+      const approved = tiles.filter((tile) => tile.status === "approved").length;
+      return {
+        lang,
+        total,
+        approved,
+        review: tiles.length - approved,
+        missing: total - tiles.length,
+        percent: total === 0 ? 0 : Math.round((approved / total) * 100),
+      };
+    }),
+  };
+}
+
+function importInto(server: StandIn, file: ApiImportRequest, dryRun: boolean): ApiImport {
+  const format: FileFormatId = file.format ?? server.project.fileFormat;
+  const { entries } = adapterFor(format).parse(file.text);
+  const known = [...server.keys].map(([name, sourceText]) => ({
+    name,
+    sourceText,
+    context: null,
+    live: true,
+  }));
+  const diff = diffSource(entries, known);
+  if (dryRun) {
+    const preview: SourcePreview = {
+      kind: "source",
+      filename: file.filename,
+      format,
+      exportsAs: server.project.fileFormat,
+      reformatted: false,
+      locale: null,
+      added: { total: diff.added.length, items: diff.added.slice(0, 100) },
+      changed: { total: diff.changed.length, items: diff.changed.slice(0, 100) },
+      removed: { total: diff.removed.length, items: diff.removed.slice(0, 100) },
+      contextChanged: 0,
+      unchanged: diff.unchanged,
+      layoutChanged: false,
+    };
+    return { dryRun: true, preview };
+  }
+  const deleteRemoved = file.kind === "source" && file.deleteRemoved === true;
+  let sentBackToReview = 0;
+  for (const change of diff.changed) {
+    for (const tiles of server.tiles.values()) {
+      const tile = tiles.get(change.name);
+      if (tile?.status === "approved") {
+        tile.status = "review";
+        sentBackToReview += 1;
+      }
+    }
+  }
+  const kept = deleteRemoved ? [] : diff.removed.map((name) => [name, server.keys.get(name) ?? ""]);
+  server.keys = new Map([...entries.map((entry) => [entry.name, entry.text]), ...kept] as [
+    string,
+    string,
+  ][]);
+  if (deleteRemoved) {
+    for (const tiles of server.tiles.values()) {
+      for (const name of diff.removed) tiles.delete(name);
+    }
+  }
+  return {
+    dryRun: false,
+    result: {
+      kind: "source",
+      added: diff.added.length,
+      changed: diff.changed.length,
+      contextChanged: 0,
+      deleted: deleteRemoved ? diff.removed.length : 0,
+      sentBackToReview,
+    },
+  };
+}
+
+function exportFrom(server: StandIn, query: URLSearchParams): string | null {
+  const lang = query.get("lang") ?? "";
+  const approvedOnly = query.get("approvedOnly") === "1";
+  const adapter = adapterFor(server.project.fileFormat);
+  if (lang === server.project.sourceLang) {
+    return adapter.serialize(
+      [...server.keys].map(([name, text]) => ({ name, text })),
+      DEFAULT_LAYOUT,
+    );
+  }
+  if (!server.project.languages.includes(lang)) return null;
+  const tiles = server.tiles.get(lang) ?? new Map<string, Tile>();
+  const entries = [...server.keys.keys()].flatMap((name) => {
+    const tile = tiles.get(name);
+    if (tile === undefined || (approvedOnly && tile.status !== "approved")) return [];
+    return [{ name, text: tile.text }];
+  });
+  return adapter.serialize(entries, DEFAULT_LAYOUT);
+}
+
+export async function startStandIn(fileFormat: FileFormatId = "json-flat"): Promise<StandIn> {
+  const server: StandIn = {
+    url: "",
+    key: "tsr_stand-in-key",
+    project: { name: "Demo", slug: "demo", sourceLang: "en", fileFormat, languages: ["vi", "ja"] },
+    keys: new Map(),
+    tiles: new Map(),
+    requests: [],
+    limited: false,
+    translate(lang, name, text, status) {
+      const tiles = server.tiles.get(lang) ?? new Map<string, Tile>();
+      tiles.set(name, { text, status });
+      server.tiles.set(lang, tiles);
+    },
+    close: () => new Promise((resolve) => http.close(() => resolve())),
+  };
+
+  const http = createServer((request, response) => {
+    void (async () => {
+      const url = new URL(request.url ?? "/", "http://stand-in");
+      const body = await bodyOf(request);
+      server.requests.push({
+        method: request.method ?? "",
+        path: `${url.pathname}${url.search}`,
+        authorization: request.headers.authorization,
+        body,
+      });
+      const route = ROUTE.exec(url.pathname);
+      if (route === null) {
+        response.writeHead(404, { "content-type": "text/html" });
+        response.end("<h1>Not Found</h1>");
+        return;
+      }
+      if (request.headers.authorization !== `Bearer ${server.key}`) {
+        send(response, 401, { error: "This API key is not valid. It may have been revoked." });
+        return;
+      }
+      if (server.limited) {
+        send(
+          response,
+          429,
+          { error: "Too many requests with this API key. Try again in 30 seconds." },
+          { "retry-after": "30" },
+        );
+        return;
+      }
+      if (decodeURIComponent(route[1] ?? "") !== server.project.slug) {
+        send(response, 403, { error: "This API key belongs to another project." });
+        return;
+      }
+      if (route[2] === "status") {
+        send(response, 200, statusOf(server));
+        return;
+      }
+      if (route[2] === "export") {
+        const text = exportFrom(server, url.searchParams);
+        if (text === null) {
+          send(response, 400, {
+            error: `${url.searchParams.get("lang")} is not a language of ${server.project.name}.`,
+          });
+          return;
+        }
+        send(response, 200, text);
+        return;
+      }
+      try {
+        const dryRun = url.searchParams.get("dryRun") === "1";
+        send(response, 200, importInto(server, body as ApiImportRequest, dryRun));
+      } catch (error) {
+        if (!(error instanceof FormatError)) throw error;
+        send(response, 400, { error: error.message });
+      }
+    })();
+  });
+  await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
+  server.url = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
+  return server;
+}

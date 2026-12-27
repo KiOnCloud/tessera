@@ -84,6 +84,16 @@ export async function findProject(
   return projects.find((entry) => entry.slug === slug) ?? null;
 }
 
+export async function findProjectById(db: Db, projectId: string): Promise<Project | null> {
+  const [owner] = await db
+    .select({ workspaceId: project.workspaceId })
+    .from(project)
+    .where(eq(project.id, projectId));
+  if (owner === undefined) return null;
+  const projects = await listProjects(db, owner.workspaceId);
+  return projects.find((entry) => entry.id === projectId) ?? null;
+}
+
 export async function requireProject(db: Db, workspaceId: string, slug: string): Promise<Project> {
   const found = await findProject(db, workspaceId, slug);
   if (found === null) {

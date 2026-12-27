@@ -1,6 +1,29 @@
 {
   "name": "@tessera/cli",
+  "version": "0.0.0",
   "private": true,
+  "description": "Push source strings to Tessera and pull approved translations back into a repository.",
   "type": "module",
-  "license": "PolyForm-Noncommercial-1.0.0"
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "bin": {
+    "tessera": "dist/tessera.mjs"
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@formatjs/icu-messageformat-parser": "3.5.23"
+  },
+  "devDependencies": {
+    "@tessera/core": "workspace:*",
+    "vite": "8.4.6"
+  }
 }

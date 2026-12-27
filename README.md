@@ -8,8 +8,9 @@ repository through a CLI.
 
 **Status:** early development. The app skeleton builds and runs on Cloudflare
 Workers and on Node, with accounts, workspaces, team invitations, projects, a glossary, file
-import and export, and the Strings board where translations are written and approved. See
-[docs/feature-map.md](docs/feature-map.md) for what is built and what is planned.
+import and export, the Strings board where translations are written and approved, AI drafts,
+API keys and the `tessera` command. See [docs/feature-map.md](docs/feature-map.md) for what
+is built and [docs/cli.md](docs/cli.md) for syncing a repository.
 
 ## Licence
 
@@ -111,12 +112,30 @@ Usage is counted per workspace and month in the `ai_usage` table and shown in
 the project's Settings; the bill itself is on the Claude Console account that
 owns the key.
 
+### API keys and the CLI
+
+A project's Settings has an API keys section for owners and developers. A key
+is shown once and stored only as a SHA-256 hash; it works for one project, with
+a developer's rights over its files, at up to 120 requests a minute. The three
+endpoints under `/api/v1/projects/<project>/` (`status`, `import`, `export`)
+take it as `Authorization: Bearer <key>`. The CLI in `packages/cli` is a client
+of those endpoints; [docs/cli.md](docs/cli.md) describes it. To build it:
+
+```sh
+pnpm --filter @tessera/cli run build   # writes packages/cli/dist/tessera.mjs
+```
+
 ### Browser tests
 
 ```sh
 pnpm --filter @tessera/web exec playwright install chromium   # once
+pnpm --filter @tessera/cli run build
 pnpm --filter @tessera/web run build:node && pnpm --filter @tessera/web run e2e
 ```
+
+The CLI scenario runs the built `tessera` command against the test server, and
+runs every `npx tessera` line of [docs/cli.md](docs/cli.md) so the document
+cannot drift from the command.
 
 The AI scenario talks to a stand-in Claude server that the test starts on port
 3190, so the browser tests need no key and spend nothing. To try a real key

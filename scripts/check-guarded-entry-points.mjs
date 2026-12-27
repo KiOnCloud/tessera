@@ -15,7 +15,7 @@ const scannedRoot = "apps/web/src";
 const scannedExtensions = /\.(?:ts|tsx)$/;
 const skippedFiles = /(?:\.test\.tsx?|routeTree\.gen\.ts)$/;
 const functionWrappers = new Set(["guarded", "publicFn"]);
-const routeWrappers = new Set(["guardedRoute", "publicRoute"]);
+const routeWrappers = new Set(["guardedRoute", "guardedKeyRoute", "publicRoute"]);
 const publicWrappers = new Set(["publicFn", "publicRoute"]);
 
 /**
@@ -170,7 +170,8 @@ function main() {
   if (failures > 0) {
     console.error(
       '     fix: wrap the handler as .handler(guarded("<action>", ...)) with an action from ' +
-        "apps/web/src/server/authz.ts, or guardedRoute for a server route; use publicFn or " +
+        "apps/web/src/server/authz.ts, guardedRoute for a server route a signed-in person calls, " +
+        "or guardedKeyRoute for one called with a project API key; use publicFn or " +
         "publicRoute with a reason only when visitors who are not signed in must reach it",
     );
   }

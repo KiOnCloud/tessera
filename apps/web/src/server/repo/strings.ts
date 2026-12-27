@@ -1,3 +1,4 @@
+import type { Coverage } from "@tessera/core/api";
 import { blockingErrors, runChecks, syntaxForFormat } from "@tessera/core/qa/index";
 import {
   type ApprovalRequest,
@@ -84,14 +85,7 @@ export type StringsQuery = {
 
 export type StringsPage = { rows: StringRow[]; nextCursor: Cursor | null };
 
-export type Coverage = {
-  lang: string;
-  total: number;
-  approved: number;
-  review: number;
-  missing: number;
-  percent: number;
-};
+export type { Coverage } from "@tessera/core/api";
 
 export type HistoryEvent = {
   id: string;

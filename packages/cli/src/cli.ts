@@ -1,0 +1,113 @@
+import { parseArgs } from "node:util";
+import { createClient } from "./client";
+import { init } from "./commands/init";
+import { pull } from "./commands/pull";
+import { push } from "./commands/push";
+import { status } from "./commands/status";
+import { checkUrl, readConfig, requireKey } from "./config";
+import { type Context, Failure, UsageError } from "./context";
+
+export const USAGE = `Usage: tessera <command> [options]
+
+Commands:
+  init      Write tessera.config.json for this repository
+              --url <address> --project <slug> --source <file>
+              [--translations <pattern with {lang}>] [--format <json-flat|json-nested|arb>] [--force]
+  push      Send the source file to the project
+              [--dry-run] [--delete-removed]
+  pull      Write the translations of every language to their files
+              [--approved-only]
+  status    Show how much of each language is approved
+              [--fail-under <percent>]
+
+Options for push, pull and status:
+  --url <address>   Use this server instead of "url" in tessera.config.json
+
+The API key is read from the TESSERA_API_KEY environment variable.`;
+
+const flag = { type: "boolean", default: false } as const;
+const text = { type: "string" } as const;
+
+function parse<const Options extends NonNullable<Parameters<typeof parseArgs>[0]>["options"]>(
+  args: string[],
+  options: Options,
+) {
+  try {
+    return parseArgs({ args, options, strict: true, allowPositionals: false }).values;
+  } catch (error) {
+    throw new UsageError(error instanceof Error ? error.message : "The options cannot be read.");
+  }
+}
+
+async function connect(context: Context, url: string | undefined) {
+  const config = await readConfig(context);
+  const apiKey = requireKey(context);
+  const client = createClient({
+    url: url === undefined ? config.url : checkUrl(url, "--url"),
+    project: config.project,
+    apiKey,
+    fetch: context.fetch,
+  });
+  return { config, client };
+}
+
+async function dispatch(context: Context, command: string | undefined, args: string[]) {
+  switch (command) {
+    case "init": {
+      const options = parse(args, {
+        url: text,
+        project: text,
+        source: text,
+        translations: text,
+        format: text,
+        force: flag,
+      });
+      return init(context, options);
+    }
+    case "push": {
+      const options = parse(args, { url: text, "dry-run": flag, "delete-removed": flag });
+      const { config, client } = await connect(context, options.url);
+      return push(context, config, client, {
+        dryRun: options["dry-run"],
+        deleteRemoved: options["delete-removed"],
+      });
+    }
+    case "pull": {
+      const options = parse(args, { url: text, "approved-only": flag });
+      const { config, client } = await connect(context, options.url);
+      return pull(context, config, client, { approvedOnly: options["approved-only"] });
+    }
+    case "status": {
+      const options = parse(args, { url: text, "fail-under": text });
+      const { client } = await connect(context, options.url);
+      return status(context, client, { failUnder: options["fail-under"] });
+    }
+    case undefined:
+      throw new UsageError("Say what to do: init, push, pull or status.");
+    default:
+      throw new UsageError(`"${command}" is not a tessera command.`);
+  }
+}
+
+export async function run(argv: readonly string[], context: Context): Promise<number> {
+  const [command, ...args] = argv;
+  if (command === "--help" || command === "-h" || command === "help") {
+    context.out(USAGE);
+    return 0;
+  }
+  try {
+    return await dispatch(context, command, args);
+  } catch (error) {
+    if (error instanceof UsageError) {
+      context.err(`error: ${error.message}`);
+      context.err("");
+      context.err(USAGE);
+      return 2;
+    }
+    if (error instanceof Failure) {
+      context.err(`error: ${error.message}`);
+      return 1;
+    }
+    throw error;
+  }
+}

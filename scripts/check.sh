@@ -34,6 +34,11 @@ for hook in .githooks/commit-msg .githooks/pre-commit .githooks/pre-push; do
   fi
 done
 
+if ! cmp -s LICENSE packages/cli/LICENSE; then
+  fail "packages/cli/LICENSE differs from LICENSE" \
+    "cp LICENSE packages/cli/LICENSE, so the published CLI carries the licence of the repository"
+fi
+
 if [ -z "${CI:-}" ] && [ "$(git config --get core.hooksPath || true)" != ".githooks" ]; then
   fail "git hooks are not installed in this clone" "sh scripts/setup.sh"
 fi
@@ -49,7 +54,7 @@ else
   node scripts/check-comments.mjs || failures=$((failures + 1))
   node scripts/check-guarded-entry-points.mjs || failures=$((failures + 1))
   node scripts/check-tile-contrast.mjs || failures=$((failures + 1))
-  pnpm exec vitest run --project scripts --project core --project unit || failures=$((failures + 1))
+  pnpm exec vitest run --project scripts --project core --project cli --project unit || failures=$((failures + 1))
 fi
 
 if [ "$failures" -gt 0 ]; then

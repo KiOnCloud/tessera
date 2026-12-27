@@ -33,6 +33,9 @@ const allowedRoles: Record<WorkspaceAction, readonly Role[]> = {
   "glossary.update": ["owner", "developer"],
   "file.import": ["owner", "developer"],
   "file.export": ["owner", "developer"],
+  "apiKey.list": ["owner", "developer"],
+  "apiKey.create": ["owner", "developer"],
+  "apiKey.revoke": ["owner", "developer"],
 };
 
 const accountActions: readonly Action[] = [

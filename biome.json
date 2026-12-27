@@ -198,7 +198,7 @@
       }
     },
     {
-      "includes": ["packages/core/**"],
+      "includes": ["packages/core/**", "packages/cli/**"],
       "linter": {
         "rules": {
           "style": {
@@ -222,7 +222,7 @@
                   },
                   {
                     "group": ["**/apps/**"],
-                    "message": "packages/core is shared by the web app and the CLI, so it cannot depend on an app. Move the shared code into packages/core."
+                    "message": "packages/core is shared by the web app and the CLI, and packages/cli is published on its own, so neither can depend on an app. Move the shared code into packages/core."
                   },
                   {
                     "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
@@ -231,6 +231,29 @@
                 ]
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/cli/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/cli/src/index.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noProcessEnv": "off"
+          },
+          "suspicious": {
+            "noConsole": "off"
           }
         }
       }

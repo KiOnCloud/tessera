@@ -1,6 +1,14 @@
 import { getRequestHeaders, setResponseStatus } from "@tanstack/react-start/server";
 import { APIError } from "better-auth/api";
-import { type Action, type Authorized, AuthzError, authorize } from "./authz";
+import { API_KEY_ROLE, authenticateApiKey, type KeyAccess, RateLimited } from "./api-auth";
+import {
+  type Action,
+  type Authorized,
+  AuthzError,
+  authorize,
+  can,
+  type WorkspaceAction,
+} from "./authz";
 import { resolveIdentity } from "./identity";
 import { InputError } from "./input";
 import { platform } from "./platform";
@@ -77,6 +85,45 @@ export function guardedRoute<A extends Action>(
       }
       console.error("request failed", error instanceof Error ? error.name : "unknown");
       return new Response("Something went wrong on the server. Try again.", { status: 500 });
+    }
+  };
+}
+
+function apiRefusal(error: unknown): Response {
+  if (error instanceof RateLimited) {
+    return Response.json(
+      { error: error.message },
+      { status: error.status, headers: { "retry-after": String(error.retryAfterSeconds) } },
+    );
+  }
+  const refused = error instanceof Error ? refusal(error) : null;
+  if (refused !== null)
+    return Response.json({ error: refused.message }, { status: refused.status });
+  console.error("request failed", error instanceof Error ? error.name : "unknown");
+  return Response.json(
+    { error: "Something went wrong on the server. Try again." },
+    { status: 500 },
+  );
+}
+
+export function guardedKeyRoute(
+  action: WorkspaceAction,
+  handler: (context: RouteContext & KeyAccess) => Promise<Response>,
+): (context: RouteContext) => Promise<Response> {
+  return async (context) => {
+    try {
+      const access = await authenticateApiKey(
+        platform.db,
+        context.request.headers,
+        context.params.id ?? "",
+        new Date(),
+      );
+      if (!can(API_KEY_ROLE, action)) {
+        throw new AuthzError(403, `An API key is not allowed to do this (${action}).`);
+      }
+      return await handler({ ...context, ...access });
+    } catch (error) {
+      return apiRefusal(error);
     }
   };
 }
