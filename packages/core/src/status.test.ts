@@ -105,10 +105,13 @@ describe("approving", () => {
     });
   });
 
-  test("a blocking check error is refused with that error", () => {
+  test("blocking check errors are refused with every error", () => {
     expect(
-      approve(draft, { allowed: true, blockingErrors: ["Placeholder {name} is missing."] }),
-    ).toEqual({ ok: false, reason: "Placeholder {name} is missing." });
+      approve(draft, {
+        allowed: true,
+        blockingErrors: ["Missing {name}.", "A { is never closed with }."],
+      }),
+    ).toEqual({ ok: false, reason: "Missing {name}. A { is never closed with }." });
   });
 });
 

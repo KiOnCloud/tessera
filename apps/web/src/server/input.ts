@@ -92,3 +92,24 @@ export function language(value: unknown, label: string): string {
   if (tag === undefined) throw new InputError(`${label} is required.`);
   return tag;
 }
+
+export function flag(value: unknown, label: string): boolean {
+  if (typeof value !== "boolean") {
+    throw new InputError(`${label} must be true or false.`);
+  }
+  return value;
+}
+
+export function textByLanguage(
+  value: unknown,
+  label: string,
+  maxLength: number,
+): Record<string, string> {
+  const entries = Object.entries(fields(value));
+  if (entries.length > 100) {
+    throw new InputError(`${label} cover at most 100 languages.`);
+  }
+  return Object.fromEntries(
+    entries.map(([tag, given]) => [language(tag, label), plainText(given, label, maxLength)]),
+  );
+}

@@ -150,7 +150,7 @@ export const approveTranslationFn = createServerFn({ method: "POST" })
         platform.db,
         project,
         data,
-        { allowed: mayTranslate(membership, data.lang), blockingErrors: [] },
+        { allowed: mayTranslate(membership, data.lang) },
         user.id,
         new Date(),
       );

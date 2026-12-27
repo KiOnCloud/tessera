@@ -1,12 +1,7 @@
-import { expect, type Page, test } from "@playwright/test";
-
-const password = "correct horse battery";
+import { expect, test } from "@playwright/test";
+import { open, password } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
-
-async function open(page: Page, path: string) {
-  await page.goto(path, { waitUntil: "networkidle" });
-}
 
 test("an invited translator joins by link and cannot manage the team", async ({
   browser,

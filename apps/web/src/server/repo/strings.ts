@@ -1,3 +1,4 @@
+import { blockingErrors, runChecks, syntaxForFormat } from "@tessera/core/qa/index";
 import {
   type ApprovalRequest,
   approve,
@@ -331,18 +332,32 @@ export async function approveTranslation(
   db: Db,
   target: Project,
   input: { keyId: string; lang: string; text?: string },
-  request: Pick<ApprovalRequest, "allowed" | "blockingErrors">,
+  request: Pick<ApprovalRequest, "allowed">,
   actorId: string | null,
   now: Date,
 ): Promise<Cell> {
   requireTargetLanguage(target, input.lang);
   const key = await findKeyInProject(db, target, input.keyId);
   const at = { keyId: key.id, lang: input.lang };
-  const result = approve(await readCell(db, key.id, input.lang), {
-    ...request,
-    text: input.text,
-  });
-  if (!result.ok) throw new Refusal(request.allowed ? 400 : 403, result.reason);
+  const current = await readCell(db, key.id, input.lang);
+  const text = input.text ?? current?.text ?? "";
+  const blocking =
+    text.trim() === ""
+      ? []
+      : blockingErrors(
+          runChecks({
+            source: key.sourceText,
+            target: text,
+            lang: input.lang,
+            glossary: [],
+            syntax: syntaxForFormat(target.fileFormat),
+          }),
+        );
+  const result = approve(current, { ...request, blockingErrors: blocking, text: input.text });
+  if (!result.ok) {
+    const status = !request.allowed ? 403 : blocking.length > 0 ? 422 : 400;
+    throw new Refusal(status, result.reason);
+  }
   return applyTransition(db, at, result, actorId, now);
 }
 

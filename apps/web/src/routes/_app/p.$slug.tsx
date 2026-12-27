@@ -22,6 +22,9 @@ function ProjectLayout() {
         <Link to="/p/$slug" params={params} activeOptions={{ exact: true }} activeProps={current}>
           Overview
         </Link>
+        <Link to="/p/$slug/glossary" params={params} activeProps={current}>
+          Glossary
+        </Link>
         <Link to="/p/$slug/settings" params={params} activeProps={current}>
           Settings
         </Link>
