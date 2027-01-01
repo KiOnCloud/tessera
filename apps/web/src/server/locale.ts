@@ -3,8 +3,12 @@ import { isLocale, LOCALES, type Locale } from "~/i18n/text";
 export const LOCALE_COOKIE = "tessera_locale";
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 
-export const localeCookie = (locale: Locale): string =>
-  `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=${ONE_YEAR_SECONDS}; SameSite=Lax`;
+const OF_A_PERSON = ".person";
+
+export const localeOfPerson = (locale: Locale): string => `${locale}${OF_A_PERSON}`;
+
+export const localeCookie = (value: string): string =>
+  `${LOCALE_COOKIE}=${value}; Path=/; Max-Age=${ONE_YEAR_SECONDS}; SameSite=Lax`;
 
 export const localeCookieOptions = {
   path: "/",
@@ -12,10 +16,15 @@ export const localeCookieOptions = {
   sameSite: "lax",
 } as const;
 
-export function chosenLocale(headers: Headers): Locale | null {
+type CookieChoice = { locale: Locale; by: "visitor" | "person" };
+
+function readCookie(headers: Headers): CookieChoice | null {
   for (const pair of (headers.get("cookie") ?? "").split(";")) {
-    const [name, value] = pair.split("=", 2).map((part) => part.trim());
-    if (name === LOCALE_COOKIE && isLocale(value)) return value;
+    const [name, value = ""] = pair.split("=", 2).map((part) => part.trim());
+    if (name !== LOCALE_COOKIE) continue;
+    const ofPerson = value.endsWith(OF_A_PERSON);
+    const locale = ofPerson ? value.slice(0, -OF_A_PERSON.length) : value;
+    if (isLocale(locale)) return { locale, by: ofPerson ? "person" : "visitor" };
   }
   return null;
 }
@@ -44,6 +53,14 @@ function preferred(acceptLanguage: string): Locale | null {
   return null;
 }
 
-export function localeOf(headers: Headers): Locale {
-  return chosenLocale(headers) ?? preferred(headers.get("accept-language") ?? "") ?? LOCALES[0];
+const browserLocale = (headers: Headers): Locale =>
+  preferred(headers.get("accept-language") ?? "") ?? LOCALES[0];
+
+export const localeOf = (headers: Headers): Locale =>
+  readCookie(headers)?.locale ?? browserLocale(headers);
+
+export function localeAtSignIn(headers: Headers, stored: Locale | null): Locale {
+  const cookie = readCookie(headers);
+  if (cookie?.by === "visitor") return cookie.locale;
+  return stored ?? browserLocale(headers);
 }

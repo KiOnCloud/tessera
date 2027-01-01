@@ -9,7 +9,7 @@ import { networkOf } from "./client-network";
 import * as schema from "./db/schema";
 import { hashInviteToken } from "./invite-token";
 import { resetLetter } from "./letters";
-import { chosenLocale, LOCALE_COOKIE, localeCookieOptions, localeOf } from "./locale";
+import { LOCALE_COOKIE, localeAtSignIn, localeCookieOptions, localeOfPerson } from "./locale";
 import { loginCodePlugin } from "./login-code";
 import type { Db, Mailer } from "./platform";
 import type { Settings } from "./platform/settings";
@@ -159,13 +159,9 @@ export function createAuth(deps: AuthDeps, requestPlugins: BetterAuthPlugin[] = 
         create: {
           after: async (session, ctx) => {
             if (!ctx?.headers) return;
-            const chosen = chosenLocale(ctx.headers);
             const stored = (await findPerson(db, session.userId))?.locale ?? null;
-            if (chosen === null && stored !== null) {
-              ctx.setCookie(LOCALE_COOKIE, stored, localeCookieOptions);
-              return;
-            }
-            const locale = chosen ?? localeOf(ctx.headers);
+            const locale = localeAtSignIn(ctx.headers, stored);
+            ctx.setCookie(LOCALE_COOKIE, localeOfPerson(locale), localeCookieOptions);
             if (locale !== stored) await saveLocaleOf(db, session.userId, locale);
           },
         },

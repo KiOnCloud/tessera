@@ -9,7 +9,7 @@ import { guarded, publicFn } from "../guard";
 import { resolveIdentity } from "../identity";
 import { fields, oneOf, optionalText, text } from "../input";
 import { runJobsSoon } from "../jobs/due";
-import { localeCookie, localeOf } from "../locale";
+import { localeCookie, localeOf, localeOfPerson } from "../locale";
 import { type CodeAnswer, OTHER_WAYS, requestLoginCode } from "../login-code";
 import { platform } from "../platform";
 import { PROVIDER_IDS, type ProviderId } from "../platform/settings";
@@ -357,8 +357,9 @@ export const chooseLocale = createServerFn({ method: "POST" })
     publicFn(
       "visitors choose the language of the pages before they sign in",
       async ({ data, headers }) => {
-        setResponseHeader("set-cookie", localeCookie(data.locale));
         const identity = await resolveIdentity({ auth, db: platform.db }, headers);
+        const cookie = identity === null ? data.locale : localeOfPerson(data.locale);
+        setResponseHeader("set-cookie", localeCookie(cookie));
         if (identity !== null) await saveLocaleOf(platform.db, identity.user.id, data.locale);
       },
     ),

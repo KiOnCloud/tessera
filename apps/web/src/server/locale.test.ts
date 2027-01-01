@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { localeCookie, localeOf } from "./locale";
+import { localeAtSignIn, localeCookie, localeOf, localeOfPerson } from "./locale";
 
 const from = (headers: Record<string, string>) => localeOf(new Headers(headers));
 
@@ -25,6 +25,14 @@ test("English answers a visitor whose languages are not spoken here", () => {
   expect(from({})).toBe("en");
   expect(from({ "accept-language": "ja, *;q=0.5" })).toBe("en");
   expect(from({ "accept-language": "vi;q=abc" })).toBe("en");
+});
+
+test("who signs in gets their own language, not the one of the person before", () => {
+  const before = { cookie: `tessera_locale=${localeOfPerson("en")}`, "accept-language": "vi" };
+  expect(from(before)).toBe("en");
+  expect(localeAtSignIn(new Headers(before), "vi")).toBe("vi");
+  expect(localeAtSignIn(new Headers(before), null)).toBe("vi");
+  expect(localeAtSignIn(new Headers({ cookie: "tessera_locale=en" }), "vi")).toBe("en");
 });
 
 test("the cookie is sent back on every page and read again", () => {
