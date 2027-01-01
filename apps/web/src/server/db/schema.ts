@@ -1,5 +1,6 @@
 import { NOTIFICATION_KINDS } from "@tessera/core/comments";
 import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
+import { PICTURE_TYPES } from "@tessera/core/picture";
 import type { CheckId, CheckSettings, Mistake } from "@tessera/core/qa/index";
 import { ORIGINS, type Origin } from "@tessera/core/status";
 import type { WebhookEventType } from "@tessera/core/webhooks";
@@ -210,6 +211,7 @@ export const project = sqliteTable(
     checks: text("checks", { mode: "json" }).$type<CheckSettings>().notNull().default({}),
     deletedAt: timestamp("deleted_at"),
     autoDraft: integer("auto_draft", { mode: "boolean" }).notNull().default(false),
+    showsScreensToAi: integer("shows_screens_to_ai", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [uniqueIndex("project_workspace_slug_idx").on(table.workspaceId, table.slug)],
 );
@@ -429,6 +431,31 @@ export const rejectedDraft = sqliteTable(
     rejectedAt: timestamp("rejected_at").notNull(),
   },
   (table) => [primaryKey({ columns: [table.keyId, table.lang] })],
+);
+
+export const screenshot = sqliteTable(
+  "screenshot",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    keyId: text("key_id").references(() => stringKey.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    contentType: text("content_type", { enum: PICTURE_TYPES }).notNull(),
+    size: integer("size").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    addedBy: text("added_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").notNull(),
+    description: text("description"),
+    describedFor: text("described_for"),
+    attempts: integer("attempts").notNull().default(0),
+  },
+  (table) => [
+    index("screenshot_key_idx").on(table.keyId, table.createdAt),
+    index("screenshot_project_idx").on(table.projectId),
+  ],
 );
 
 export const translationEvent = sqliteTable(

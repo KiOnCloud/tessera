@@ -73,6 +73,14 @@ function errorsOf(endpoint: ApiEndpoint): (keyof typeof ERRORS)[] {
   ];
 }
 
+function bodyOf({ body, bodyFile }: ApiEndpoint) {
+  const content =
+    body === undefined
+      ? bodyFile && Object.fromEntries(bodyFile.map((type) => [type, {}]))
+      : json(body);
+  return content === undefined ? {} : { requestBody: { required: true, content } };
+}
+
 function operationOf(endpoint: ApiEndpoint): Operation {
   const mays = endpoint.scopes.join(" or ");
   return {
@@ -90,9 +98,7 @@ function operationOf(endpoint: ApiEndpoint): Operation {
         schema: schema.json,
       })),
     ],
-    ...(endpoint.body === undefined
-      ? {}
-      : { requestBody: { required: true, content: json(endpoint.body) } }),
+    ...bodyOf(endpoint),
     responses: Object.fromEntries([
       [String(endpoint.answer.status), answerOf(endpoint)],
       ...errorsOf(endpoint).map((status) => [

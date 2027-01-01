@@ -1,6 +1,7 @@
 import { KEYS_PER_PAGE, SEARCH_LENGTH } from "./api";
 import * as schemas from "./api-schemas";
 import { type AnySchema, oneOf, text, whole } from "./json-schema";
+import { PICTURE_NAME_LENGTH, PICTURE_TYPES } from "./picture";
 import { TILE_STATUSES } from "./status";
 
 export type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -29,6 +30,7 @@ export type ApiEndpoint = {
   note?: string;
   query?: readonly ApiParameter[];
   body?: AnySchema;
+  bodyFile?: readonly string[];
   answer: ApiAnswer;
 };
 
@@ -44,6 +46,7 @@ export const PATH_PARAMETERS: Readonly<Record<string, string>> = {
   lang: "A target language of the project, such as vi",
   term: "The id of a glossary term",
   thread: "The id of a thread",
+  screenshot: "The id of a screenshot",
   operation: "The id of a change, as an earlier answer or the list gives it",
 };
 
@@ -87,6 +90,7 @@ const langAsked: ApiParameter = {
 
 const FILES = "Files";
 const KEYS = "Keys and translations";
+const SCREENS = "Screenshots";
 const MANY = "Many strings at once";
 const QUALITY = "Checks, glossary and memory";
 const COMMENTS = "Comments";
@@ -403,6 +407,51 @@ export const API_ENDPOINTS: readonly ApiEndpoint[] = [
     group: QUALITY,
     scopes: write,
     summary: "Remove a term",
+    answer: gone,
+  },
+  {
+    id: "listScreenshots",
+    method: "GET",
+    path: "/keys/{key}/screenshots",
+    group: SCREENS,
+    scopes: read,
+    summary: "Screenshots of a key, newest first",
+    answer: ok(schemas.screenshots, "Its screenshots"),
+  },
+  {
+    id: "addScreenshot",
+    method: "POST",
+    path: "/keys/{key}/screenshots",
+    group: SCREENS,
+    scopes: write,
+    summary: "Add a screenshot to a key",
+    note: "The body is the picture itself: PNG, JPEG, WebP or GIF, at most 5 MB. A key has at most 10.",
+    query: [
+      {
+        name: "filename",
+        description: "What the picture is called",
+        schema: text({ maxLength: PICTURE_NAME_LENGTH }),
+      },
+    ],
+    bodyFile: PICTURE_TYPES,
+    answer: created(schemas.screenshot, "The new screenshot"),
+  },
+  {
+    id: "readScreenshot",
+    method: "GET",
+    path: "/screenshots/{screenshot}",
+    group: SCREENS,
+    scopes: read,
+    summary: "The picture of a screenshot",
+    answer: { status: 200, file: "image/*", description: "The picture" },
+  },
+  {
+    id: "deleteScreenshot",
+    method: "DELETE",
+    path: "/screenshots/{screenshot}",
+    group: SCREENS,
+    scopes: write,
+    summary: "Delete a screenshot for good",
     answer: gone,
   },
   {

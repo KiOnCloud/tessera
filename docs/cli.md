@@ -255,6 +255,24 @@ the project. An `@name` in it stays plain text.
 `tessera comments close <thread>` closes it and `tessera comments reopen <thread>`
 opens it again. They need a key that may write or translate.
 
+### shot
+
+```sh
+npx tessera shot cart.empty cart.png
+```
+
+Adds a [screenshot](feature-map.md#screenshots) to a string, so that translators
+see where it appears: a PNG, JPEG, WebP or GIF of up to 5 MB. A script that takes
+screenshots of your product can send them this way. The key needs the scope
+`write`. `--namespace` picks another file of the project than `default`.
+
+```sh
+npx tessera shots cart.empty
+```
+
+Lists the screenshots of a string with their ids and, when AI may look at them,
+what it says the text means there.
+
 ### memory
 
 ```sh

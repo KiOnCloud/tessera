@@ -1,6 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { AutoParseableOutputFormat } from "@anthropic-ai/sdk/lib/parser";
+import type { PictureType } from "@tessera/core/picture";
 import { type Message, show } from "~/i18n/text";
+import { toBase64 } from "../base64";
 
 export type ClaudeSettings = {
   apiKey: string;
@@ -70,17 +72,39 @@ export function explain(error: unknown, usage: TokenUsage): ClaudeFailure | null
 export const isUnreadableAnswer = (error: unknown): boolean =>
   error instanceof Anthropic.AnthropicError;
 
+const contentOf = ({
+  document,
+  picture,
+}: {
+  document: string;
+  picture?: { bytes: Uint8Array; type: PictureType };
+}): Anthropic.MessageParam["content"] =>
+  picture === undefined
+    ? document
+    : [
+        {
+          type: "image",
+          source: { type: "base64", media_type: picture.type, data: toBase64(picture.bytes) },
+        },
+        { type: "text", text: document },
+      ];
+
 export async function askClaude<Answer>(
   client: Anthropic,
   { model, signal }: Pick<ClaudeSettings, "model" | "signal">,
-  question: { system: string; document: string; format: AutoParseableOutputFormat<Answer> },
+  question: {
+    system: string;
+    document: string;
+    picture?: { bytes: Uint8Array; type: PictureType };
+    format: AutoParseableOutputFormat<Answer>;
+  },
 ): Promise<{ answer: Answer | null; stopReason: string | null; usage: TokenUsage }> {
   const message = await client.messages.parse(
     {
       model,
       max_tokens: MAX_OUTPUT_TOKENS,
       system: question.system,
-      messages: [{ role: "user", content: question.document }],
+      messages: [{ role: "user", content: contentOf(question) }],
       output_config: { effort: "medium", format: question.format },
     },
     signal === undefined ? {} : { signal },

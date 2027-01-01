@@ -2,14 +2,17 @@ import { type AnySchema, type JsonSchema, problemsWith } from "@tessera/core/jso
 import { type Caller, takeSeat } from "../api-auth";
 import { readProjects } from "../api-personal";
 import { type ProjectAction, RULES, scopesFor } from "../authz";
+import { toBase64 } from "../base64";
 import type { Db } from "../platform";
 import type { AiSettings } from "../platform/settings";
+import type { FileStorage, StoredFile } from "../platform/storage";
 import { ShownError } from "../shown-error";
 import type { Desk, ToolAnswer } from "./protocol";
-import { TOOLS, type Tool, type Visit } from "./tools";
+import { TOOLS, type Tool, type Visit, WithPicture } from "./tools";
 
 export type DeskSettings = {
   db: Db;
+  storage: FileStorage;
   origin: string;
   emailOrigin: string | null;
   ai: AiSettings;
@@ -80,6 +83,12 @@ const failed = (message: string): ToolAnswer => ({
   isError: true,
 });
 
+const imageOf = ({ bytes, contentType }: StoredFile) => ({
+  type: "image" as const,
+  data: toBase64(bytes),
+  mimeType: contentType,
+});
+
 function withoutEmpty(given: object, { json, names }: AnySchema): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(given).filter(([name, value]) => {
@@ -91,13 +100,14 @@ function withoutEmpty(given: object, { json, names }: AnySchema): Record<string,
 }
 
 export function openDesk(settings: DeskSettings, caller: Caller): Desk {
-  const { db, origin, emailOrigin, ai, fetch, clock, afterChange } = settings;
+  const { db, storage, origin, emailOrigin, ai, fetch, clock, afterChange } = settings;
   const usable = TOOLS.filter((tool) => mayUse(caller, tool));
 
   const visitFor = ({ action }: Tool): Visit => {
     const now = clock();
     return {
       db,
+      storage,
       proofreading: { db, ai, fetch },
       caller,
       now,
@@ -130,10 +140,12 @@ export function openDesk(settings: DeskSettings, caller: Caller): Desk {
     const problems = problemsWith(args, tool.input.json, tool.input.names, "arguments");
     if (problems.length > 0) return failed(problems.slice(0, 5).join("\n"));
     try {
-      const answer = await tool.run(visitFor(tool), args as never);
+      const result = await tool.run(visitFor(tool), args as never);
+      const picture = result instanceof WithPicture ? [imageOf(result.file)] : [];
+      const answer = result instanceof WithPicture ? result.answer : result;
       if (tool.effect !== "read" && isProjectAction(tool.action)) afterChange(tool.action);
       return {
-        content: [{ type: "text", text: JSON.stringify(answer) }],
+        content: [{ type: "text", text: JSON.stringify(answer) }, ...picture],
         structuredContent: answer,
       };
     } catch (error) {

@@ -21,6 +21,7 @@ export type Project = {
   memoryFill: boolean;
   sharesMemory: boolean;
   autoDraft: boolean;
+  showsScreensToAi: boolean;
   checks: CheckSettings;
   languageChecks: Record<string, CheckSettings>;
   memoryProjects: readonly string[] | null;
@@ -64,6 +65,7 @@ export async function listProjects(db: Db, workspaceId: string): Promise<Project
       memoryFill: project.memoryFill,
       sharesMemory: project.sharesMemory,
       autoDraft: project.autoDraft,
+      showsScreensToAi: project.showsScreensToAi,
       checks: project.checks,
       lang: projectLanguage.lang,
       langChecks: projectLanguage.checks,
@@ -159,6 +161,7 @@ export async function createProject(
     memoryFill: true,
     sharesMemory: false,
     autoDraft: false,
+    showsScreensToAi: false,
     checks: {},
     languageChecks: {},
     memoryProjects: null,

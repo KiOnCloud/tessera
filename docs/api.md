@@ -29,6 +29,7 @@ curl -H "Authorization: Bearer $TESSERA_API_KEY" http://localhost:3000/api/v1/pr
 | `/tags`, `/glossary`, `/memory` | The tags in use, the glossary, the translation memory as TMX | `write` |
 | `/checks`, `/checks/ignored` | What the checks find, and findings to ignore | `write` |
 | `/checks/proofread` | Lets AI read translations for spelling and grammar, one part per request. With `dryRun` it only counts them | `write` |
+| `/keys/{key}/screenshots`, `/screenshots/{screenshot}` | Pictures of the screens where a string appears. The body of a new one is the picture itself | `write` |
 | `/comments` | Threads on the strings | `write` or `translate` |
 
 Everything can be read with the scope `read`.

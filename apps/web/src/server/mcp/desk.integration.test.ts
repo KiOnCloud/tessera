@@ -1,5 +1,7 @@
+import { createTestStorage } from "tessera:test-db";
 import { problemsWith } from "@tessera/core/json-schema";
 import { describe, expect, test } from "vitest";
+import { pictureOf } from "../../../test/picture";
 import {
   addMember,
   createProjectFixture,
@@ -11,14 +13,24 @@ import { proofread, replay } from "../ai/recorded-claude";
 import { type Caller, identifyCaller, type KeyCaller, type PersonCaller } from "../api-auth";
 import { KEY_SCOPES, type KeyScope } from "../authz";
 import type { Db } from "../platform";
+import type { FileStorage } from "../platform/storage";
 import { createApiKey } from "../repo/api-keys";
 import { findMembership } from "../repo/members";
 import { createProject, type Project } from "../repo/projects";
+import { addScreenshot } from "../repo/screenshots";
+import { createKey } from "../repo/strings";
 import { openDesk, standingAlone } from "./desk";
+import type { ToolAnswer } from "./protocol";
 import { TOOLS } from "./tools";
 
 const origin = "https://tessera.example";
 type Args = Record<string, unknown>;
+
+const saidIn = ({ content: [first] }: ToolAnswer) =>
+  first?.type === "text" ? first.text : undefined;
+
+const unused = () => Promise.reject(new Error("no file is expected"));
+const nowhere: FileStorage = { put: unused, get: unused, remove: unused, removeUnder: unused };
 
 function deskOf(
   db: Db,
@@ -26,10 +38,12 @@ function deskOf(
   at = now,
   changed: string[] = [],
   claude: Pick<Parameters<typeof openDesk>[0], "ai" | "fetch"> = { ai: withoutAi },
+  storage = nowhere,
 ) {
   const desk = openDesk(
     {
       db,
+      storage,
       origin,
       emailOrigin: null,
       ...claude,
@@ -44,11 +58,12 @@ function deskOf(
     return answer;
   };
   const ask = async (name: string, args: Args = {}): Promise<Args> => {
-    const { isError, content, structuredContent } = await call(name, args);
-    if (isError === true) throw new Error(content[0]?.text);
+    const answer = await call(name, args);
+    const { isError, content, structuredContent } = answer;
+    if (isError === true) throw new Error(saidIn(answer));
     const output = TOOLS.find((tool) => tool.name === name)?.output;
     expect(output && problemsWith(structuredContent, output.json, output.names)).toEqual([]);
-    expect(content).toEqual([{ type: "text", text: JSON.stringify(structuredContent) }]);
+    expect(content[0]).toEqual({ type: "text", text: JSON.stringify(structuredContent) });
     return structuredContent as Args;
   };
   return { desk, call, ask, names: desk.tools.map(({ name }) => name) };
@@ -96,6 +111,8 @@ const READ = [
   "get_project",
   "list_strings",
   "get_string",
+  "list_screenshots",
+  "get_screenshot",
   "get_history",
   "list_tags",
   "list_findings",
@@ -273,7 +290,7 @@ describe("what a person may do through an agent", () => {
     );
     const { ask, call } = deskOf(db, owner);
 
-    expect((await call("list_strings")).content[0]?.text).toMatch(/^Say which project: .*second/);
+    expect(saidIn(await call("list_strings"))).toMatch(/^Say which project: .*second/);
     expect(await ask("list_strings", { project: "second" })).toEqual({
       keys: [],
       nextCursor: null,
@@ -357,9 +374,7 @@ describe("tools that delete or change much", () => {
       text: '{\n  "cart.empty": "Giỏ trống"\n}\n',
       leftOut: 0,
     });
-    expect((await call("export_file", { lang: "vi", format: "xlsx" })).content[0]?.text).toContain(
-      "not text",
-    );
+    expect(saidIn(await call("export_file", { lang: "vi", format: "xlsx" }))).toContain("not text");
   });
 });
 
@@ -414,6 +429,42 @@ test("an agent reads, writes, checks, comments and keeps the glossary of a proje
   expect(changed).not.toContain("string.list");
 });
 
+test("an agent sees the picture of a screenshot, and only those of its project", async () => {
+  const { db, project, actorId } = await createProjectFixture();
+  const storage = await createTestStorage();
+  const { id: keyId } = await createKey(
+    db,
+    project,
+    { name: "pay", sourceText: "Pay" },
+    actorId,
+    now,
+  );
+  const picture = pictureOf();
+  const added = await addScreenshot({ db, storage }, project, keyId, picture, { actorId, now });
+  const { ask, call } = deskOf(db, keyOf(project, ["read"]), now, [], undefined, storage);
+
+  expect(await ask("list_screenshots", { key: "pay" })).toEqual({ screenshots: [added] });
+  expect(await ask("get_screenshot", { id: added.id })).toEqual(added);
+  expect((await call("get_screenshot", { id: added.id })).content[1]).toEqual({
+    type: "image",
+    data: Buffer.from(picture.bytes).toString("base64"),
+    mimeType: "image/png",
+  });
+  const other = await createProject(
+    db,
+    {
+      workspaceId: project.workspaceId,
+      name: "B",
+      sourceLang: "en",
+      fileFormat: "json-flat",
+      languages: ["vi"],
+    },
+    now,
+  );
+  const elsewhere = deskOf(db, keyOf(other, ["read"]), now, [], undefined, storage);
+  expect(await elsewhere.call("get_screenshot", { id: added.id })).toMatchObject({ isError: true });
+});
+
 test("a person's agent reads their inbox and marks it as read", async () => {
   const { db, project, ask } = await withStrings();
   const dao = await personOf(db, project, { role: "developer" });
@@ -455,7 +506,7 @@ describe("arguments that do not fit", () => {
     const said = async (name: string, args: Args) => {
       const answer = await call(name, args);
       expect(answer.isError).toBe(true);
-      return answer.content[0]?.text;
+      return saidIn(answer);
     };
 
     expect(await said("get_string", {})).toContain("key");

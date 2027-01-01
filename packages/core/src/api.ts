@@ -6,6 +6,7 @@ import type { Entry, FormatId, FormatLoss } from "./formats/types";
 import type { FileLoss } from "./formats/write-languages";
 import type { TmxSkipReason } from "./memory/tmx";
 import type { Permission } from "./permissions";
+import type { PictureType } from "./picture";
 import type { CheckId, CheckLevel } from "./qa/check-catalog";
 import type { GLOSSARY_KINDS } from "./qa/index";
 import type { Origin, TileStatus, TranslationStatus } from "./status";
@@ -365,6 +366,19 @@ export type ApiKeyIds = { keyIds: string[] };
 export type ApiRestored = { restored: number };
 export type ApiPurged = { purged: number };
 
+export type ApiScreenshot = {
+  id: string;
+  name: string;
+  contentType: PictureType;
+  size: number;
+  width: number;
+  height: number;
+  description: string | null;
+  createdAt: string;
+};
+
+export type ApiScreenshots = { screenshots: ApiScreenshot[] };
+
 export type ApiTags = { tags: { tag: string; keys: number }[] };
 
 export type ApiTermRequest = {
@@ -412,7 +426,9 @@ export function apiPath(
     | "memory"
     | "checks"
     | "checks/proofread"
-    | "comments",
+    | "comments"
+    | "keys"
+    | `keys/${string}/screenshots`,
 ): string {
   return `/api/v1/projects/${encodeURIComponent(project)}/${endpoint}`;
 }

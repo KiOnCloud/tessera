@@ -1,4 +1,4 @@
-import type { ApiProofread, ApiProofreadRequest } from "./api";
+import type { ApiProofread, ApiProofreadRequest, ApiScreenshot, ApiScreenshots } from "./api";
 import {
   type ApiBulk,
   type ApiBulkRequest,
@@ -84,6 +84,7 @@ import {
 } from "./json-schema";
 import { TMX_SKIP_REASONS } from "./memory/tmx";
 import { PERMISSIONS } from "./permissions";
+import { PICTURE_TYPES } from "./picture";
 import { CHECK_IDS } from "./qa/check-catalog";
 import { GLOSSARY_KINDS } from "./qa/index";
 import { ORIGINS, TILE_STATUSES, TRANSLATION_STATUSES } from "./status";
@@ -297,6 +298,27 @@ export const checks: Schema<ApiChecks> = named(
     nextCursor: cursor,
   }),
 );
+export const screenshot: Schema<ApiScreenshot> = named(
+  "Screenshot",
+  record({
+    id: text(),
+    name: text(),
+    contentType: oneOf(PICTURE_TYPES),
+    size: about("Bytes", count),
+    width: about("Pixels", count),
+    height: about("Pixels", count),
+    description: about(
+      "What the text means and is on this screen, as AI read it. null when it was not read or the text is not there",
+      nullable(text()),
+    ),
+    createdAt: moment,
+  }),
+);
+export const screenshots: Schema<ApiScreenshots> = named(
+  "Screenshots",
+  record({ screenshots: list(screenshot) }),
+);
+
 export const proofreadRequest: Schema<ApiProofreadRequest> = named(
   "ProofreadRequest",
   record(

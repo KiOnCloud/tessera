@@ -12,7 +12,14 @@ import { problemsWith } from "@tessera/core/json-schema";
 import type { OpenApiDocument } from "@tessera/core/openapi";
 import { approveLogin, createProject, open, signedIn } from "./helpers";
 
-type Asked = { method?: string; path: string; body?: unknown; key?: string; personal?: true };
+type Asked = {
+  method?: string;
+  path: string;
+  body?: unknown;
+  picture?: Buffer;
+  key?: string;
+  personal?: true;
+};
 
 async function createKey(page: Page, name: string, scopes: RegExp[]) {
   await open(page, "/p/catalog/settings");
@@ -53,6 +60,7 @@ test("a program does through the API what people do on the web, and every answer
   const full = await createKey(page, "Sync", [/^Read:/, /^Write:/]);
   const translator = await createKey(page, "Vendor", [/^Read:/, /^Translate:/]);
   const person = await logIn(page, server);
+  const picture = await page.screenshot();
   await context.close();
 
   const described = await fetch(`${server}/api/v1/openapi.json`);
@@ -60,13 +68,21 @@ test("a program does through the API what people do on the web, and every answer
   const document: OpenApiDocument = await described.json();
   const called = new Set<string>();
 
-  const call = async ({ method = "GET", path, body, key = full, personal }: Asked) => {
+  const call = async ({ method = "GET", path, body, picture, key = full, personal }: Asked) => {
     const root = personal === true ? "/api/v1" : "/api/v1/projects/catalog";
     const fits = (one: ApiEndpoint) => one.method === method && one.outsideProject === personal;
     const response = await fetch(`${server}${root}${path}`, {
       method,
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: {
+        authorization: `Bearer ${key}`,
+        "content-type": picture === undefined ? "application/json" : "image/png",
+      },
+      body:
+        picture === undefined
+          ? body === undefined
+            ? undefined
+            : JSON.stringify(body)
+          : new Uint8Array(picture),
     });
     const [pathOnly = ""] = path.split("?");
     const endpoint = API_ENDPOINTS.find((one) => fits(one) && shapeOf(one.path).test(pathOnly));
@@ -153,6 +169,19 @@ test("a program does through the API what people do on the web, and every answer
   await done({ path: "/export?lang=vi" });
   await done({ path: "/entries?lang=en" });
   await done({ path: "/tags" });
+
+  const screens = `/keys/${greeting.id}/screenshots`;
+  const sent = { method: "POST", path: `${screens}?filename=home.png`, picture };
+  const added = await done<{ id: string }>(sent);
+  expect(added).toMatchObject({ name: "home.png", contentType: "image/png", width: 1280 });
+  expect(await done({ path: screens })).toEqual({ screenshots: [added] });
+  await done({ path: `/screenshots/${added.id}` });
+  expect((await call({ ...sent, key: translator })).status).toBe(403);
+  const text = { method: "POST", path: screens, body: { not: "a picture" } };
+  expect((await call(text)).status).toBe(400);
+  const gone = { method: "DELETE", path: `/screenshots/${added.id}` };
+  expect((await call(gone)).status).toBe(204);
+  expect((await call(gone)).status).toBe(404);
   await done({ path: "/memory" });
   await done({
     method: "POST",

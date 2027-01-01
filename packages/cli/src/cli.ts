@@ -11,6 +11,7 @@ import { exportMemory, importMemory } from "./commands/memory";
 import { proofread } from "./commands/proofread";
 import { pull } from "./commands/pull";
 import { push } from "./commands/push";
+import { addShot, listShots } from "./commands/shot";
 import { status } from "./commands/status";
 import { checkUrl, readConfig } from "./config";
 import { type Context, Failure, UsageError } from "./context";
@@ -51,6 +52,10 @@ Commands:
               [--lang <code>] [--namespace <name>]
   comments answer <thread> <text>   Answer in a thread
   comments close <thread>   Close a thread; comments reopen opens it again
+  shot <key> <picture>   Add a screenshot to a string
+              [--namespace <name>]
+  shots <key>   List the screenshots of a string
+              [--namespace <name>]
   memory export   Save the approved translations as a TMX file
               [--out <file>]
   memory import <file>   Add the translations of a TMX file to the memory
@@ -229,6 +234,22 @@ async function dispatch(context: Context, command: string | undefined, args: str
     }
     case "comments":
       return comments(context, args);
+    case "shot": {
+      const { values, first, words } = parseWords(args, { url: text, namespace: text });
+      if (first === undefined || words === "") {
+        throw new UsageError("Say which key and which picture: shot <key> <picture>.");
+      }
+      const { client } = await connect(context, values.url);
+      return addShot(context, client, { key: first, namespace: values.namespace, file: words });
+    }
+    case "shots": {
+      const { values, first, words } = parseWords(args, { url: text, namespace: text });
+      if (first === undefined || words !== "") {
+        throw new UsageError("Say which key: shots <key>.");
+      }
+      const { client } = await connect(context, values.url);
+      return listShots(context, client, { key: first, namespace: values.namespace });
+    }
     case "memory": {
       const [what, ...others] = args;
       if (what === "export") {
@@ -246,7 +267,7 @@ async function dispatch(context: Context, command: string | undefined, args: str
     }
     case undefined:
       throw new UsageError(
-        "Say what to do: login, init, push, pull, status, check, comments, memory or inbox.",
+        "Say what to do: login, init, push, pull, status, check, comments, shot, shots, memory or inbox.",
       );
     default:
       throw new UsageError(`"${command}" is not a tessera command.`);

@@ -127,6 +127,13 @@
       "when": 1798836211641,
       "tag": "0017_add_automatic_drafts_and_readings",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1798837375225,
+      "tag": "0018_add_screenshots",
+      "breakpoints": true
     }
   ]
 }

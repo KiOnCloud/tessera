@@ -6,12 +6,15 @@ import {
   type ApiImport,
   type ApiImportRequest,
   type ApiInbox,
+  type ApiKeys,
   type ApiLogin,
   type ApiLoginState,
   type ApiMemoryImport,
   type ApiMemoryImportRequest,
   type ApiProofread,
   type ApiProofreadRequest,
+  type ApiScreenshot,
+  type ApiScreenshots,
   type ApiStatus,
   type ApiThread,
   type ApiThreadSaid,
@@ -19,6 +22,7 @@ import {
   MEMORY_PARTS_HEADER,
 } from "@tessera/core/api";
 import type { FormatId } from "@tessera/core/formats/types";
+import type { PictureType } from "@tessera/core/picture";
 import { CONFIG_FILE, KEY_VARIABLE } from "./config";
 import { Failure } from "./context";
 import type { Credential } from "./logins";
@@ -35,6 +39,8 @@ export type ClientSettings = {
 type CommentsQuery = { lang: string | undefined; all: boolean; cursor: string | null };
 type ExportQuery = { approvedOnly: boolean; namespace: string };
 
+export type Picture = { name: string; bytes: Uint8Array<ArrayBuffer>; type: PictureType };
+
 export type Client = {
   status(): Promise<ApiStatus>;
   importFile(file: ApiImportRequest, options: { dryRun: boolean }): Promise<ApiImport>;
@@ -42,6 +48,9 @@ export type Client = {
   entries(lang: string, options: ExportQuery): Promise<ApiEntries["entries"]>;
   checks(lang: string | undefined, cursor: string | null): Promise<ApiChecks>;
   proofread(request: ApiProofreadRequest): Promise<ApiProofread>;
+  keyId(key: string, namespace: string | undefined): Promise<string>;
+  screenshots(keyId: string): Promise<ApiScreenshot[]>;
+  addScreenshot(keyId: string, picture: Picture): Promise<ApiScreenshot>;
   importMemory(file: ApiMemoryImportRequest): Promise<ApiMemoryImport>;
   exportMemory(part: number): Promise<{ text: string; parts: number }>;
   comments(query: CommentsQuery): Promise<ApiComments>;
@@ -217,6 +226,36 @@ export function createClient(settings: ClientSettings): Client {
         throw notTessera(200);
       }
       return body as ApiProofread;
+    },
+    async keyId(key, namespace) {
+      const query = new URLSearchParams({ key, ...(namespace === undefined ? {} : { namespace }) });
+      const body = await json(
+        await request(`${apiPath(settings.project, "keys")}?${query}`, { method: "GET" }),
+      );
+      if (!isRecord(body) || !Array.isArray(body.keys)) throw notTessera(200);
+      const [found] = (body as ApiKeys).keys;
+      if (found === undefined) {
+        const file = namespace === undefined ? "" : ` in ${namespace}`;
+        throw new Failure(`There is no key ${key}${file} in this project.`);
+      }
+      return found.id;
+    },
+    async screenshots(keyId) {
+      const path = apiPath(settings.project, `keys/${keyId}/screenshots`);
+      const body = await json(await request(path, { method: "GET" }));
+      if (!isRecord(body) || !Array.isArray(body.screenshots)) throw notTessera(200);
+      return (body as ApiScreenshots).screenshots;
+    },
+    async addScreenshot(keyId, { name, bytes, type }) {
+      const path = apiPath(settings.project, `keys/${keyId}/screenshots`);
+      const response = await request(`${path}?${new URLSearchParams({ filename: name })}`, {
+        method: "POST",
+        headers: { "content-type": type },
+        body: bytes,
+      });
+      const body = await json(response);
+      if (!isRecord(body) || typeof body.id !== "string") throw notTessera(200);
+      return body as ApiScreenshot;
     },
     async importMemory(file) {
       const response = await request(apiPath(settings.project, "memory"), {

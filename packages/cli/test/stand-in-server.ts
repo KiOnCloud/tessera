@@ -10,6 +10,7 @@ import {
   type ApiLoginState,
   type ApiMemoryImportRequest,
   type ApiNotification,
+  type ApiScreenshot,
   type ApiStatus,
   type ApiThread,
   MEMORY_PARTS_HEADER,
@@ -51,6 +52,7 @@ export type StandIn = {
   checks: ApiChecks[];
   unread: number;
   reads: unknown[];
+  screenshots: ApiScreenshot[];
   threads: ApiThread[];
   logins: ApiLoginState[];
   notifications: ApiNotification[];
@@ -60,11 +62,14 @@ export type StandIn = {
 };
 
 const ROUTE =
-  /^\/api\/v1\/projects\/([^/]+)\/(status|import|export|entries|memory|checks|comments)(?:\/([^/]+))?$/;
+  /^\/api\/v1\/projects\/([^/]+)\/(status|import|export|entries|memory|checks|comments|keys)(?:\/([^/]+)(?:\/screenshots)?)?$/;
 
 async function bodyOf(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk as Buffer);
+  if (request.headers["content-type"]?.startsWith("image/") === true) {
+    return { type: request.headers["content-type"], size: Buffer.concat(chunks).byteLength };
+  }
   const text = Buffer.concat(chunks).toString("utf8");
   return text === "" ? null : JSON.parse(text);
 }
@@ -307,6 +312,7 @@ export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<
     checks: [],
     unread: 0,
     reads: [],
+    screenshots: [],
     threads: [],
     logins: [],
     notifications: [],
@@ -374,6 +380,30 @@ export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<
       if (route[2] === "checks") {
         const page = Number(url.searchParams.get("cursor") ?? "0");
         send(response, 200, server.checks[page] ?? { findings: [], checked: 0, nextCursor: null });
+        return;
+      }
+      if (route[2] === "keys" && route[3] === undefined) {
+        const name = url.searchParams.get("key") ?? "";
+        send(response, 200, { keys: server.keys.has(name) ? [{ id: `id-of-${name}` }] : [] });
+        return;
+      }
+      if (route[2] === "keys") {
+        if (request.method === "POST") {
+          const { type, size } = body as { type: ApiScreenshot["contentType"]; size: number };
+          server.screenshots.unshift({
+            id: `s${server.screenshots.length + 1}`,
+            name: url.searchParams.get("filename") ?? "",
+            contentType: type,
+            size,
+            width: 1,
+            height: 1,
+            description: null,
+            createdAt: "2026-03-01T09:00:00.000Z",
+          });
+          send(response, 201, server.screenshots[0]);
+          return;
+        }
+        send(response, 200, { screenshots: server.screenshots });
         return;
       }
       if (route[2] === "comments") {

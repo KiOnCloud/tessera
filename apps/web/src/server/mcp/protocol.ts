@@ -28,7 +28,7 @@ type Reply = { jsonrpc: "2.0"; id: Id | null } & (
 );
 
 export type ToolAnswer = {
-  content: { type: "text"; text: string }[];
+  content: ({ type: "text"; text: string } | { type: "image"; data: string; mimeType: string })[];
   structuredContent?: unknown;
   isError?: boolean;
 };

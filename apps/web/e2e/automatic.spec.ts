@@ -1,5 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { type ClaudeStub, draftOf, MONTHLY_LIMIT, startClaudeStub, TYPO } from "./claude-stub";
+import {
+  type ClaudeStub,
+  draftOf,
+  MONTHLY_LIMIT,
+  SEEN,
+  startClaudeStub,
+  TYPO,
+} from "./claude-stub";
 import { createProject, importStrings, open, signedIn } from "./helpers";
 
 const onWorkers = process.env.E2E_TARGET === "workers";
@@ -120,5 +127,62 @@ test("a project drafts its new texts by itself, AI reads translations after a co
   await confirm.getByLabel("Workspace name").fill("Automatic");
   await confirm.getByRole("button", { name: "Delete workspace" }).click();
   await expect(page.getByRole("heading", { name: "Automatic" })).toHaveCount(0);
+  await context.close();
+});
+
+test("AI sees a screenshot only after a manager allows it, and its note helps people and drafts", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(LONG_SCENARIO_MS);
+  const { page, context } = await signedIn(browser, "dev@acme.test", {
+    viewport: { width: 1440, height: 1000 },
+  });
+  await open(page, "/workspaces/new");
+  await page.getByLabel("Workspace name").fill("Seeing");
+  await page.getByRole("button", { name: "Create workspace" }).click();
+  await expect(page.getByRole("heading", { name: "Seeing" })).toBeVisible();
+  await createProject(page, "Till", "vi");
+  await importStrings(page, "till", { "pay.now": "Pay" });
+  const asked = claude.calls.length;
+
+  await open(page, "/p/till/strings");
+  await tile(page, "pay.now").click();
+  const editor = page.getByRole("complementary", { name: "Translation editor" });
+  await editor.getByLabel("Add screenshot").setInputFiles({
+    name: "till.png",
+    mimeType: "image/png",
+    buffer: await page.screenshot(),
+  });
+  await expect(editor.getByRole("img", { name: "Screenshot till.png" })).toBeVisible();
+
+  await open(page, "/p/till/settings");
+  const shows = ai(page).getByLabel("Show screenshots to AI");
+  await expect(shows).not.toBeChecked();
+  expect(claude.calls).toHaveLength(asked);
+  await shows.click();
+  await expect(shows).toBeChecked();
+  await ai(page).screenshot({ path: testInfo.outputPath("screenshots-to-ai.png") });
+
+  await expect(async () => {
+    await open(page, "/p/till/strings");
+    await tile(page, "pay.now").click();
+    await expect(editor.getByText(SEEN)).toBeVisible({ timeout: 1000 });
+  }).toPass(WITHIN_TWO_MINUTES);
+  await page.screenshot({
+    path: testInfo.outputPath("described-screenshot.png"),
+    animations: "disabled",
+  });
+  expect(claude.calls.filter(({ seesPicture }) => seesPicture)).toHaveLength(1);
+
+  await editor.getByRole("button", { name: "Draft with AI" }).click();
+  await expect(editor.getByLabel("Translation", { exact: true })).toHaveValue(draftOf("Pay"));
+  expect(claude.calls.at(-1)?.document).toMatchObject({ source: "Pay", on_screen: [SEEN] });
+
+  await open(page, "/team");
+  await page.getByRole("button", { name: "Delete workspace…" }).click();
+  const confirm = page.getByRole("dialog");
+  await confirm.getByLabel("Workspace name").fill("Seeing");
+  await confirm.getByRole("button", { name: "Delete workspace" }).click();
+  await expect(page.getByRole("heading", { name: "Seeing" })).toHaveCount(0);
   await context.close();
 });

@@ -17,6 +17,7 @@ export const Route = createFileRoute("/mcp")({
         const desk = openDesk(
           {
             db: platform.db,
+            storage: platform.storage,
             origin,
             emailOrigin: platform.mailer === null ? null : origin,
             ai: platform.env.ai,

@@ -19,6 +19,7 @@ import { platform } from "../platform";
 import { readUsage } from "../repo/ai-usage";
 import { countRejectedDrafts, queueDrafts } from "../repo/auto-draft";
 import { saveAutoDraft } from "../repo/projects";
+import { saveShowsScreensToAi } from "../repo/screenshots";
 import { listMissingTiles } from "../repo/strings";
 
 export const getAiStatusFn = createServerFn({ method: "GET" }).handler(
@@ -46,10 +47,21 @@ export const saveAutoDraftFn = createServerFn({ method: "POST" })
     autoDraft: flag(fields(input).autoDraft, "field.autoDraft"),
   }))
   .handler(
-    guardedProject("project.autoDraft", async ({ data: { autoDraft }, project }) => {
+    guardedProject("project.updateAi", async ({ data: { autoDraft }, project }) => {
       await saveAutoDraft(platform.db, project, autoDraft);
       await queueDrafts(platform.db, { ...project, autoDraft }, new Date());
     }),
+  );
+
+export const saveShowsScreensToAiFn = createServerFn({ method: "POST" })
+  .validator((input: ProjectInput) => ({
+    ...slugOf(input),
+    shows: flag(fields(input).shows, "field.showsScreensToAi"),
+  }))
+  .handler(
+    guardedProject("project.updateAi", ({ data: { shows }, project }) =>
+      saveShowsScreensToAi(platform.db, project, shows, new Date()),
+    ),
   );
 
 export const listMissingTilesFn = createServerFn({ method: "GET" })

@@ -8,6 +8,9 @@ import { usageMonth } from "./usage";
 export const limitReached = (ai: AiSettings) =>
   new Refusal(429, "ai.monthlyLimit", { limit: ai.monthlyTileLimit ?? 0 });
 
+export const isNotAccepted = ({ shown }: Refusal): boolean =>
+  "key" in shown && shown.key === "ai.notAccepted";
+
 export async function spendOnAi<Answer extends { usage: TokenUsage }>(
   { db, ai }: { db: Db; ai: AiSettings },
   workspaceId: string,

@@ -14,6 +14,7 @@ import { getAiStatusFn } from "~/server/functions/ai";
 import { getGlossaryFn } from "~/server/functions/glossary";
 import { suggestFn } from "~/server/functions/memory";
 import { getCoverageFn } from "~/server/functions/projects";
+import { listScreenshotsFn } from "~/server/functions/screenshots";
 import {
   approveTranslationFn,
   getHistoryFn,
@@ -56,6 +57,7 @@ export const boardKeys = {
   tags: (slug: string) => ["strings", slug, "tags"] as const,
   coverage: (slug: string) => ["strings", slug, "coverage"] as const,
   history: (slug: string, at: TileRef) => ["strings", slug, "history", at.keyId, at.lang] as const,
+  screenshots: (slug: string, keyId: string) => ["strings", slug, "screenshots", keyId] as const,
   suggestions: (slug: string, at: TileRef, source: string) =>
     ["strings", slug, "suggestions", at.keyId, at.lang, source] as const,
   glossary: (slug: string) => ["glossary", slug] as const,
@@ -116,6 +118,19 @@ export function useRowOutsideList(slug: string, keyId: string | null) {
     queryFn: () => getStringFn({ data: { slug, keyId } }),
     enabled: keyId !== null,
   });
+}
+
+export function useScreenshots(slug: string, keyId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: boardKeys.screenshots(slug, keyId),
+    queryFn: () => listScreenshotsFn({ data: { slug, keyId } }),
+    enabled,
+  });
+}
+
+export function useRefreshScreenshots(slug: string, keyId: string) {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: boardKeys.screenshots(slug, keyId) });
 }
 
 export function useHistory(slug: string, at: TileRef, enabled: boolean) {

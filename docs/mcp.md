@@ -53,6 +53,7 @@ The agent is offered only the tools it may use:
 |---|---|
 | `list_projects`, `get_project` | The projects, their languages, coverage and the notes for translators |
 | `list_strings`, `get_string`, `get_history`, `list_tags` | Finding and reading strings |
+| `list_screenshots`, `get_screenshot` | Seeing where a string appears |
 | `set_translations`, `add_strings`, `update_string` | Writing up to 25 strings in one call. Each string has its own result |
 | `list_findings`, `ignore_finding` | The checks |
 | `proofread` | Lets Claude on the server read translations for spelling and grammar |

@@ -23,6 +23,7 @@ import { CloseIcon, SparkIcon } from "./icons";
 import { languageName } from "./language-name";
 import { MarkedText } from "./marked-text";
 import { MemorySuggestions } from "./memory-suggestions";
+import { Screenshots } from "./screenshots";
 import { checksOf } from "./tile-checks";
 
 type EditorPanelProps = {
@@ -161,6 +162,7 @@ export function EditorPanel(props: EditorPanelProps) {
             </p>
             {row.context === null ? null : <p className="editor-context">{row.context}</p>}
           </div>
+          <Screenshots slug={project.slug} keyId={at.keyId} mayEdit={canManage} enabled={open} />
           <div>
             <div className="editor-section-head">
               <label className="editor-section-title" htmlFor={fieldId}>

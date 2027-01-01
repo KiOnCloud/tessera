@@ -52,6 +52,7 @@ import { Route as ApiV1InboxReadRouteImport } from './routes/api/v1/inbox.read'
 import { Route as ApiV1LoginCollectRouteImport } from './routes/api/v1/login/collect'
 import { Route as ApiV1LoginEndRouteImport } from './routes/api/v1/login/end'
 import { Route as ApiV1LoginStartRouteImport } from './routes/api/v1/login/start'
+import { Route as ApiPSlugScreenshotsIdRouteImport } from './routes/api/p.$slug.screenshots.$id'
 import { Route as ApiV1ProjectsIdBulkRouteImport } from './routes/api/v1/projects.$id.bulk'
 import { Route as ApiV1ProjectsIdChecksRouteImport } from './routes/api/v1/projects.$id.checks'
 import { Route as ApiV1ProjectsIdCommentsRouteImport } from './routes/api/v1/projects.$id.comments'
@@ -65,13 +66,16 @@ import { Route as ApiV1ProjectsIdOperationsRouteImport } from './routes/api/v1/p
 import { Route as ApiV1ProjectsIdStatusRouteImport } from './routes/api/v1/projects.$id.status'
 import { Route as ApiV1ProjectsIdTagsRouteImport } from './routes/api/v1/projects.$id.tags'
 import { Route as ApiV1ProjectsIdTrashRouteImport } from './routes/api/v1/projects.$id.trash'
+import { Route as ApiPSlugKeysKeyIdScreenshotsRouteImport } from './routes/api/p.$slug.keys.$keyId.screenshots'
 import { Route as ApiV1ProjectsIdChecksIgnoredRouteImport } from './routes/api/v1/projects.$id.checks.ignored'
 import { Route as ApiV1ProjectsIdChecksProofreadRouteImport } from './routes/api/v1/projects.$id.checks.proofread'
 import { Route as ApiV1ProjectsIdCommentsThreadIdRouteImport } from './routes/api/v1/projects.$id.comments.$threadId'
 import { Route as ApiV1ProjectsIdGlossaryTermIdRouteImport } from './routes/api/v1/projects.$id.glossary.$termId'
 import { Route as ApiV1ProjectsIdKeysKeyIdRouteImport } from './routes/api/v1/projects.$id.keys.$keyId'
+import { Route as ApiV1ProjectsIdScreenshotsScreenshotIdRouteImport } from './routes/api/v1/projects.$id.screenshots.$screenshotId'
 import { Route as ApiV1ProjectsIdTrashPurgeRouteImport } from './routes/api/v1/projects.$id.trash.purge'
 import { Route as ApiV1ProjectsIdTrashRestoreRouteImport } from './routes/api/v1/projects.$id.trash.restore'
+import { Route as ApiV1ProjectsIdKeysKeyIdScreenshotsRouteImport } from './routes/api/v1/projects.$id.keys.$keyId.screenshots'
 import { Route as ApiV1ProjectsIdOperationsOperationIdUndoRouteImport } from './routes/api/v1/projects.$id.operations.$operationId.undo'
 import { Route as ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteImport } from './routes/api/v1/projects.$id.keys.$keyId.translations.$lang'
 import { Route as ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRouteImport } from './routes/api/v1/projects.$id.keys.$keyId.translations.$lang.history'
@@ -294,6 +298,11 @@ const ApiV1LoginStartRoute = ApiV1LoginStartRouteImport.update({
   path: '/api/v1/login/start',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPSlugScreenshotsIdRoute = ApiPSlugScreenshotsIdRouteImport.update({
+  id: '/api/p/$slug/screenshots/$id',
+  path: '/api/p/$slug/screenshots/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1ProjectsIdBulkRoute = ApiV1ProjectsIdBulkRouteImport.update({
   id: '/$id/bulk',
   path: '/$id/bulk',
@@ -360,6 +369,12 @@ const ApiV1ProjectsIdTrashRoute = ApiV1ProjectsIdTrashRouteImport.update({
   path: '/$id/trash',
   getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
+const ApiPSlugKeysKeyIdScreenshotsRoute =
+  ApiPSlugKeysKeyIdScreenshotsRouteImport.update({
+    id: '/api/p/$slug/keys/$keyId/screenshots',
+    path: '/api/p/$slug/keys/$keyId/screenshots',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1ProjectsIdChecksIgnoredRoute =
   ApiV1ProjectsIdChecksIgnoredRouteImport.update({
     id: '/ignored',
@@ -390,6 +405,12 @@ const ApiV1ProjectsIdKeysKeyIdRoute =
     path: '/$keyId',
     getParentRoute: () => ApiV1ProjectsIdKeysRoute,
   } as any)
+const ApiV1ProjectsIdScreenshotsScreenshotIdRoute =
+  ApiV1ProjectsIdScreenshotsScreenshotIdRouteImport.update({
+    id: '/$id/screenshots/$screenshotId',
+    path: '/$id/screenshots/$screenshotId',
+    getParentRoute: () => ApiV1ProjectsRoute,
+  } as any)
 const ApiV1ProjectsIdTrashPurgeRoute =
   ApiV1ProjectsIdTrashPurgeRouteImport.update({
     id: '/purge',
@@ -401,6 +422,12 @@ const ApiV1ProjectsIdTrashRestoreRoute =
     id: '/restore',
     path: '/restore',
     getParentRoute: () => ApiV1ProjectsIdTrashRoute,
+  } as any)
+const ApiV1ProjectsIdKeysKeyIdScreenshotsRoute =
+  ApiV1ProjectsIdKeysKeyIdScreenshotsRouteImport.update({
+    id: '/screenshots',
+    path: '/screenshots',
+    getParentRoute: () => ApiV1ProjectsIdKeysKeyIdRoute,
   } as any)
 const ApiV1ProjectsIdOperationsOperationIdUndoRoute =
   ApiV1ProjectsIdOperationsOperationIdUndoRouteImport.update({
@@ -470,6 +497,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/login/end': typeof ApiV1LoginEndRoute
   '/api/v1/login/start': typeof ApiV1LoginStartRoute
   '/p/$slug/': typeof AppPSlugIndexRoute
+  '/api/p/$slug/screenshots/$id': typeof ApiPSlugScreenshotsIdRoute
   '/api/v1/projects/$id/bulk': typeof ApiV1ProjectsIdBulkRoute
   '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRouteWithChildren
   '/api/v1/projects/$id/comments': typeof ApiV1ProjectsIdCommentsRouteWithChildren
@@ -483,13 +511,16 @@ export interface FileRoutesByFullPath {
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
   '/api/v1/projects/$id/tags': typeof ApiV1ProjectsIdTagsRoute
   '/api/v1/projects/$id/trash': typeof ApiV1ProjectsIdTrashRouteWithChildren
+  '/api/p/$slug/keys/$keyId/screenshots': typeof ApiPSlugKeysKeyIdScreenshotsRoute
   '/api/v1/projects/$id/checks/ignored': typeof ApiV1ProjectsIdChecksIgnoredRoute
   '/api/v1/projects/$id/checks/proofread': typeof ApiV1ProjectsIdChecksProofreadRoute
   '/api/v1/projects/$id/comments/$threadId': typeof ApiV1ProjectsIdCommentsThreadIdRoute
   '/api/v1/projects/$id/glossary/$termId': typeof ApiV1ProjectsIdGlossaryTermIdRoute
   '/api/v1/projects/$id/keys/$keyId': typeof ApiV1ProjectsIdKeysKeyIdRouteWithChildren
+  '/api/v1/projects/$id/screenshots/$screenshotId': typeof ApiV1ProjectsIdScreenshotsScreenshotIdRoute
   '/api/v1/projects/$id/trash/purge': typeof ApiV1ProjectsIdTrashPurgeRoute
   '/api/v1/projects/$id/trash/restore': typeof ApiV1ProjectsIdTrashRestoreRoute
+  '/api/v1/projects/$id/keys/$keyId/screenshots': typeof ApiV1ProjectsIdKeysKeyIdScreenshotsRoute
   '/api/v1/projects/$id/operations/$operationId/undo': typeof ApiV1ProjectsIdOperationsOperationIdUndoRoute
   '/api/v1/projects/$id/keys/$keyId/translations/$lang': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren
   '/api/v1/projects/$id/keys/$keyId/translations/$lang/history': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute
@@ -537,6 +568,7 @@ export interface FileRoutesByTo {
   '/api/v1/login/end': typeof ApiV1LoginEndRoute
   '/api/v1/login/start': typeof ApiV1LoginStartRoute
   '/p/$slug': typeof AppPSlugIndexRoute
+  '/api/p/$slug/screenshots/$id': typeof ApiPSlugScreenshotsIdRoute
   '/api/v1/projects/$id/bulk': typeof ApiV1ProjectsIdBulkRoute
   '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRouteWithChildren
   '/api/v1/projects/$id/comments': typeof ApiV1ProjectsIdCommentsRouteWithChildren
@@ -550,13 +582,16 @@ export interface FileRoutesByTo {
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
   '/api/v1/projects/$id/tags': typeof ApiV1ProjectsIdTagsRoute
   '/api/v1/projects/$id/trash': typeof ApiV1ProjectsIdTrashRouteWithChildren
+  '/api/p/$slug/keys/$keyId/screenshots': typeof ApiPSlugKeysKeyIdScreenshotsRoute
   '/api/v1/projects/$id/checks/ignored': typeof ApiV1ProjectsIdChecksIgnoredRoute
   '/api/v1/projects/$id/checks/proofread': typeof ApiV1ProjectsIdChecksProofreadRoute
   '/api/v1/projects/$id/comments/$threadId': typeof ApiV1ProjectsIdCommentsThreadIdRoute
   '/api/v1/projects/$id/glossary/$termId': typeof ApiV1ProjectsIdGlossaryTermIdRoute
   '/api/v1/projects/$id/keys/$keyId': typeof ApiV1ProjectsIdKeysKeyIdRouteWithChildren
+  '/api/v1/projects/$id/screenshots/$screenshotId': typeof ApiV1ProjectsIdScreenshotsScreenshotIdRoute
   '/api/v1/projects/$id/trash/purge': typeof ApiV1ProjectsIdTrashPurgeRoute
   '/api/v1/projects/$id/trash/restore': typeof ApiV1ProjectsIdTrashRestoreRoute
+  '/api/v1/projects/$id/keys/$keyId/screenshots': typeof ApiV1ProjectsIdKeysKeyIdScreenshotsRoute
   '/api/v1/projects/$id/operations/$operationId/undo': typeof ApiV1ProjectsIdOperationsOperationIdUndoRoute
   '/api/v1/projects/$id/keys/$keyId/translations/$lang': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren
   '/api/v1/projects/$id/keys/$keyId/translations/$lang/history': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute
@@ -607,6 +642,7 @@ export interface FileRoutesById {
   '/api/v1/login/end': typeof ApiV1LoginEndRoute
   '/api/v1/login/start': typeof ApiV1LoginStartRoute
   '/_app/p/$slug/': typeof AppPSlugIndexRoute
+  '/api/p/$slug/screenshots/$id': typeof ApiPSlugScreenshotsIdRoute
   '/api/v1/projects/$id/bulk': typeof ApiV1ProjectsIdBulkRoute
   '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRouteWithChildren
   '/api/v1/projects/$id/comments': typeof ApiV1ProjectsIdCommentsRouteWithChildren
@@ -620,13 +656,16 @@ export interface FileRoutesById {
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
   '/api/v1/projects/$id/tags': typeof ApiV1ProjectsIdTagsRoute
   '/api/v1/projects/$id/trash': typeof ApiV1ProjectsIdTrashRouteWithChildren
+  '/api/p/$slug/keys/$keyId/screenshots': typeof ApiPSlugKeysKeyIdScreenshotsRoute
   '/api/v1/projects/$id/checks/ignored': typeof ApiV1ProjectsIdChecksIgnoredRoute
   '/api/v1/projects/$id/checks/proofread': typeof ApiV1ProjectsIdChecksProofreadRoute
   '/api/v1/projects/$id/comments/$threadId': typeof ApiV1ProjectsIdCommentsThreadIdRoute
   '/api/v1/projects/$id/glossary/$termId': typeof ApiV1ProjectsIdGlossaryTermIdRoute
   '/api/v1/projects/$id/keys/$keyId': typeof ApiV1ProjectsIdKeysKeyIdRouteWithChildren
+  '/api/v1/projects/$id/screenshots/$screenshotId': typeof ApiV1ProjectsIdScreenshotsScreenshotIdRoute
   '/api/v1/projects/$id/trash/purge': typeof ApiV1ProjectsIdTrashPurgeRoute
   '/api/v1/projects/$id/trash/restore': typeof ApiV1ProjectsIdTrashRestoreRoute
+  '/api/v1/projects/$id/keys/$keyId/screenshots': typeof ApiV1ProjectsIdKeysKeyIdScreenshotsRoute
   '/api/v1/projects/$id/operations/$operationId/undo': typeof ApiV1ProjectsIdOperationsOperationIdUndoRoute
   '/api/v1/projects/$id/keys/$keyId/translations/$lang': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren
   '/api/v1/projects/$id/keys/$keyId/translations/$lang/history': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute
@@ -677,6 +716,7 @@ export interface FileRouteTypes {
     | '/api/v1/login/end'
     | '/api/v1/login/start'
     | '/p/$slug/'
+    | '/api/p/$slug/screenshots/$id'
     | '/api/v1/projects/$id/bulk'
     | '/api/v1/projects/$id/checks'
     | '/api/v1/projects/$id/comments'
@@ -690,13 +730,16 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$id/status'
     | '/api/v1/projects/$id/tags'
     | '/api/v1/projects/$id/trash'
+    | '/api/p/$slug/keys/$keyId/screenshots'
     | '/api/v1/projects/$id/checks/ignored'
     | '/api/v1/projects/$id/checks/proofread'
     | '/api/v1/projects/$id/comments/$threadId'
     | '/api/v1/projects/$id/glossary/$termId'
     | '/api/v1/projects/$id/keys/$keyId'
+    | '/api/v1/projects/$id/screenshots/$screenshotId'
     | '/api/v1/projects/$id/trash/purge'
     | '/api/v1/projects/$id/trash/restore'
+    | '/api/v1/projects/$id/keys/$keyId/screenshots'
     | '/api/v1/projects/$id/operations/$operationId/undo'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang/history'
@@ -744,6 +787,7 @@ export interface FileRouteTypes {
     | '/api/v1/login/end'
     | '/api/v1/login/start'
     | '/p/$slug'
+    | '/api/p/$slug/screenshots/$id'
     | '/api/v1/projects/$id/bulk'
     | '/api/v1/projects/$id/checks'
     | '/api/v1/projects/$id/comments'
@@ -757,13 +801,16 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$id/status'
     | '/api/v1/projects/$id/tags'
     | '/api/v1/projects/$id/trash'
+    | '/api/p/$slug/keys/$keyId/screenshots'
     | '/api/v1/projects/$id/checks/ignored'
     | '/api/v1/projects/$id/checks/proofread'
     | '/api/v1/projects/$id/comments/$threadId'
     | '/api/v1/projects/$id/glossary/$termId'
     | '/api/v1/projects/$id/keys/$keyId'
+    | '/api/v1/projects/$id/screenshots/$screenshotId'
     | '/api/v1/projects/$id/trash/purge'
     | '/api/v1/projects/$id/trash/restore'
+    | '/api/v1/projects/$id/keys/$keyId/screenshots'
     | '/api/v1/projects/$id/operations/$operationId/undo'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang/history'
@@ -813,6 +860,7 @@ export interface FileRouteTypes {
     | '/api/v1/login/end'
     | '/api/v1/login/start'
     | '/_app/p/$slug/'
+    | '/api/p/$slug/screenshots/$id'
     | '/api/v1/projects/$id/bulk'
     | '/api/v1/projects/$id/checks'
     | '/api/v1/projects/$id/comments'
@@ -826,13 +874,16 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$id/status'
     | '/api/v1/projects/$id/tags'
     | '/api/v1/projects/$id/trash'
+    | '/api/p/$slug/keys/$keyId/screenshots'
     | '/api/v1/projects/$id/checks/ignored'
     | '/api/v1/projects/$id/checks/proofread'
     | '/api/v1/projects/$id/comments/$threadId'
     | '/api/v1/projects/$id/glossary/$termId'
     | '/api/v1/projects/$id/keys/$keyId'
+    | '/api/v1/projects/$id/screenshots/$screenshotId'
     | '/api/v1/projects/$id/trash/purge'
     | '/api/v1/projects/$id/trash/restore'
+    | '/api/v1/projects/$id/keys/$keyId/screenshots'
     | '/api/v1/projects/$id/operations/$operationId/undo'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang/history'
@@ -866,6 +917,8 @@ export interface RootRouteChildren {
   ApiV1LoginCollectRoute: typeof ApiV1LoginCollectRoute
   ApiV1LoginEndRoute: typeof ApiV1LoginEndRoute
   ApiV1LoginStartRoute: typeof ApiV1LoginStartRoute
+  ApiPSlugScreenshotsIdRoute: typeof ApiPSlugScreenshotsIdRoute
+  ApiPSlugKeysKeyIdScreenshotsRoute: typeof ApiPSlugKeysKeyIdScreenshotsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1171,6 +1224,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1LoginStartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/p/$slug/screenshots/$id': {
+      id: '/api/p/$slug/screenshots/$id'
+      path: '/api/p/$slug/screenshots/$id'
+      fullPath: '/api/p/$slug/screenshots/$id'
+      preLoaderRoute: typeof ApiPSlugScreenshotsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/projects/$id/bulk': {
       id: '/api/v1/projects/$id/bulk'
       path: '/$id/bulk'
@@ -1262,6 +1322,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1ProjectsIdTrashRouteImport
       parentRoute: typeof ApiV1ProjectsRoute
     }
+    '/api/p/$slug/keys/$keyId/screenshots': {
+      id: '/api/p/$slug/keys/$keyId/screenshots'
+      path: '/api/p/$slug/keys/$keyId/screenshots'
+      fullPath: '/api/p/$slug/keys/$keyId/screenshots'
+      preLoaderRoute: typeof ApiPSlugKeysKeyIdScreenshotsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/projects/$id/checks/ignored': {
       id: '/api/v1/projects/$id/checks/ignored'
       path: '/ignored'
@@ -1297,6 +1364,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1ProjectsIdKeysKeyIdRouteImport
       parentRoute: typeof ApiV1ProjectsIdKeysRoute
     }
+    '/api/v1/projects/$id/screenshots/$screenshotId': {
+      id: '/api/v1/projects/$id/screenshots/$screenshotId'
+      path: '/$id/screenshots/$screenshotId'
+      fullPath: '/api/v1/projects/$id/screenshots/$screenshotId'
+      preLoaderRoute: typeof ApiV1ProjectsIdScreenshotsScreenshotIdRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
     '/api/v1/projects/$id/trash/purge': {
       id: '/api/v1/projects/$id/trash/purge'
       path: '/purge'
@@ -1310,6 +1384,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/v1/projects/$id/trash/restore'
       preLoaderRoute: typeof ApiV1ProjectsIdTrashRestoreRouteImport
       parentRoute: typeof ApiV1ProjectsIdTrashRoute
+    }
+    '/api/v1/projects/$id/keys/$keyId/screenshots': {
+      id: '/api/v1/projects/$id/keys/$keyId/screenshots'
+      path: '/screenshots'
+      fullPath: '/api/v1/projects/$id/keys/$keyId/screenshots'
+      preLoaderRoute: typeof ApiV1ProjectsIdKeysKeyIdScreenshotsRouteImport
+      parentRoute: typeof ApiV1ProjectsIdKeysKeyIdRoute
     }
     '/api/v1/projects/$id/operations/$operationId/undo': {
       id: '/api/v1/projects/$id/operations/$operationId/undo'
@@ -1479,11 +1560,14 @@ const ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren =
   )
 
 interface ApiV1ProjectsIdKeysKeyIdRouteChildren {
+  ApiV1ProjectsIdKeysKeyIdScreenshotsRoute: typeof ApiV1ProjectsIdKeysKeyIdScreenshotsRoute
   ApiV1ProjectsIdKeysKeyIdTranslationsLangRoute: typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren
 }
 
 const ApiV1ProjectsIdKeysKeyIdRouteChildren: ApiV1ProjectsIdKeysKeyIdRouteChildren =
   {
+    ApiV1ProjectsIdKeysKeyIdScreenshotsRoute:
+      ApiV1ProjectsIdKeysKeyIdScreenshotsRoute,
     ApiV1ProjectsIdKeysKeyIdTranslationsLangRoute:
       ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren,
   }
@@ -1546,6 +1630,7 @@ interface ApiV1ProjectsRouteChildren {
   ApiV1ProjectsIdStatusRoute: typeof ApiV1ProjectsIdStatusRoute
   ApiV1ProjectsIdTagsRoute: typeof ApiV1ProjectsIdTagsRoute
   ApiV1ProjectsIdTrashRoute: typeof ApiV1ProjectsIdTrashRouteWithChildren
+  ApiV1ProjectsIdScreenshotsScreenshotIdRoute: typeof ApiV1ProjectsIdScreenshotsScreenshotIdRoute
 }
 
 const ApiV1ProjectsRouteChildren: ApiV1ProjectsRouteChildren = {
@@ -1562,6 +1647,8 @@ const ApiV1ProjectsRouteChildren: ApiV1ProjectsRouteChildren = {
   ApiV1ProjectsIdStatusRoute: ApiV1ProjectsIdStatusRoute,
   ApiV1ProjectsIdTagsRoute: ApiV1ProjectsIdTagsRoute,
   ApiV1ProjectsIdTrashRoute: ApiV1ProjectsIdTrashRouteWithChildren,
+  ApiV1ProjectsIdScreenshotsScreenshotIdRoute:
+    ApiV1ProjectsIdScreenshotsScreenshotIdRoute,
 }
 
 const ApiV1ProjectsRouteWithChildren = ApiV1ProjectsRoute._addFileChildren(
@@ -1597,6 +1684,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1LoginCollectRoute: ApiV1LoginCollectRoute,
   ApiV1LoginEndRoute: ApiV1LoginEndRoute,
   ApiV1LoginStartRoute: ApiV1LoginStartRoute,
+  ApiPSlugScreenshotsIdRoute: ApiPSlugScreenshotsIdRoute,
+  ApiPSlugKeysKeyIdScreenshotsRoute: ApiPSlugKeysKeyIdScreenshotsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

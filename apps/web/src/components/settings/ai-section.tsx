@@ -3,6 +3,7 @@ import { useFormats, useText } from "~/hooks/use-text";
 import type { AiStatus } from "~/server/ai/usage";
 import type { Project } from "~/server/repo/projects";
 import { AutoDraft } from "./auto-draft";
+import { ScreensToAi } from "./screens-to-ai";
 
 type AiSectionProps = { status: AiStatus; project: Project; maySetUp: boolean };
 
@@ -43,7 +44,12 @@ export function AiSection({ status, project, maySetUp }: AiSectionProps) {
           {t("ai.settings.limitReached")}
         </p>
       ) : null}
-      {maySetUp ? <AutoDraft project={project} status={status} /> : null}
+      {maySetUp ? (
+        <>
+          <AutoDraft project={project} status={status} />
+          <ScreensToAi project={project} available={status.available} />
+        </>
+      ) : null}
       <AiDataNote className="note" />
     </section>
   );

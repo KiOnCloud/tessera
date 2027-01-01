@@ -10,8 +10,10 @@ import {
 } from "../repo/deletion";
 import { forgetLoginCodes } from "../repo/login-codes";
 import { forgetNotifications } from "../repo/notifications";
+import { DESCRIBE_JOB, queueDescribingEverywhere, sweepScreenshots } from "../repo/screenshots";
 import { DELIVERY_JOB } from "../repo/webhook-events";
 import { forgetDeliveries } from "../repo/webhooks";
+import { describeScreenshots } from "./describe-screenshots";
 import { draftMissing } from "./draft-missing";
 import type { JobHandler, Work } from "./run";
 import { sendWebhook } from "./send-webhook";
@@ -31,10 +33,16 @@ const handlers = {
   "comment.email": sendCommentEmails,
   [DELIVERY_JOB]: sendWebhook,
   [DRAFT_JOB]: draftMissing,
+  [DESCRIBE_JOB]: describeScreenshots,
   "draft.look": async (_, { db, ai, clock }) => {
     if (ai.apiKey !== undefined) await queueDraftsEverywhere(db, clock());
     return "done";
   },
+  "screenshot.look": async (_, { db, ai, clock }) => {
+    if (ai.apiKey !== undefined) await queueDescribingEverywhere(db, clock());
+    return "done";
+  },
+  "screenshot.sweep": (_, { db, storage, clock }) => sweepScreenshots(db, storage, clock()),
   "webhook.forget": async (_, { db, clock }) => {
     await forgetDeliveries(db, clock());
     return "done";
@@ -59,6 +67,8 @@ export const work: Work = {
     "connection.forget": 60,
     "webhook.forget": 60,
     "draft.look": 10,
+    "screenshot.look": 10,
+    "screenshot.sweep": 60,
   },
-  slow: [DRAFT_JOB],
+  slow: [DRAFT_JOB, DESCRIBE_JOB],
 };

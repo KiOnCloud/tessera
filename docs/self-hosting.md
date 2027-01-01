@@ -116,7 +116,8 @@ language, the glossary terms it contains, up to eight nearby strings and up to
 three approved translations to the Claude API. These come from the same project,
 and from another project of the workspace only when both share their translation
 memory. Reading with AI sends the translation, its source text and the
-glossary terms it contains. Nothing is sent until someone asks for a draft or a
+glossary terms it contains. Screenshots are sent only from a project that turned
+on Show screenshots to AI. Nothing is sent until someone asks for a draft or a
 reading, or a project drafts its new texts automatically, which is off at
 first. The bill is on the Claude Console account that owns the key.
 

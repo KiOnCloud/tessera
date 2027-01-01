@@ -6,6 +6,9 @@ export type SaidMistake = { n: number; wrong: string; right: string; kind: strin
 
 export const proofread = (mistakes: readonly SaidMistake[]): Recorded => answered({ mistakes });
 
+export const described = (written: string, description: string): Recorded =>
+  answered({ written, description });
+
 export const translated = (text: string, tokens = { input: 400, output: 30 }): Recorded =>
   answered({ text }, tokens);
 
@@ -75,11 +78,21 @@ export function replay(recorded: readonly Recorded[]): {
   return { fetch: answer, calls };
 }
 
-export function sentDocument(call: RecordedCall | undefined): Record<string, unknown> {
-  const messages = call?.body.messages;
+type SentPart = { type: string; text?: string; source?: { media_type: string; data: string } };
+
+export function partsOf(body: Record<string, unknown> | undefined): SentPart[] {
+  const messages = body?.messages;
   const first: unknown = Array.isArray(messages) ? messages[0] : undefined;
   if (typeof first !== "object" || first === null || !("content" in first)) {
     throw new Error("The request has no user message");
   }
-  return JSON.parse(String(first.content));
+  return Array.isArray(first.content)
+    ? first.content
+    : [{ type: "text", text: String(first.content) }];
 }
+
+export const documentOf = (body: Record<string, unknown> | undefined): Record<string, unknown> =>
+  JSON.parse(partsOf(body).find(({ type }) => type === "text")?.text ?? "");
+
+export const sentDocument = (call: RecordedCall | undefined): Record<string, unknown> =>
+  documentOf(call?.body);

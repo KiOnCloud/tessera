@@ -97,6 +97,7 @@ with the permission to manage it; only an owner deletes a project.
 | Glossary | An owner or developer adds, edits and deletes terms; everyone reads them. A term found in a source text is underlined on the board and in the Editor |
 | Translation memory | Sees what was approved for similar texts in the Editor and uses it with one click. New keys with the very same text are filled for review. An owner or developer imports and exports TMX files and lets projects share |
 | Read with AI | On the Checks page, lets Claude read translations for spelling and grammar after saying how many |
+| Screenshots | An owner or developer adds pictures of the screens where a text appears; everyone sees them in the Editor. AI may look at them when the project allows it |
 | AI draft | Asks Claude for a first draft of one tile from the Editor, or of every missing tile from the Strings board; each draft still needs a person to approve it. A project can draft its new texts by itself. Settings shows the model, this month's usage and the limit |
 | Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in with a password, a code by email, Google or GitHub, resets a forgotten password by email, chooses and removes their ways to sign in |
 | Theme | Sees the interface in the light or dark theme of their system, or picks the other one in the top bar; the browser remembers the pick |
@@ -235,6 +236,25 @@ every item that changed since.
 The tag filter takes tags separated by commas and keeps the keys that have any
 of them. `release-*` stands for every tag that starts with `release-`, and a
 leading hyphen leaves out the keys with that tag, as in `ios, -old`.
+
+## Screenshots
+
+A key holds up to ten screenshots of the screens where its text appears: PNG,
+JPEG, WebP or GIF, up to 5 MB each. The Editor shows them under the source text
+to everyone who can open the project; who may edit the project adds and deletes
+them there, with `tessera shot` or over the API. What a file is, is decided by
+its content and not by its name. A deleted screenshot is gone at once. One of a
+key in the Trash comes back with the key, and goes with it for good.
+
+**Show screenshots to AI** in the project's Settings is off until someone who may
+manage the project turns it on, because a screenshot can show customer data.
+Claude then reads each screenshot once, within about a minute, and writes one or
+two sentences about what the text means on that screen. They stand under the
+screenshot for translators and go into every AI draft of the key, in all
+languages, from its two newest screenshots. Each reading counts as one towards
+the monthly limit. Nothing is written when the text is not on the screenshot;
+it is looked for again after the source text changes. A screenshot with a side
+of more than 8,000 pixels is not read.
 
 ## Deleting
 

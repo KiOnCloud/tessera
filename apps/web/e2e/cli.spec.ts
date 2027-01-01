@@ -239,7 +239,7 @@ test("every tessera command in docs/cli.md runs against the server", async ({
   expect(every.filter(needsPerson)).toHaveLength(NEEDS_A_PERSON.length);
   const documented = every.filter((line) => !needsPerson(line));
   expect(documented.join("\n")).not.toMatch(/["'$`\\]/);
-  for (const command of ["init", "push", "pull", "status", "check", "comments", "memory"]) {
+  for (const command of ["init", "push", "pull", "status", "check", "comments", "shot", "memory"]) {
     expect(documented.some((line) => line.startsWith(`npx tessera ${command}`))).toBe(true);
   }
   expect(documented.filter((line) => line.includes("--url ")).join("\n")).toContain(server);
@@ -251,9 +251,11 @@ test("every tessera command in docs/cli.md runs against the server", async ({
   await developer.page.getByRole("button", { name: "Create project" }).click();
   await expect(developer.page).toHaveURL(/\/p\/my-app\/settings$/);
   const key = await createKey(developer.page, "Docs");
+  const picture = await developer.page.screenshot();
   await developer.context.close();
 
   const repository = await mkdtemp(join(tmpdir(), "tessera-docs-"));
+  await writeFile(join(repository, "cart.png"), picture);
   await mkdir(join(repository, "locales"));
   await writeFile(join(repository, "locales", "en.json"), source);
   for (const line of documented) {

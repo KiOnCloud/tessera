@@ -10,6 +10,7 @@ import { listGlossary } from "../repo/glossary";
 import { memoryKey, recall, suggestFromMemory } from "../repo/memory";
 import { readStoredTile, recordDraft } from "../repo/operations";
 import { type Project, readProjectContext } from "../repo/projects";
+import { describedScreens } from "../repo/screenshots";
 import {
   addMissingTranslation,
   getString,
@@ -27,6 +28,7 @@ import { spendOnAi } from "./spending";
 
 const SAMPLES = 3;
 const NEARBY_STRINGS = 8;
+const SCREENS = 2;
 
 const withName = (tile: Omit<Tile, "updatedBy">, actor: { name: string }): Tile => ({
   text: tile.text,
@@ -90,7 +92,7 @@ async function propose(
   });
   if (remembered !== null) return { ok: true, text: remembered, origin: "memory" };
 
-  const [glossary, similar, context, nearby, previous] = await Promise.all([
+  const [glossary, similar, context, nearby, previous, screens] = await Promise.all([
     listGlossary(db, target),
     suggestFromMemory(db, target, { ...at, text: row.sourceText }, SAMPLES),
     readProjectContext(db, target),
@@ -101,6 +103,7 @@ async function propose(
       NEARBY_STRINGS,
     ),
     readPreviousVersion(db, at),
+    target.showsScreensToAi ? describedScreens(db, row.id, SCREENS) : [],
   ]);
   const samples =
     similar.length > 0
@@ -123,6 +126,7 @@ async function propose(
         languageNote: context.notes[lang] ?? null,
         nearby,
         previous,
+        screens,
         levels: levelsFor(target.checks, target.languageChecks[lang]),
       },
     ),

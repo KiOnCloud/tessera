@@ -1,5 +1,11 @@
 import { createServer } from "node:http";
-import { proofread, translated } from "../src/server/ai/recorded-claude";
+import {
+  described,
+  documentOf,
+  partsOf,
+  proofread,
+  translated,
+} from "../src/server/ai/recorded-claude";
 
 export const CLAUDE_STUB_PORT = Number(process.env.E2E_PORT ?? 3100) + 90;
 export const CLAUDE_STUB_KEY = "e2e-claude-key-that-opens-nothing";
@@ -8,6 +14,8 @@ export const STUBBORN_REPLY = "Dòng này bỏ mất tên";
 
 export const TYPO = { wrong: "hangf", right: "hàng" };
 
+export const SEEN = "Hands over the money for the order. A button.";
+
 const ANSWER_DELAY_MS = 250;
 const STUB_HOST = process.env.E2E_BASE_URL === undefined ? "127.0.0.1" : "0.0.0.0";
 
@@ -15,6 +23,7 @@ export type StubCall = {
   path: string | undefined;
   authorization: string | undefined;
   document: Record<string, unknown>;
+  seesPicture: boolean;
 };
 
 export type ClaudeStub = {
@@ -47,9 +56,19 @@ export async function startClaudeStub(): Promise<ClaudeStub> {
     request.on("data", (chunk: Buffer) => chunks.push(chunk));
     request.on("end", () => {
       const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-      const document: Record<string, unknown> = JSON.parse(body.messages[0].content);
-      const answer = "passages" in document ? readingOf(document.passages) : draftFor(document);
-      calls.push({ path: request.url, authorization: request.headers.authorization, document });
+      const document = documentOf(body);
+      const seesPicture = partsOf(body).some(({ type }) => type === "image");
+      const answer = seesPicture
+        ? described(String(document.text), SEEN)
+        : "passages" in document
+          ? readingOf(document.passages)
+          : draftFor(document);
+      calls.push({
+        path: request.url,
+        authorization: request.headers.authorization,
+        document,
+        seesPicture,
+      });
       answering += 1;
       peak = Math.max(peak, answering);
       setTimeout(() => {
