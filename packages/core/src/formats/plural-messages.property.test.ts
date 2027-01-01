@@ -37,7 +37,7 @@ const piece = fc.oneof(
 );
 
 const form = fc
-  .tuple(piece, fc.constantFrom("#", "#", "", "{name}"), piece)
+  .tuple(piece, fc.constantFrom("#", "#", "", "{name}", "%d", "#%d"), piece)
   .map(([before, middle, after]) =>
     middle === ""
       ? escapeMessageText(before + after, true)

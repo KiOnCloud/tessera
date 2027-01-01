@@ -47,6 +47,7 @@ export type FormatDefinition<Data extends FileData> = {
   open(data: Data, options: OpenOptions): FileEditor<Data>;
   plurals?: {
     canonical(text: string, lang: string): string;
+    exact?(text: string, lang: string): string;
     variableOf(text: string): string | null;
   };
 };
@@ -92,6 +93,9 @@ function checkCharacters<Data extends FileData>(
   }
 }
 
+const READS_AS_NUMBER =
+  "has a placeholder such as %d in a plural, and the file reads it back as the number";
+
 function differencesAfterWriting<Data extends FileData>(
   format: FormatDefinition<Data>,
   before: FileEditor<Data>,
@@ -99,9 +103,9 @@ function differencesAfterWriting<Data extends FileData>(
   written: ReadonlyMap<string, { text: string; altered: boolean }>,
   removed: ReadonlySet<string>,
   lang: string,
-): { failed: Map<string, string>; renamed: FormatLoss[] } {
+): { failed: Map<string, string>; alterations: FormatLoss[] } {
   const failed = new Map<string, string>();
-  const renamed: FormatLoss[] = [];
+  const alterations: FormatLoss[] = [];
   const now = new Map(after.entries.map(({ name, text }) => [name, text]));
   for (const [name, { text, altered }] of written) {
     const found = now.get(name);
@@ -112,10 +116,13 @@ function differencesAfterWriting<Data extends FileData>(
       plurals !== undefined &&
       plurals.canonical(found, lang) === plurals.canonical(text, lang)
     ) {
+      if (plurals.exact?.(found, lang) !== plurals.exact?.(text, lang)) {
+        alterations.push({ name, effect: "altered", reason: READS_AS_NUMBER });
+      }
       const wanted = plurals.variableOf(text);
       const given = plurals.variableOf(found);
       if (wanted !== null && given !== null && wanted !== given) {
-        renamed.push({
+        alterations.push({
           name,
           effect: "altered",
           reason: `counts by {${wanted}}, and the file reads back as {${given}}`,
@@ -125,7 +132,7 @@ function differencesAfterWriting<Data extends FileData>(
     }
     failed.set(name, "would read back as another text from this format");
   }
-  if (failed.size > 0) return { failed, renamed };
+  if (failed.size > 0) return { failed, alterations };
   const isDamaged = before.entries.some(
     ({ name, text }) => !written.has(name) && !removed.has(name) && now.get(name) !== text,
   );
@@ -134,7 +141,7 @@ function differencesAfterWriting<Data extends FileData>(
       if (!before.has(name)) failed.set(name, "would change how another key of the file is read");
     }
   }
-  return { failed, renamed };
+  return { failed, alterations };
 }
 
 function writeInto<Data extends FileData>(
@@ -184,7 +191,7 @@ function writeInto<Data extends FileData>(
 
     const result = editor.finish();
     const after = format.open(result, options);
-    const { failed, renamed } = differencesAfterWriting(
+    const { failed, alterations } = differencesAfterWriting(
       format,
       editor,
       after,
@@ -192,7 +199,7 @@ function writeInto<Data extends FileData>(
       removed,
       options.lang,
     );
-    if (failed.size === 0) return { content: result, losses: [...losses, ...renamed] };
+    if (failed.size === 0) return { content: result, losses: [...losses, ...alterations] };
     for (const [name, reason] of failed) refused.set(name, reason);
   }
 }

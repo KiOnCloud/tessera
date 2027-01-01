@@ -10,7 +10,7 @@ import {
   writePlural,
 } from "./plurals";
 import { COMPARED_NUMBERS, type PluralRule } from "./po-plural-rules";
-import { comparableForms, readPrintfForms, writePrintfForms } from "./printf-plurals";
+import { type CompareForms, readPrintfForms, writePrintfForms } from "./printf-plurals";
 
 const PLAIN_NUMBER = "%d";
 const MAX_NUMBERS_APART = 2;
@@ -139,9 +139,9 @@ export function pluralIdFor(sourceText: string | undefined): string | undefined 
   }
 }
 
-export function canonicalPo(text: string, lang: string): string {
+export function comparedPo(compare: CompareForms, text: string, lang: string): string {
   try {
-    const forms = comparableForms(formsOf(text));
+    const forms = compare(formsOf(text));
     return JSON.stringify(
       COMPARED_NUMBERS.map((number) => forms.get(formNameFor(number, forms, lang))),
     );

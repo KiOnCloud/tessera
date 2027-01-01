@@ -43,7 +43,7 @@ export function parseMessage(text: string): MessageFormatElement[] {
   }
 }
 
-function joinText(parts: readonly Part[]): Part[] {
+export function joinText(parts: readonly Part[]): Part[] {
   const joined: Part[] = [];
   for (const part of parts) {
     const last = joined.at(-1);

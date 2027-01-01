@@ -1,7 +1,7 @@
 import {
   APPLE_PLURALS,
   type AppleFormat,
-  canonicalApple,
+  comparedApple,
   messageFromApple,
   ONE_TEXT_FOR_EVERY_NUMBER,
 } from "./apple-plurals";
@@ -22,7 +22,13 @@ import {
   readPlural,
   variableOf,
 } from "./plurals";
-import { messageFromForms, printfPlurals, updatedForms } from "./printf-plurals";
+import {
+  comparableForms,
+  exactForms,
+  messageFromForms,
+  printfPlurals,
+  updatedForms,
+} from "./printf-plurals";
 import { appleForText } from "./stringsdict";
 import { applyEdits, type Edit, indentBefore, newlineOf, removeWithItsLine } from "./text-edits";
 import type { Entry, FormatLoss, WriteOptions } from "./types";
@@ -388,9 +394,13 @@ function openExport(source: string, options: OpenOptions): FileEditor<string> {
 
 const printf = printfPlurals(APPLE_PLURALS);
 
-function canonicalExport(text: string, lang: string): string {
-  return kindFor(text) === "format" ? canonicalApple(text, lang) : printf.canonical(text, lang);
-}
+const canonicalExport = (text: string, lang: string) =>
+  kindFor(text) === "format"
+    ? comparedApple(comparableForms, text, lang)
+    : printf.canonical(text, lang);
+
+const exactExport = (text: string, lang: string) =>
+  kindFor(text) === "format" ? comparedApple(exactForms, text, lang) : printf.exact(text, lang);
 
 export const xliffApple = defineTextFormat({
   id: "xliff-apple",
@@ -404,5 +414,5 @@ export const xliffApple = defineTextFormat({
   languages: (source) => readXliffDocument(source).languages,
   blank: newExport,
   open: openExport,
-  plurals: { canonical: canonicalExport, variableOf },
+  plurals: { canonical: canonicalExport, exact: exactExport, variableOf },
 });

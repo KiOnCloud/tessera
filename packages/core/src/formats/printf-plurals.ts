@@ -5,6 +5,7 @@ import {
   type FileForms,
   fromFileForms,
   isBranching,
+  joinText,
   onlyOther,
   type Part,
   type PluralStyle,
@@ -191,18 +192,23 @@ export function comparableForms<Name extends string>(
   return new Map([...written].map(([name, form]) => [name, form.replaceAll(token, "%d")]));
 }
 
+export type CompareForms = typeof comparableForms;
+
+export const exactForms: CompareForms = (forms) =>
+  new Map([...forms].map(([name, parts]) => [name, JSON.stringify(joinText(parts))]));
+
 export function printfPlurals(style: PluralStyle) {
-  return {
-    variableOf,
-    canonical(text: string, lang: string): string {
+  const compared =
+    (compare: CompareForms) =>
+    (text: string, lang: string): string => {
       try {
         const forms = isBranching(text) ? formsFromMessage(text, lang, style) : plainForm(text);
         const complete = withEveryCategory(forms ?? plainForm(text), lang, false);
-        return JSON.stringify([...comparableForms(complete)].sort());
+        return JSON.stringify([...compare(complete)].sort());
       } catch (error) {
         if (error instanceof Unholdable) return JSON.stringify(text);
         throw error;
       }
-    },
-  };
+    };
+  return { variableOf, canonical: compared(comparableForms), exact: compared(exactForms) };
 }

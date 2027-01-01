@@ -144,6 +144,25 @@ test.each(NATIVE)("%s never turns a number into text beside a text that looks li
   }
 });
 
+test.each(NATIVE)("%s tells when a typed %%d is read back as the number", (id) => {
+  const text = "{count, plural, one {%d file} other {# files}}";
+  const { data, losses } = create(id, "en", text);
+  const read = fileAdapterFor(id).read(data, { lang: "en" }).entries[0]?.text;
+  expect(losses).toHaveLength(read === text ? 0 : 1);
+});
+
+test.each(["android-xml", "compose-xml", "po"] as const)(
+  "%s keeps a plural whose number is typed as %%d, and reports it",
+  (id) => {
+    const text = "{count, plural, one {%d file} other {%d files}}";
+    const { data, losses } = create(id, "en", text);
+    expect(losses.map((loss) => loss.effect)).toEqual(["altered"]);
+    expect(fileAdapterFor(id).read(data, { lang: "en" }).entries[0]?.text).toBe(
+      "{count, plural, one {# file} other {# files}}",
+    );
+  },
+);
+
 test.each(NATIVE)("%s keeps the text around a plural", (id) => {
   const { data, losses } = create(
     id,

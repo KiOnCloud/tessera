@@ -15,7 +15,7 @@ import {
   withEveryCategory,
 } from "./plurals";
 import {
-  comparableForms,
+  type CompareForms,
   numberTokenOf,
   readPrintfForms,
   writePrintfForms,
@@ -186,13 +186,13 @@ export function keepValueOrder(format: string, reference: string): string {
   });
 }
 
-export function canonicalApple(text: string, lang: string): string {
+export function comparedApple(compare: CompareForms, text: string, lang: string): string {
   try {
     if (!isBranching(text)) return JSON.stringify(text);
     const { format, variables } = readMessage(text, lang);
     const comparable = [...variables].map(([name, forms]) => [
       name,
-      [...comparableForms(withEveryCategory(forms, lang, false))].sort(),
+      [...compare(withEveryCategory(forms, lang, false))].sort(),
     ]);
     return JSON.stringify([partText(format), comparable.sort()]);
   } catch (error) {

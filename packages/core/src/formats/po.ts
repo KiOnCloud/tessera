@@ -12,8 +12,8 @@ import {
 import { DEFAULT_VARIABLE, isBranching, variableOf } from "./plurals";
 import { CONTEXT_END, flagsOf, nameOf, type PoUnit, quotePo, readPoFile } from "./po-file";
 import { headerOf, type PluralRule, pluralRuleFor, readPluralRule } from "./po-plural-rules";
-import { canonicalPo, messageFromPo, type PoTexts, pluralIdFor, poFromMessage } from "./po-plurals";
-import { numberTokenOf } from "./printf-plurals";
+import { comparedPo, messageFromPo, type PoTexts, pluralIdFor, poFromMessage } from "./po-plurals";
+import { comparableForms, exactForms, numberTokenOf } from "./printf-plurals";
 import { applyEdits, type Edit, newlineOf } from "./text-edits";
 import type { Entry, FormatLoss, WriteOptions } from "./types";
 
@@ -261,5 +261,9 @@ export const po = defineTextFormat({
     (/^msgid[ \t]*"/m.test(source) && readPoFile(source).length > 0),
   blank: newPo,
   open: openPo,
-  plurals: { canonical: canonicalPo, variableOf },
+  plurals: {
+    canonical: (text, lang) => comparedPo(comparableForms, text, lang),
+    exact: (text, lang) => comparedPo(exactForms, text, lang),
+    variableOf,
+  },
 });

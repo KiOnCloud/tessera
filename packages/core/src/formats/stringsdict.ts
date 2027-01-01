@@ -1,7 +1,7 @@
 import {
   type AppleFormat,
   appleFromMessage,
-  canonicalApple,
+  comparedApple,
   keepValueOrder,
   messageFromApple,
   numberTypeOf,
@@ -18,6 +18,7 @@ import {
   Unholdable,
 } from "./file-format";
 import { byCategory, type Category, categoriesOf, isBranching, isCategory } from "./plurals";
+import { comparableForms, exactForms } from "./printf-plurals";
 import { applyEdits, type Edit, failAt, newlineOf, removeWithItsLine } from "./text-edits";
 import type { Entry, FormatLoss } from "./types";
 import {
@@ -277,5 +278,9 @@ export const iosStringsdict = defineTextFormat({
   },
   blank: () => NEW_FILE,
   open: openStringsdict,
-  plurals: { canonical: canonicalApple, variableOf: () => null },
+  plurals: {
+    canonical: (text, lang) => comparedApple(comparableForms, text, lang),
+    exact: (text, lang) => comparedApple(exactForms, text, lang),
+    variableOf: () => null,
+  },
 });
