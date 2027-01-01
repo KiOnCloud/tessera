@@ -97,6 +97,11 @@ export default defineConfig({
             use: { ...devices["Desktop Chrome"], baseURL: SIGN_IN_URL },
           },
           {
+            name: "public-pages",
+            testMatch: "public-pages.spec.ts",
+            use: { ...devices["Desktop Chrome"] },
+          },
+          {
             name: "guide-emails",
             testMatch: "guide-emails.spec.ts",
             use: { ...devices["Desktop Chrome"] },

@@ -9,6 +9,7 @@ declare namespace Cloudflare {
     ANTHROPIC_BASE_URL?: string;
     GUIDE_MAIL_FROM?: string;
     SUMMARY_TO?: string;
+    SITE_LINKS?: string;
     AI_SECOND_MODELS?: string;
     OPENAI_API_KEY?: string;
     OPENAI_BASE_URL?: string;

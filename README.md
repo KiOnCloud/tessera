@@ -18,7 +18,7 @@ The screenshots show a sample project with made-up strings.
 The Strings board lists every key beside its translation in each language, with the
 state of each one: approved, waiting for review, changed at the source, or missing.
 
-![The Strings board of a sample project, with Vietnamese and Japanese columns](docs/images/strings-board.png)
+![The Strings board of a sample project, with Vietnamese and Japanese columns](apps/web/public/site/strings-board.png)
 
 The Editor opens beside the board. It runs the checks as you type, and a translation
 that drops a placeholder cannot be approved.
@@ -32,6 +32,7 @@ Importing a file shows every change before anything is applied.
 ## Run it
 
 - On your own server, with Docker: [docs/self-hosting.md](docs/self-hosting.md).
+- First steps, from an empty account to translated texts: [docs/getting-started.md](docs/getting-started.md).
 - Sync a repository with the `tessera` command: [docs/cli.md](docs/cli.md).
 - Show the texts in a React, Next.js or other web app, and edit them on the page: [docs/react.md](docs/react.md).
 - Connect other programs with the HTTP API and webhooks: [docs/api.md](docs/api.md).

@@ -1,5 +1,6 @@
 import { readSecondReaders, type SecondReader } from "../ai-vendors";
 import { type Feature, readFeatures } from "../features";
+import type { SiteLink } from "../site/document";
 
 export type Settings = {
   authSecret: string | undefined;
@@ -9,6 +10,7 @@ export type Settings = {
   webhookPrivateHosts: readonly string[];
   mailFrom: string | undefined;
   guideMailFrom: string | undefined;
+  siteLinks: readonly SiteLink[];
   summaryTo: string | undefined;
   ai: AiSettings;
   providers: ProviderSettings;
@@ -43,11 +45,12 @@ const present = (value: string | undefined) => {
 
 const addressOf = (value: string | undefined) => present(value)?.replace(/\/+$/, "");
 
-const readList = (value = "") =>
+const readEntries = (value = "") =>
   value
     .split(",")
-    .map((entry) => entry.trim().toLowerCase())
+    .map((entry) => entry.trim())
     .filter((entry) => entry !== "");
+const readList = (value?: string) => readEntries(value).map((entry) => entry.toLowerCase());
 
 function readTileLimit(value: string | undefined): number | null {
   if (value === undefined) return null;
@@ -101,6 +104,18 @@ function readAi(source: Source, features: readonly Feature[]): AiSettings {
   };
 }
 
+function readSiteLinks(value: string | undefined): SiteLink[] {
+  return readEntries(value).map((entry) => {
+    const at = entry.indexOf("=");
+    const label = entry.slice(0, Math.max(at, 0)).trim();
+    const url = entry.slice(at + 1).trim();
+    if (label === "" || !/^(https:\/\/|mailto:)\S+$/.test(url)) {
+      throw new Error(`SITE_LINKS must list label=https://address, got "${entry}"`);
+    }
+    return { label, url };
+  });
+}
+
 export function readSettings(source: Source): Settings {
   const features = readFeatures(source.FEATURES);
   const signupMode = present(source.SIGNUP_MODE) ?? "invite";
@@ -120,6 +135,7 @@ export function readSettings(source: Source): Settings {
     webhookPrivateHosts: readList(source.WEBHOOK_PRIVATE_HOSTS),
     mailFrom,
     guideMailFrom: present(source.GUIDE_MAIL_FROM),
+    siteLinks: readSiteLinks(source.SITE_LINKS),
     summaryTo: present(source.SUMMARY_TO),
     ai: readAi(source, features),
     providers: readProviders(source),

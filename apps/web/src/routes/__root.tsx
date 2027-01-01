@@ -2,13 +2,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRootRoute, HeadContent, Outlet, ScriptOnce, Scripts } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { LocaleProvider, useText } from "~/hooks/use-text";
-import { APPLY_THEME } from "~/hooks/use-theme";
 import type { Locale } from "~/i18n/text";
 import { getLocale } from "~/server/functions/account";
 import appCss from "~/styles/app.css?url";
 import motionCss from "~/styles/motion.css?url";
 import stringsCss from "~/styles/strings.css?url";
 import tokensCss from "~/styles/tokens.css?url";
+import { APPLY_THEME } from "~/theme-script";
 
 export const Route = createRootRoute({
   head: () => ({

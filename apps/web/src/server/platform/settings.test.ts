@@ -106,3 +106,15 @@ test("emails that help people start need an address for their links and a sender
     expect(() => readSettings({ ...complete, [missing]: "" })).toThrow("APP_URL and MAIL_FROM");
   }
 });
+
+test("the links of the public pages keep their label and refuse what is not an address", () => {
+  const read = (SITE_LINKS: string) => readSettings({ SITE_LINKS }).siteLinks;
+  expect(read("Privacy=https://tessera.test/Privacy?a=b, Help=mailto:help@tessera.test")).toEqual([
+    { label: "Privacy", url: "https://tessera.test/Privacy?a=b" },
+    { label: "Help", url: "mailto:help@tessera.test" },
+  ]);
+  expect(read("")).toEqual([]);
+  for (const wrong of ["Privacy", "=https://tessera.test", "Privacy=javascript:alert(1)"]) {
+    expect(() => read(wrong)).toThrow("SITE_LINKS");
+  }
+});

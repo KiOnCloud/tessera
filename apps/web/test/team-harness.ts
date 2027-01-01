@@ -36,6 +36,7 @@ export async function createTeamHarness(overrides: Partial<Settings> = {}, withM
     webhookPrivateHosts: [],
     mailFrom: "tessera@tessera.test",
     guideMailFrom: undefined,
+    siteLinks: [],
     summaryTo: undefined,
     ai: {
       apiKey: undefined,

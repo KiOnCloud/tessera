@@ -1191,5 +1191,15 @@
   "onPage.later": "Đã lưu. Trang sẽ hiện nó sau khi được duyệt và xuất bản.",
   "onPage.unsaved": "Bạn vừa bấm một văn bản khác, nhưng văn bản này chưa lưu.",
   "onPage.drop": "Bỏ thay đổi của tôi",
-  "onPage.keep": "Sửa tiếp"
+  "onPage.keep": "Sửa tiếp",
+  "site.signIn": "Đăng nhập",
+  "site.signUp": "Tạo tài khoản",
+  "site.features": "Tính năng",
+  "site.formats": "Định dạng tệp",
+  "site.docs": "Tài liệu",
+  "site.docsLead": "Cách bắt đầu, mọi lệnh, API, agent, và cách tự vận hành máy chủ.",
+  "site.pages": "Các trang",
+  "site.source": "Mã nguồn",
+  "site.onThisPage": "Trong trang này",
+  "site.boardPicture": "Bảng Chuỗi: mỗi khóa một hàng, mỗi ngôn ngữ một ô"
 }

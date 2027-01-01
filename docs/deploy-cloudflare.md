@@ -51,7 +51,7 @@ the only limit on what a workspace can spend on the Claude API key.
 
 `FEATURES` in `vars` turns optional features on, as in
 [self-hosting](self-hosting.md#settings). Their keys, such as `OPENAI_API_KEY`, are
-secrets, and `AI_SECOND_MODELS`, `GUIDE_MAIL_FROM` and `SUMMARY_TO` go into `vars`. A cron trigger starts background work
+secrets, and `AI_SECOND_MODELS`, `SITE_LINKS`, `GUIDE_MAIL_FROM` and `SUMMARY_TO` go into `vars`. A cron trigger starts background work
 every minute, such as deleting a project in parts and sending webhooks again.
 
 A Worker cannot look up where a host name leads, so a webhook address is checked

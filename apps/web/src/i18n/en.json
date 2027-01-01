@@ -1191,5 +1191,15 @@
   "onPage.later": "Saved. The page shows it once it is approved and published.",
   "onPage.unsaved": "You pressed another text, but this one is not saved.",
   "onPage.drop": "Drop my change",
-  "onPage.keep": "Keep editing"
+  "onPage.keep": "Keep editing",
+  "site.signIn": "Sign in",
+  "site.signUp": "Create account",
+  "site.features": "Features",
+  "site.formats": "File formats",
+  "site.docs": "Documentation",
+  "site.docsLead": "How to start, every command, the API, agents, and how to run your own server.",
+  "site.pages": "Pages",
+  "site.source": "Source code",
+  "site.onThisPage": "On this page",
+  "site.boardPicture": "The Strings board: one row for each key, with a tile for each language"
 }

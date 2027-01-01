@@ -1,18 +1,12 @@
 import { type Locale, type TextValues, textIn } from "~/i18n/text";
 import type { Role } from "./authz";
+import { escapeHtml } from "./html";
 import type { Mail } from "./platform";
 import { type Newcomer, SUMMARY_STEPS, type Summary } from "./repo/guide-emails";
 import type { NotificationView } from "./repo/notifications";
 import { speakerName, spokenText } from "./speech";
 
 type Line = string | { url: string; label?: string } | { code: string };
-
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 
 function asText(line: Line): string {
   if (typeof line === "string") return line;
