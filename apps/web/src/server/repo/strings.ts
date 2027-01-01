@@ -1,5 +1,6 @@
 import type { Coverage } from "@tessera/core/api";
 import { nearKeys } from "@tessera/core/memory/near-keys";
+import { DEFAULT_NAMESPACE, nameInProject } from "@tessera/core/namespaces";
 import type { IgnoredFinding } from "@tessera/core/qa/index";
 import {
   type ApprovalRequest,
@@ -23,13 +24,14 @@ import type { Project } from "./projects";
 import { afterCursor, type Cursor, matchingKeys, type StringFilter } from "./string-filter";
 import { readTags } from "./tags";
 
-const STRING_KEY_COLUMNS = 8;
+const STRING_KEY_COLUMNS = 9;
 export const MAX_PAGE_SIZE = 50;
 const HISTORY_LIMIT = 100;
 const KEYS_BESIDE = 21;
 
 export type NewKey = {
   name: string;
+  namespace?: string;
   sourceText: string;
   context?: string | null;
   maxLength?: number | null;
@@ -38,6 +40,7 @@ export type NewKey = {
 export type Key = {
   id: string;
   projectId: string;
+  namespace: string;
   name: string;
   sourceText: string;
   context: string | null;
@@ -55,6 +58,7 @@ export type Tile = {
 
 export type StringRow = {
   id: string;
+  namespace: string;
   name: string;
   sourceText: string;
   context: string | null;
@@ -87,6 +91,7 @@ export type HistoryEvent = {
 const liveKeyColumns = {
   id: stringKey.id,
   projectId: stringKey.projectId,
+  namespace: stringKey.namespace,
   name: stringKey.name,
   sourceText: stringKey.sourceText,
   context: stringKey.context,
@@ -99,6 +104,7 @@ async function toRows(projectId: string, keys: readonly NewKey[]) {
     keys.map(async (key) => ({
       id: crypto.randomUUID(),
       projectId,
+      namespace: key.namespace ?? DEFAULT_NAMESPACE,
       name: key.name,
       sourceText: key.sourceText,
       context: key.context ?? null,
@@ -114,7 +120,9 @@ export async function createKeys(
   target: Project,
   keys: readonly NewKey[],
 ): Promise<number> {
-  const names = new Set(keys.map((key) => key.name));
+  const names = new Set(
+    keys.map(({ name, namespace = DEFAULT_NAMESPACE }) => nameInProject({ name, namespace })),
+  );
   if (names.size !== keys.length) {
     throw new Refusal(400, "The same key name appears more than once.");
   }
@@ -136,7 +144,13 @@ export async function createKey(
   const [existing] = await db
     .select({ ...liveKeyColumns, deletedAt: stringKey.deletedAt })
     .from(stringKey)
-    .where(and(eq(stringKey.projectId, target.id), eq(stringKey.name, key.name)));
+    .where(
+      and(
+        eq(stringKey.projectId, target.id),
+        eq(stringKey.namespace, key.namespace ?? DEFAULT_NAMESPACE),
+        eq(stringKey.name, key.name),
+      ),
+    );
 
   if (existing === undefined) {
     const [row] = await toRows(target.id, [key]);
@@ -145,7 +159,7 @@ export async function createKey(
     return row;
   }
   if (existing.deletedAt === null) {
-    throw new Refusal(409, `The key ${key.name} already exists in this project.`);
+    throw new Refusal(409, `The key ${nameInProject(existing)} already exists in this project.`);
   }
   const restored = await writeSource(db, existing, key, actorId, now);
   return restored.key;
@@ -428,6 +442,7 @@ function toStringRow(
 ): StringRow {
   return {
     id: key.id,
+    namespace: key.namespace,
     name: key.name,
     sourceText: key.sourceText,
     context: key.context,
@@ -474,10 +489,14 @@ export type NearbyString = { key: string; source: string; translation?: string }
 export async function listNearbyStrings(
   db: Db,
   target: Project,
-  at: { name: string; lang: string },
+  at: { namespace: string; name: string; lang: string },
   limit: number,
 ): Promise<NearbyString[]> {
-  const live = and(eq(stringKey.projectId, target.id), isNull(stringKey.deletedAt));
+  const live = and(
+    eq(stringKey.projectId, target.id),
+    eq(stringKey.namespace, at.namespace),
+    isNull(stringKey.deletedAt),
+  );
   const columns = {
     name: stringKey.name,
     source: stringKey.sourceText,

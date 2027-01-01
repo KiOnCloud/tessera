@@ -8,6 +8,7 @@ export type Sample<Item> = { total: number; items: Item[] };
 
 export type FileNotes = {
   filename: string;
+  namespace: string;
   format: FileFormatId;
   exportsAs: FileFormatId;
   reformatted: boolean;
@@ -69,6 +70,7 @@ export type ApiStatus = {
     sourceLang: string;
     fileFormat: FileFormatId;
     languages: string[];
+    namespaces: string[];
   };
   keys: number;
   coverage: Coverage[];
@@ -80,6 +82,7 @@ export type ApiImportRequest =
       filename: string;
       text: string;
       format?: FileFormatId;
+      namespace?: string;
       deleteRemoved?: boolean;
     }
   | {
@@ -87,6 +90,7 @@ export type ApiImportRequest =
       filename: string;
       text: string;
       format?: FileFormatId;
+      namespace?: string;
       lang: string;
       status: TranslationStatus;
     };
@@ -110,6 +114,7 @@ export const MEMORY_PARTS_HEADER = "x-tessera-parts";
 export type CheckFinding = {
   keyId: string;
   key: string;
+  namespace: string;
   lang: string;
   text: string;
   status: TranslationStatus;

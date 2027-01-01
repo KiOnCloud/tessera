@@ -1,4 +1,5 @@
 import type { CheckFinding } from "@tessera/core/api";
+import { nameInProject } from "@tessera/core/namespaces";
 import type { Client } from "../client";
 import { type Context, UsageError } from "../context";
 
@@ -16,8 +17,8 @@ export function failOnOf(value: string | undefined): FailOn {
 const counted = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
-const describe = ({ key, level, message, check }: CheckFinding) =>
-  `  ${level === "error" ? "error  " : "warning"}  ${key}  ${message} [${check}]`;
+const describe = ({ key, namespace, level, message, check }: CheckFinding) =>
+  `  ${level === "error" ? "error  " : "warning"}  ${nameInProject({ namespace, name: key })}  ${message} [${check}]`;
 
 export async function check(
   context: Context,

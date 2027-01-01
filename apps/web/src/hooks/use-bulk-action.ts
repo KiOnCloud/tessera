@@ -12,13 +12,21 @@ export type BulkRequest = {
   operationId: string;
   action: BulkAction;
   selection: BoardSelection;
-  filter: { status?: string; languages?: string[]; search?: string; tags?: string };
+  filter: {
+    status?: string;
+    languages?: string[];
+    search?: string;
+    tags?: string;
+    namespace?: string;
+  };
   languages: string[];
 };
 
 const isKeyAction = (action: BulkAction) => (KEY_ACTIONS as readonly string[]).includes(action);
 
-function send(slug: string, request: BulkRequest, tags: readonly string[], dryRun: boolean) {
+export type BulkNames = { tags?: readonly string[]; namespace?: string };
+
+function send(slug: string, request: BulkRequest, names: BulkNames, dryRun: boolean) {
   const { operationId, action, selection, filter, languages } = request;
   return runThroughPages((cursor) => {
     const shared = {
@@ -29,7 +37,9 @@ function send(slug: string, request: BulkRequest, tags: readonly string[], dryRu
       selection: selection.kind === "keys" ? { keyIds: [...selection.ids] } : { filter, cursor },
     };
     return isKeyAction(action)
-      ? changeKeysFn({ data: { ...shared, tags: [...tags] } })
+      ? changeKeysFn({
+          data: { ...shared, tags: [...(names.tags ?? [])], namespace: names.namespace },
+        })
       : changeTilesFn({ data: { ...shared, languages, status: filter.status } });
   });
 }
@@ -38,7 +48,7 @@ export function useBulkPreview(slug: string, request: BulkRequest, enabled: bool
   return useQuery({
     queryKey: ["bulk-preview", slug, request.operationId],
     queryFn: async () => {
-      const outcome = await send(slug, request, [], true);
+      const outcome = await send(slug, request, {}, true);
       if (outcome.stopped !== null) throw new Error(outcome.stopped);
       return outcome;
     },
@@ -55,7 +65,7 @@ export function useBulkRun(
   onFinished: (outcome: BulkOutcome) => void,
 ) {
   return useMutation({
-    mutationFn: (tags: readonly string[]) => send(slug, request, tags, false),
+    mutationFn: (names: BulkNames) => send(slug, request, names, false),
     onSuccess: (outcome) => {
       if (outcome.stopped === null || outcome.changed > 0) onFinished(outcome);
     },

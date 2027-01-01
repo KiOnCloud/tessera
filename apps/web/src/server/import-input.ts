@@ -1,6 +1,6 @@
 import { FILE_FORMAT_IDS, type FileFormatId, MAX_FILE_BYTES } from "@tessera/core/formats/types";
 import { TRANSLATION_STATUSES } from "@tessera/core/status";
-import { flag, language, oneOf, text, wholeText } from "./input";
+import { flag, language, namespaceOf, oneOf, text, wholeText } from "./input";
 
 export function importOf(body: Record<string, unknown>, defaultFormat?: FileFormatId) {
   const file = {
@@ -10,6 +10,7 @@ export function importOf(body: Record<string, unknown>, defaultFormat?: FileForm
       body.format === undefined && defaultFormat !== undefined
         ? defaultFormat
         : oneOf(body.format, FILE_FORMAT_IDS, "File format"),
+    namespace: namespaceOf(body.namespace),
   };
   if (oneOf(body.kind, ["source", "translation"], "Kind of file") === "source") {
     return {

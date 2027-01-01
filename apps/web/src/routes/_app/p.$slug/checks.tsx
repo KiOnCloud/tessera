@@ -1,5 +1,6 @@
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import type { CheckFinding } from "@tessera/core/api";
+import { nameInProject } from "@tessera/core/namespaces";
 import { CHECK_DESCRIPTIONS, CHECK_IDS } from "@tessera/core/qa/index";
 import { useState } from "react";
 import { type FindingFilter, useFindings, useIgnored } from "~/components/checks/checks-data";
@@ -177,7 +178,9 @@ function ChecksPage() {
               {ignored.data.map((entry) => (
                 <tr key={`${entry.keyId} ${entry.lang} ${entry.check} ${entry.detail}`}>
                   <th scope="row">
-                    <span className="row-title">{entry.key}</span>
+                    <span className="row-title">
+                      {nameInProject({ namespace: entry.namespace, name: entry.key })}
+                    </span>
                     <span className="muted">{languageName(entry.lang)}</span>
                   </th>
                   <td data-label="Finding">

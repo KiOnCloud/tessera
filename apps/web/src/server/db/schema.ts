@@ -1,3 +1,4 @@
+import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
 import type { CheckId, CheckSettings } from "@tessera/core/qa/index";
 import { ORIGINS, type Origin } from "@tessera/core/status";
 import { sql } from "drizzle-orm";
@@ -162,7 +163,7 @@ export const project = sqliteTable(
     sourceLang: text("source_lang").notNull(),
     fileFormat: text("file_format").notNull(),
     createdAt: timestamp("created_at").notNull(),
-    layout: text("layout"),
+    layoutBeforeNamespaces: text("layout"),
     about: text("about"),
     memoryFill: integer("memory_fill", { mode: "boolean" }).notNull().default(true),
     sharesMemory: integer("shares_memory", { mode: "boolean" }).notNull().default(false),
@@ -216,11 +217,30 @@ export const stringKey = sqliteTable(
     deletedAt: timestamp("deleted_at"),
     position: integer("position"),
     meta: text("meta"),
+    namespace: text("namespace").notNull().default(DEFAULT_NAMESPACE),
   },
   (table) => [
-    uniqueIndex("string_key_project_name_idx").on(table.projectId, table.name),
+    uniqueIndex("string_key_project_namespace_name_idx").on(
+      table.projectId,
+      table.namespace,
+      table.name,
+    ),
+    index("string_key_project_order_idx").on(table.projectId, table.name),
     index("string_key_source_hash_idx").on(table.sourceHash),
   ],
+);
+
+export const fileLayout = sqliteTable(
+  "file_layout",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    namespace: text("namespace").notNull(),
+    format: text("format").notNull(),
+    layout: text("layout").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.namespace] })],
 );
 
 export const keyTag = sqliteTable(
@@ -253,7 +273,8 @@ export type StoredTile = {
 export type OperationChange =
   | { kind: "tile"; before: StoredTile | null; after: StoredTile | null }
   | { kind: "deleted"; at: number }
-  | { kind: "tags"; added: string[]; removed: string[] };
+  | { kind: "tags"; added: string[]; removed: string[] }
+  | { kind: "moved"; from: string; to: string; position: number | null };
 
 export const operation = sqliteTable(
   "operation",

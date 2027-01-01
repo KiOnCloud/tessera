@@ -93,6 +93,7 @@ function importInto(server: StandIn, file: ApiImportRequest, dryRun: boolean): A
       exportsAs: server.project.fileFormat,
       reformatted: false,
       locale: null,
+      namespace: "default",
       added: { total: diff.added.length, items: diff.added.slice(0, 100) },
       changed: { total: diff.changed.length, items: diff.changed.slice(0, 100) },
       removed: { total: diff.removed.length, items: diff.removed.slice(0, 100) },
@@ -161,7 +162,14 @@ export async function startStandIn(fileFormat: FileFormatId = "json-flat"): Prom
   const server: StandIn = {
     url: "",
     key: "tsr_stand-in-key",
-    project: { name: "Demo", slug: "demo", sourceLang: "en", fileFormat, languages: ["vi", "ja"] },
+    project: {
+      name: "Demo",
+      slug: "demo",
+      sourceLang: "en",
+      fileFormat,
+      languages: ["vi", "ja"],
+      namespaces: ["default"],
+    },
     keys: new Map(),
     tiles: new Map(),
     requests: [],

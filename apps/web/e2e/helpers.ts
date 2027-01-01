@@ -29,11 +29,14 @@ export async function importStrings(
   page: Page,
   slug: string,
   strings: Record<string, string>,
-  into: { lang: string; status?: "approved" } = { lang: "en" },
+  into: { lang: string; status?: "approved"; namespace?: string } = { lang: "en" },
 ) {
   await open(page, `/p/${slug}/files`);
   await page.getByLabel("Language of this file").selectOption(into.lang);
   if (into.status !== undefined) await page.getByLabel("Import as").selectOption(into.status);
+  if (into.namespace !== undefined) {
+    await page.getByLabel("Namespace").first().fill(into.namespace);
+  }
   await page.getByLabel("File", { exact: true }).setInputFiles({
     name: `${into.lang}.json`,
     mimeType: "application/json",

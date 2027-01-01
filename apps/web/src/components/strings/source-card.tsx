@@ -1,3 +1,4 @@
+import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
 import type { Mark } from "@tessera/core/qa/index";
 import type { StringRow } from "~/server/repo/strings";
 import { MarkedText } from "./marked-text";
@@ -28,6 +29,9 @@ export function SourceCard({ row, marks, picked, onToggle }: SourceCardProps) {
       <span className="source-card-text">
         <MarkedText text={row.sourceText} marks={marks} />
       </span>
+      {row.namespace === DEFAULT_NAMESPACE ? null : (
+        <span className="source-card-context">Namespace {row.namespace}</span>
+      )}
       {row.context === null ? null : <span className="source-card-context">{row.context}</span>}
       {row.tags.length === 0 ? null : (
         <ul className="tags" aria-label={`Tags of ${row.name}`}>

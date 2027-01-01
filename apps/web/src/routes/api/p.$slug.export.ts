@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { fileDownload, zipDownload } from "~/server/export-download";
 import { guardedRoute } from "~/server/guard";
-import { language, oneOf, text } from "~/server/input";
+import { language, oneOf, optionalNamespace, text } from "~/server/input";
 import { platform } from "~/server/platform";
 import { exportProject } from "~/server/repo/files";
 import { requireProject } from "~/server/repo/projects";
@@ -30,9 +30,10 @@ export const Route = createFileRoute("/api/p/$slug/export")({
             ["empty", "omit"],
             "Missing translations",
           ),
+          namespace: optionalNamespace(query.get("namespace")),
         });
         const [only] = files;
-        return chosen !== ALL && only !== undefined
+        return files.length === 1 && chosen !== ALL && only !== undefined
           ? fileDownload(only)
           : zipDownload(files, `${project.slug}.zip`);
       }),

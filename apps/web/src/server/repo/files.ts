@@ -23,6 +23,7 @@ import {
   type Layout,
   type ParsedFile,
 } from "@tessera/core/formats/types";
+import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
 import {
   type HistoryEntry,
   sourceChanged,
@@ -32,20 +33,26 @@ import {
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { runBatch, type Statement } from "../db/batch";
 import { chunkRows, chunkValues } from "../db/chunk";
-import { project, stringKey, translation, translationEvent } from "../db/schema";
+import { fileLayout, stringKey, translation, translationEvent } from "../db/schema";
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { hashSource } from "../source-hash";
 import { readChecker } from "./checks";
+import { listNamespaces } from "./namespaces";
 import { fillFromMemory } from "./operations";
 import type { Project } from "./projects";
 
 const SAMPLE_SIZE = 100;
-const STRING_KEY_COLUMNS = 10;
+const STRING_KEY_COLUMNS = 11;
 const TRANSLATION_COLUMNS = 9;
 const EVENT_COLUMNS = 8;
 
-export type UploadedFile = { filename: string; text: string; format: FileFormatId };
+export type UploadedFile = {
+  filename: string;
+  text: string;
+  format: FileFormatId;
+  namespace?: string;
+};
 export type {
   Sample,
   SourcePreview,
@@ -58,6 +65,7 @@ export type ExportOptions = {
   languages: readonly string[];
   onlyApproved: boolean;
   missing: "empty" | "omit";
+  namespace?: string;
 };
 
 export type ExportedFile = { name: string; text: string };
@@ -93,6 +101,7 @@ function read(file: UploadedFile): ParsedFile & { reformatted: boolean } {
 function notesOf(target: Project, file: UploadedFile, parsed: ReturnType<typeof read>): FileNotes {
   return {
     filename: file.filename,
+    namespace: namespaceOf(file),
     format: file.format,
     exportsAs: target.fileFormat,
     reformatted: parsed.reformatted,
@@ -100,18 +109,20 @@ function notesOf(target: Project, file: UploadedFile, parsed: ReturnType<typeof 
   };
 }
 
-async function storedLayout(db: Db, target: Project): Promise<string | null> {
-  const [row] = await db
-    .select({ layout: project.layout })
-    .from(project)
-    .where(eq(project.id, target.id));
-  return row?.layout ?? null;
+const namespaceOf = (file: UploadedFile) => file.namespace ?? DEFAULT_NAMESPACE;
+
+async function storedLayouts(db: Db, target: Project): Promise<Map<string, string>> {
+  const rows = await db
+    .select({ namespace: fileLayout.namespace, layout: fileLayout.layout })
+    .from(fileLayout)
+    .where(and(eq(fileLayout.projectId, target.id), eq(fileLayout.format, target.fileFormat)));
+  return new Map(rows.map((row) => [row.namespace, row.layout]));
 }
 
 const arbLocale = (lang: string) => textNode(lang.replaceAll("-", "_"));
 
-function layoutOf(target: Project, stored: string | null): Layout {
-  if (stored !== null) return JSON.parse(stored) as Layout;
+function layoutOf(target: Project, stored: string | undefined): Layout {
+  if (stored !== undefined) return JSON.parse(stored) as Layout;
   return target.fileFormat === "arb"
     ? { ...DEFAULT_LAYOUT, head: [[LOCALE, arbLocale(target.sourceLang)]] }
     : DEFAULT_LAYOUT;
@@ -119,6 +130,7 @@ function layoutOf(target: Project, stored: string | null): Layout {
 
 async function planSource(db: Db, target: Project, file: UploadedFile) {
   const parsed = read(file);
+  const namespace = namespaceOf(file);
   const known = await db
     .select({
       id: stringKey.id,
@@ -132,7 +144,7 @@ async function planSource(db: Db, target: Project, file: UploadedFile) {
       meta: stringKey.meta,
     })
     .from(stringKey)
-    .where(eq(stringKey.projectId, target.id));
+    .where(and(eq(stringKey.projectId, target.id), eq(stringKey.namespace, namespace)));
   const byName = new Map(known.map((key) => [key.name, key]));
   const inFile = new Set(parsed.entries.map((entry) => entry.name));
   const diff = diffSource(
@@ -148,6 +160,7 @@ async function planSource(db: Db, target: Project, file: UploadedFile) {
       const row = {
         id: existing?.id ?? crypto.randomUUID(),
         projectId: target.id,
+        namespace,
         name: entry.name,
         sourceText: entry.text,
         context: entry.context ?? existing?.context ?? null,
@@ -202,7 +215,7 @@ async function planSource(db: Db, target: Project, file: UploadedFile) {
     layoutChanged:
       writes.length > listed ||
       pushedBack.length > 0 ||
-      (layout !== null && layout !== (await storedLayout(db, target))),
+      (layout !== null && layout !== (await storedLayouts(db, target)).get(namespace)),
   };
 }
 
@@ -314,7 +327,7 @@ export async function applySourceImport(
       .insert(stringKey)
       .values(chunk)
       .onConflictDoUpdate({
-        target: [stringKey.projectId, stringKey.name],
+        target: [stringKey.projectId, stringKey.namespace, stringKey.name],
         set: {
           sourceText: sql`excluded.source_text`,
           context: sql`excluded.context`,
@@ -338,8 +351,16 @@ export async function applySourceImport(
     statements.push(db.update(stringKey).set({ deletedAt: now }).where(inArray(stringKey.id, ids)));
   }
   if (plan.layout !== null) {
+    const { layout } = plan;
+    const format = target.fileFormat;
     statements.push(
-      db.update(project).set({ layout: plan.layout }).where(eq(project.id, target.id)),
+      db
+        .insert(fileLayout)
+        .values({ projectId: target.id, namespace: namespaceOf(file), format, layout })
+        .onConflictDoUpdate({
+          target: [fileLayout.projectId, fileLayout.namespace],
+          set: { format, layout },
+        }),
     );
   }
   await runBatch(db, statements);
@@ -372,7 +393,11 @@ async function planTranslations(
     throw new Refusal(400, `${options.lang} is not a target language of ${target.name}.`);
   }
   const parsed = read(file);
-  const liveKeys = and(eq(stringKey.projectId, target.id), isNull(stringKey.deletedAt));
+  const liveKeys = and(
+    eq(stringKey.projectId, target.id),
+    eq(stringKey.namespace, namespaceOf(file)),
+    isNull(stringKey.deletedAt),
+  );
   const keys = await db
     .select({
       id: stringKey.id,
@@ -491,9 +516,37 @@ export async function exportProject(
   if (unknown !== undefined) {
     throw new Refusal(400, `${unknown} is not a language of ${target.name}.`);
   }
+  const present = (await listNamespaces(db, target)).map(({ namespace }) => namespace);
+  const wanted = options.namespace === undefined ? present : [options.namespace];
+  if (wanted.some((namespace) => !present.includes(namespace))) {
+    throw new Refusal(
+      404,
+      `${target.name} has no namespace ${options.namespace}. It has: ${present.join(", ")}.`,
+    );
+  }
+  const layouts = await storedLayouts(db, target);
+  const files: ExportedFile[] = [];
+  for (const namespace of wanted) {
+    const layout = layoutOf(target, layouts.get(namespace));
+    for (const file of await exportNamespace(db, target, { ...options, namespace }, layout)) {
+      files.push(wanted.length === 1 ? file : { ...file, name: `${namespace}/${file.name}` });
+    }
+  }
+  return files;
+}
+
+async function exportNamespace(
+  db: Db,
+  target: Project,
+  options: ExportOptions & { namespace: string },
+  layout: Layout,
+): Promise<ExportedFile[]> {
   const adapter = adapterFor(target.fileFormat);
-  const layout = layoutOf(target, await storedLayout(db, target));
-  const liveKeys = and(eq(stringKey.projectId, target.id), isNull(stringKey.deletedAt));
+  const liveKeys = and(
+    eq(stringKey.projectId, target.id),
+    eq(stringKey.namespace, options.namespace),
+    isNull(stringKey.deletedAt),
+  );
   const keys = await db
     .select({
       id: stringKey.id,

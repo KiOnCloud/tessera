@@ -103,6 +103,7 @@ export async function listFindings(
   const found = await db
     .select({
       id: stringKey.id,
+      namespace: stringKey.namespace,
       name: stringKey.name,
       source: stringKey.sourceText,
       maxLength: stringKey.maxLength,
@@ -145,6 +146,7 @@ export async function listFindings(
         findings.push({
           keyId: key.id,
           key: key.name,
+          namespace: key.namespace,
           lang,
           text: tile.text,
           status: tile.status,
@@ -242,12 +244,18 @@ export async function reportFindingAgain(db: Db, target: Project, at: FindingRef
     );
 }
 
-export type IgnoredEntry = FindingRef & { key: string; by: string | null; at: Date };
+export type IgnoredEntry = FindingRef & {
+  namespace: string;
+  key: string;
+  by: string | null;
+  at: Date;
+};
 
 export async function listIgnored(db: Db, target: Project): Promise<IgnoredEntry[]> {
   const rows = await db
     .select({
       keyId: ignoredFinding.keyId,
+      namespace: stringKey.namespace,
       key: stringKey.name,
       lang: ignoredFinding.lang,
       check: ignoredFinding.check,

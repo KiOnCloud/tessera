@@ -17,10 +17,12 @@ import {
   approveTranslationFn,
   getHistoryFn,
   getStringFn,
+  listNamespacesFn,
   listStringsFn,
   listTagsFn,
   saveTranslationFn,
 } from "~/server/functions/strings";
+import type { NamespaceCount } from "~/server/repo/namespaces";
 import type { Coverage, Cursor, StringRow, StringsPage, Tile } from "~/server/repo/strings";
 import type { TagCount } from "~/server/repo/tags";
 import {
@@ -49,6 +51,7 @@ export const boardKeys = {
   everyRows: (slug: string) => ["strings", slug, ROWS] as const,
   rows: (slug: string, query: BoardQuery) => ["strings", slug, ROWS, query] as const,
   row: (slug: string, keyId: string) => ["strings", slug, "row", keyId] as const,
+  namespaces: (slug: string) => ["strings", slug, "namespaces"] as const,
   tags: (slug: string) => ["strings", slug, "tags"] as const,
   coverage: (slug: string) => ["strings", slug, "coverage"] as const,
   history: (slug: string, at: TileRef) => ["strings", slug, "history", at.keyId, at.lang] as const,
@@ -92,6 +95,15 @@ export function useProjectTags(slug: string, seed: TagCount[] | undefined) {
   return useQuery({
     queryKey: boardKeys.tags(slug),
     queryFn: () => listTagsFn({ data: { slug } }),
+    initialData: seed,
+    refetchOnMount: refetchUnlessSeeded(seed),
+  });
+}
+
+export function useNamespaces(slug: string, seed: NamespaceCount[] | undefined) {
+  return useQuery({
+    queryKey: boardKeys.namespaces(slug),
+    queryFn: () => listNamespacesFn({ data: { slug } }),
     initialData: seed,
     refetchOnMount: refetchUnlessSeeded(seed),
   });

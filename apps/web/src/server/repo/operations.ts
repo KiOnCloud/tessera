@@ -1,4 +1,5 @@
 import type { KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
+import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
 import type { CheckId } from "@tessera/core/qa/index";
 import {
   approve,
@@ -50,6 +51,8 @@ export type SkipReason =
   | "failed-check"
   | "nothing-to-fix"
   | "too-many-tags"
+  | "already-there"
+  | "name-taken"
   | "changed-meanwhile";
 
 export type BulkResult = {
@@ -62,6 +65,8 @@ export type OperationRef = { id: string; actorId: string | null; now: Date };
 
 type KeyRow = {
   id: string;
+  namespace: string;
+  position: number | null;
   name: string;
   sourceText: string;
   sourceHash: string;
@@ -75,6 +80,8 @@ async function selectKeys(
 ): Promise<{ keys: KeyRow[]; nextCursor: Cursor | null }> {
   const columns = {
     id: stringKey.id,
+    namespace: stringKey.namespace,
+    position: stringKey.position,
     name: stringKey.name,
     sourceText: stringKey.sourceText,
     sourceHash: stringKey.sourceHash,
@@ -433,6 +440,43 @@ function itemStatement(
     .onConflictDoNothing();
 }
 
+async function planMove(
+  db: Db,
+  target: Project,
+  keys: readonly KeyRow[],
+  to: string,
+): Promise<{ movable: KeyRow[]; skipped: BulkResult["skipped"] }> {
+  const leaving = keys.filter((key) => key.namespace !== to);
+  const held = await db
+    .select({ name: stringKey.name })
+    .from(stringKey)
+    .where(
+      and(
+        eq(stringKey.projectId, target.id),
+        eq(stringKey.namespace, to),
+        inJson(
+          stringKey.name,
+          leaving.map((key) => key.name),
+        ),
+      ),
+    );
+  const taken = new Set(held.map(({ name }) => name));
+  const movable = leaving.filter(({ name }) => {
+    if (taken.has(name)) return false;
+    taken.add(name);
+    return true;
+  });
+  const already = keys.length - leaving.length;
+  const blocked = leaving.length - movable.length;
+  return {
+    movable,
+    skipped: {
+      ...(already === 0 ? {} : { "already-there": already }),
+      ...(blocked === 0 ? {} : { "name-taken": blocked }),
+    },
+  };
+}
+
 export async function changeKeys(
   db: Db,
   target: Project,
@@ -440,12 +484,41 @@ export async function changeKeys(
     action: KeyAction;
     selection: Selection;
     tags: readonly string[];
+    namespace?: string;
     dryRun: boolean;
   },
   ref: OperationRef,
 ): Promise<BulkResult> {
   const { keys, nextCursor } = await selectKeys(db, target, input.selection);
   const keyIds = keys.map((key) => key.id);
+
+  if (input.action === "move") {
+    const to = input.namespace ?? DEFAULT_NAMESPACE;
+    const { movable, skipped } = await planMove(db, target, keys, to);
+    if (!input.dryRun && movable.length > 0) {
+      await openOperation(db, target, input.action, ref);
+      await runBatch(db, [
+        itemStatement(
+          db,
+          ref,
+          movable.map(({ id, namespace, position }) => ({
+            keyId: id,
+            change: { kind: "moved", from: namespace, to, position },
+          })),
+        ),
+        db
+          .update(stringKey)
+          .set({ namespace: to, position: null })
+          .where(
+            inJson(
+              stringKey.id,
+              movable.map((key) => key.id),
+            ),
+          ),
+      ]);
+    }
+    return { changed: movable.length, skipped, nextCursor };
+  }
 
   if (input.action === "delete") {
     if (input.dryRun || keys.length === 0) {
@@ -551,6 +624,12 @@ const unchangedSince = sql`case json_extract(change, '$.kind')
   when 'deleted' then exists (select 1 from string_key gone
     where gone.id = operation_item.key_id
       and gone.deleted_at = json_extract(change, '$.at'))
+  when 'moved' then exists (select 1 from string_key held
+    where held.id = operation_item.key_id
+      and held.namespace = json_extract(change, '$.to')
+      and not exists (select 1 from string_key taken
+        where taken.project_id = held.project_id and taken.name = held.name
+          and taken.namespace = json_extract(change, '$.from')))
   else 1 end`;
 
 export async function undoOperation(
@@ -623,6 +702,17 @@ export async function undoOperation(
       .where(sql`id in (
       select item.key_id from operation_item item
       where ${restoring} and ${part("kind")} = 'deleted')`),
+    db
+      .update(stringKey)
+      .set({
+        namespace: sql`(select ${part("from")} from operation_item item
+          where ${restoring} and item.key_id = string_key.id)`,
+        position: sql`(select ${part("position")} from operation_item item
+          where ${restoring} and item.key_id = string_key.id)`,
+      })
+      .where(sql`id in (
+      select item.key_id from operation_item item
+      where ${restoring} and ${part("kind")} = 'moved')`),
     db.delete(keyTag).where(sql`(key_id, tag) in (
       select item.key_id, added.value from operation_item item,
         json_each(item.change, '$.added') added

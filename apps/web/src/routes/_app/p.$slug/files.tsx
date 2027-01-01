@@ -7,12 +7,14 @@ import {
   isFileFormatId,
   MAX_FILE_BYTES,
 } from "@tessera/core/formats/types";
+import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
 import type { TranslationStatus } from "@tessera/core/status";
 import { useState } from "react";
 import { ExportOptions } from "~/components/files/export-options";
 import { ImportPreview } from "~/components/files/import-preview";
 import { Button } from "~/components/ui/button";
 import { Field, FormError, SelectField } from "~/components/ui/field";
+import { NamespaceField } from "~/components/ui/namespace-field";
 import { useSubmit } from "~/hooks/use-submit";
 import {
   applyImportFn,
@@ -20,11 +22,17 @@ import {
   type ImportPreview as Preview,
   previewImportFn,
 } from "~/server/functions/files";
+import { listNamespacesFn } from "~/server/functions/strings";
 import type { Project } from "~/server/repo/projects";
 
 const projectRoute = getRouteApi("/_app/p/$slug");
 
 export const Route = createFileRoute("/_app/p/$slug/files")({
+  loader: async ({ params }) => ({
+    namespaces: (await listNamespacesFn({ data: { slug: params.slug } })).map(
+      ({ namespace }) => namespace,
+    ),
+  }),
   component: FilesPage,
 });
 
@@ -63,6 +71,7 @@ function summaryOf(result: ImportResult, filename: string): string {
 
 function FilesPage() {
   const { project, canManage } = projectRoute.useLoaderData();
+  const { namespaces } = Route.useLoaderData();
   if (!canManage) {
     return (
       <section className="card" aria-labelledby="files-heading">
@@ -73,17 +82,18 @@ function FilesPage() {
   }
   return (
     <>
-      <ImportCard project={project} />
-      <ExportOptions project={project} />
+      <ImportCard project={project} namespaces={namespaces} />
+      <ExportOptions project={project} namespaces={namespaces} />
     </>
   );
 }
 
-function ImportCard({ project }: { project: Project }) {
+function ImportCard({ project, namespaces }: { project: Project; namespaces: readonly string[] }) {
   const router = useRouter();
   const [upload, setUpload] = useState<Upload | null>(null);
   const [format, setFormat] = useState<FileFormatId>(project.fileFormat);
   const [lang, setLang] = useState(project.sourceLang);
+  const [namespace, setNamespace] = useState(DEFAULT_NAMESPACE);
   const [status, setStatus] = useState<TranslationStatus>("review");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -92,6 +102,7 @@ function ImportCard({ project }: { project: Project }) {
     slug: project.slug,
     ...file,
     format,
+    namespace,
     ...(lang === project.sourceLang
       ? { kind: "source" as const }
       : { kind: "translation" as const, lang, status }),
@@ -158,6 +169,7 @@ function ImportCard({ project }: { project: Project }) {
           options={languages}
           onChange={changing(setLang)}
         />
+        <NamespaceField known={namespaces} onChange={changing(setNamespace)} />
         <SelectField
           label="File format"
           name="format"

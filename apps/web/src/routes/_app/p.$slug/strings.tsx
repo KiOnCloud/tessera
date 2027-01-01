@@ -9,6 +9,7 @@ import {
   useCoverage,
   useDraftedTiles,
   useGlossaryTerms,
+  useNamespaces,
   useProjectTags,
   useRefreshBoard,
   useRowOutsideList,
@@ -65,7 +66,7 @@ import { mayTranslate } from "~/server/authz";
 import { getAiStatusFn } from "~/server/functions/ai";
 import { getGlossaryFn } from "~/server/functions/glossary";
 import { getCoverageFn, getProjectFn } from "~/server/functions/projects";
-import { listStringsFn, listTagsFn } from "~/server/functions/strings";
+import { listNamespacesFn, listStringsFn, listTagsFn } from "~/server/functions/strings";
 import type { StringRow, Tile } from "~/server/repo/strings";
 
 const projectRoute = getRouteApi("/_app/p/$slug");
@@ -83,14 +84,16 @@ export const Route = createFileRoute("/_app/p/$slug/strings")({
     const assigned = active?.role === "translator" ? active.languages : [];
     const defaults = defaultLanguages(project.languages, assigned);
     const query = boardQuery(resolveView(deps, project.languages, defaults));
-    const [rows, coverage, glossary, ai, tags] = await Promise.all([
+    const [rows, coverage, glossary, ai, tags, namespaces] = await Promise.all([
       listStringsFn({ data: { slug, ...query } }),
       getCoverageFn({ data: { slug } }),
       getGlossaryFn({ data: { slug } }),
       getAiStatusFn(),
       listTagsFn({ data: { slug } }),
+      listNamespacesFn({ data: { slug } }),
     ]);
-    return { queryId: JSON.stringify(query), rows, coverage, terms: glossary.terms, ai, tags };
+    const queryId = JSON.stringify(query);
+    return { queryId, rows, coverage, terms: glossary.terms, ai, tags, namespaces };
   },
   component: StringsPage,
 });
@@ -149,6 +152,9 @@ function StringsPage() {
   const terms = useGlossaryTerms(slug, seed?.terms).data ?? [];
   const ai = useAiStatus(seed?.ai).data;
   const tags = useProjectTags(slug, seed?.tags).data ?? [];
+  const namespaces = (useNamespaces(slug, seed?.namespaces).data ?? []).map(
+    ({ namespace }) => namespace,
+  );
   const drafted = useDraftedTiles(slug);
   const refresh = useRefreshBoard(slug);
   const rows = useMemo(() => board.data?.pages.flatMap((page) => page.rows) ?? [], [board.data]);
@@ -215,7 +221,7 @@ function StringsPage() {
     applyTags.cancel();
     if (tagInput.current !== null) tagInput.current.value = "";
     if (searchInput.current !== null) searchInput.current.value = "";
-    void show({ ...view, status: null, search: "", tags: "" });
+    void show({ ...view, status: null, search: "", tags: "", namespace: null });
   };
 
   useShortcut("Escape", () => void close(), view.selected !== null);
@@ -290,7 +296,8 @@ function StringsPage() {
   const counts = boardCounts(coverage, shown);
   const keys = coverage[0]?.total ?? rows.length;
   const visible = rows.filter((row) => matchesStatus(row, view.status, shown)).length;
-  const filtered = view.status !== null || view.search !== "" || view.tags !== "";
+  const filtered =
+    view.status !== null || view.search !== "" || view.tags !== "" || view.namespace !== null;
   const hasNext =
     at !== null &&
     nextReviewTile(rows, shown, translatable, at) !== null &&
@@ -338,6 +345,28 @@ function StringsPage() {
             if (event.key === "Enter") applySearch.flush();
           }}
         />
+        {namespaces.length > 1 || view.namespace !== null ? (
+          <select
+            className="strings-search strings-namespace"
+            aria-label="Filter by namespace"
+            value={view.namespace ?? ""}
+            onChange={(event) =>
+              void show({
+                ...view,
+                namespace: event.target.value === "" ? null : event.target.value,
+              })
+            }
+          >
+            <option value="">Every namespace</option>
+            {[
+              ...new Set([...namespaces, ...(view.namespace === null ? [] : [view.namespace])]),
+            ].map((namespace) => (
+              <option key={namespace} value={namespace}>
+                {namespace}
+              </option>
+            ))}
+          </select>
+        ) : null}
         {tags.length > 0 || view.tags !== "" ? (
           <>
             <label className="visually-hidden" htmlFor="strings-tags">
@@ -538,7 +567,13 @@ function StringsPage() {
       </div>
 
       {dialog?.kind === "new-key" ? (
-        <NewKeyDialog slug={slug} onClose={() => setDialog(null)} onCreated={refresh} />
+        <NewKeyDialog
+          slug={slug}
+          namespaces={namespaces}
+          namespace={view.namespace}
+          onClose={() => setDialog(null)}
+          onCreated={refresh}
+        />
       ) : null}
       {dialog?.kind === "source" ? (
         <SourceEditor
@@ -554,6 +589,7 @@ function StringsPage() {
           slug={slug}
           request={dialog.request}
           knownTags={tags.map(({ tag }) => tag)}
+          knownNamespaces={namespaces}
           onClose={() => setDialog(null)}
           onFinished={(outcome) => {
             const { operationId, action } = dialog.request;

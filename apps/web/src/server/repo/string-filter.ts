@@ -23,6 +23,7 @@ export type StringFilter = {
   languages?: readonly string[];
   search?: string;
   tags?: TagFilter | null;
+  namespace?: string;
 };
 
 export const inJson = (column: Column, values: readonly string[]): SQL =>
@@ -83,6 +84,7 @@ export function matchingKeys(
   return [
     eq(stringKey.projectId, target.id),
     isNull(stringKey.deletedAt),
+    filter.namespace === undefined ? undefined : eq(stringKey.namespace, filter.namespace),
     search === ""
       ? undefined
       : or(

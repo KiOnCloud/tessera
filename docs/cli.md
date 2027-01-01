@@ -266,8 +266,8 @@ project's name in its address.
 | Request | Does |
 |---|---|
 | `GET /api/v1/projects/<project>/status` | Returns the project, its languages and the coverage of each language |
-| `POST /api/v1/projects/<project>/import` | Imports a file. The JSON body has `kind` (`source` or `translation`), `filename`, `text`, and for a translation `lang` and `status` (`review` or `approved`); a source file may set `deleteRemoved`. With `?dryRun=1` it returns the preview and writes nothing |
-| `GET /api/v1/projects/<project>/export?lang=<code>` | Returns the file of one language. `approvedOnly=1` leaves out translations in review |
+| `POST /api/v1/projects/<project>/import` | Imports a file. The JSON body has `kind` (`source` or `translation`), `filename`, `text`, and for a translation `lang` and `status` (`review` or `approved`); a source file may set `deleteRemoved`. `namespace` names the file of the project, `default` when left out. With `?dryRun=1` it returns the preview and writes nothing |
+| `GET /api/v1/projects/<project>/export?lang=<code>` | Returns the file of one language. `approvedOnly=1` leaves out translations in review, and `namespace=<name>` picks another file of the project than `default` |
 | `GET /api/v1/projects/<project>/checks` | Returns `findings`, how many translations were `checked`, and `nextCursor`. `?lang=<code>` looks at one language; pass `?cursor=` with `nextCursor` until it is null |
 | `GET /api/v1/projects/<project>/memory?part=<n>` | Returns one part of the translation memory as TMX. The header `x-tessera-parts` says how many parts there are |
 | `POST /api/v1/projects/<project>/memory` | Adds a TMX file to the memory. The JSON body has `filename` and `text`. Returns how many translations were `saved` and how many were `skipped` for each reason |

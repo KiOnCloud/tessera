@@ -1,4 +1,5 @@
 import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
+import { nameInProject } from "@tessera/core/namespaces";
 import { useState } from "react";
 import { describeOperation, describeUndo } from "~/components/strings/bulk-model";
 import { Button } from "~/components/ui/button";
@@ -123,7 +124,7 @@ function ActivityPage() {
                 {trash.keys.map((key) => (
                   <tr key={key.id}>
                     <th scope="row">
-                      <span className="row-title">{key.name}</span>
+                      <span className="row-title">{nameInProject(key)}</span>
                       <span className="muted">{key.sourceText}</span>
                     </th>
                     <td data-label="Translations">{key.translations}</td>

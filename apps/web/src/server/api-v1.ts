@@ -1,7 +1,16 @@
 import type { ApiChecks, ApiImport, ApiMemoryImportRequest, ApiStatus } from "@tessera/core/api";
 import { MAX_FILE_BYTES } from "@tessera/core/formats/types";
 import { importOf } from "./import-input";
-import { cursorOf, fields, InputError, language, oneOf, text, wholeText } from "./input";
+import {
+  cursorOf,
+  fields,
+  InputError,
+  language,
+  namespaceOf,
+  oneOf,
+  text,
+  wholeText,
+} from "./input";
 import type { Db } from "./platform";
 import { listFindings } from "./repo/checks";
 import {
@@ -12,16 +21,27 @@ import {
   previewSourceImport,
   previewTranslationImport,
 } from "./repo/files";
+import { listNamespaces } from "./repo/namespaces";
 import type { Project } from "./repo/projects";
 import { getCoverage, requireTargetLanguage } from "./repo/strings";
 
 const isOn = (value: string | null) => value === "1" || value === "true";
 
 export async function readStatus(db: Db, project: Project): Promise<ApiStatus> {
-  const coverage = await getCoverage(db, project);
+  const [coverage, namespaces] = await Promise.all([
+    getCoverage(db, project),
+    listNamespaces(db, project),
+  ]);
   const { name, slug, sourceLang, fileFormat, languages } = project;
   return {
-    project: { name, slug, sourceLang, fileFormat, languages },
+    project: {
+      name,
+      slug,
+      sourceLang,
+      fileFormat,
+      languages,
+      namespaces: namespaces.map(({ namespace }) => namespace),
+    },
     keys: coverage[0]?.total ?? 0,
     coverage,
   };
@@ -63,6 +83,7 @@ export async function exportFile(
     languages: [language(lang, "Language")],
     onlyApproved: isOn(query.get("approvedOnly")),
     missing: oneOf(query.get("missing") ?? "omit", ["empty", "omit"], "Missing translations"),
+    namespace: namespaceOf(query.get("namespace")),
   });
   if (file === undefined) throw new Error("the export produced no file");
   return file;

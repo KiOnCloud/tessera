@@ -71,6 +71,13 @@
       "when": 1798822743102,
       "tag": "0009_add_check_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798823219749,
+      "tag": "0010_add_namespaces",
+      "breakpoints": true
     }
   ]
 }

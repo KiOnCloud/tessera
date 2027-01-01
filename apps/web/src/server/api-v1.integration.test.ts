@@ -92,6 +92,7 @@ test("status lists the project and the coverage of each language", async () => {
       sourceLang: "en",
       fileFormat: "json-flat",
       languages: ["vi", "ja"],
+      namespaces: ["default"],
     },
     keys: 2,
     coverage: [

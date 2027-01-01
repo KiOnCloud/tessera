@@ -1,5 +1,8 @@
 declare module "tessera:test-db" {
   export function createTestDb(): Promise<import("../src/server/platform").Db>;
+  export function createTestDbBefore(
+    migration: string,
+  ): Promise<import("./older-test-db").OlderTestDb>;
 }
 
 declare namespace Cloudflare {

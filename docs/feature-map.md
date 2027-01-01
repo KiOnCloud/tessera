@@ -29,6 +29,7 @@ language of a project.
 | Invite link | The link that accepts an invitation. It works once, expires after 7 days, and only its hash is stored |
 | Project | One software product: a source language and its target languages |
 | Key | A named string in the product, such as `checkout.pay` |
+| Namespace | One translation file of a project, such as `checkout`. A key name is unique in its namespace. A project starts with one, `default` |
 | Source | The text of a key in the source language |
 | Context | A note telling translators where the string appears |
 | Placeholder | A variable inside a string, such as `{amount}` |
@@ -123,6 +124,7 @@ may translate and, with a status filter, only the tiles with that status.
 | Fill from memory | Anyone, in their languages | Puts the approved translation of the very same source text into Missing tiles as To review |
 | Clear | Anyone, in their languages | Removes the translations. History shows Cleared |
 | Add tags, Remove tags | Owner, developer | Changes the tags of the keys, up to 20 on a key and 500 in a project |
+| Move | Owner, developer | Puts the keys into another namespace with their translations. A key whose name is taken there, also by a deleted key, stays where it is |
 | Delete keys | Owner, developer | Moves the keys to the Trash |
 
 Before an action on tiles or a deletion runs, a dialog says how many items
@@ -264,6 +266,12 @@ nested JSON a dot in a key name separates groups. In ARB the `description` of
 |---|---|
 | A source file | New keys are added. A changed source text marks its translations Stale and sends approved ones back to To review. Keys that are not in the file stay, unless the person ticks the box to delete them |
 | A translation file | Imported as To review or as Approved. An approved import still runs the checks: a translation that fails one is imported as To review. Keys the project does not have and empty texts are skipped |
+
+A project can hold several files, each in its own namespace. An import goes into
+the namespace the person names, and a name that is not in use yet starts a new
+one. Keys that are not in the file are compared only within that namespace, and
+each namespace keeps its own layout. An export of every namespace is a zip with
+a folder for each.
 
 An export can hold only approved translations. A key without a translation
 either stays in the file with an empty text, or is left out. File names are

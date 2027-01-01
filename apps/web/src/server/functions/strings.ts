@@ -6,7 +6,9 @@ import {
   fields,
   language,
   languageList,
+  namespaceOf,
   oneOf,
+  optionalNamespace,
   optionalText,
   optionalWholeNumber,
   plainText,
@@ -15,6 +17,7 @@ import {
   text,
 } from "../input";
 import { platform } from "../platform";
+import { listNamespaces } from "../repo/namespaces";
 import { fillFromMemory } from "../repo/operations";
 import { requireProject } from "../repo/projects";
 import {
@@ -60,6 +63,7 @@ export const listStringsFn = createServerFn({ method: "GET" })
         body.languages === undefined ? undefined : languageList(body.languages, "Languages"),
       search: optionalText(body.search, "Search", 200) ?? undefined,
       tags: tagFilter(body.tags),
+      namespace: optionalNamespace(body.namespace),
       cursor: cursorOf(body.cursor),
       limit:
         optionalWholeNumber(body.limit, "Page size", { min: 1, max: MAX_PAGE_SIZE }) ?? undefined,
@@ -97,6 +101,7 @@ export const createKeyFn = createServerFn({ method: "POST" })
     return {
       ...slugOf(body),
       name: text(body.name, "Key name", KEY_NAME_LENGTH).trim(),
+      namespace: namespaceOf(body.namespace),
       ...sourceOf(body),
       tags: body.tags === undefined ? [] : tagList(body.tags),
     };
@@ -134,6 +139,15 @@ export const listTagsFn = createServerFn({ method: "GET" })
     guarded("string.list", async ({ data, membership }) => {
       const project = await requireProject(platform.db, membership.workspaceId, data.slug);
       return listTags(platform.db, project);
+    }),
+  );
+
+export const listNamespacesFn = createServerFn({ method: "GET" })
+  .validator((input: unknown) => slugOf(fields(input)))
+  .handler(
+    guarded("string.list", async ({ data, membership }) => {
+      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+      return listNamespaces(platform.db, project);
     }),
   );
 

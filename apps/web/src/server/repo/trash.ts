@@ -8,6 +8,7 @@ export const TRASH_PAGE = 100;
 
 export type DeletedKey = {
   id: string;
+  namespace: string;
   name: string;
   sourceText: string;
   deletedAt: Date | null;
@@ -23,6 +24,7 @@ export async function listTrash(
   const keys = await db
     .select({
       id: stringKey.id,
+      namespace: stringKey.namespace,
       name: stringKey.name,
       sourceText: stringKey.sourceText,
       deletedAt: stringKey.deletedAt,

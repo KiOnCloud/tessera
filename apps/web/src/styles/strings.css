@@ -461,6 +461,12 @@
   min-width: 0;
 }
 
+.strings-search.strings-namespace {
+  flex: 0 1 210px;
+  width: 210px;
+  min-width: 0;
+}
+
 .selection-bar,
 .undo-note {
   display: flex;
@@ -958,6 +964,7 @@ label.editor-section-title {
     flex-basis: 184px;
   }
 
+  .strings-search.strings-namespace,
   .strings-search.strings-tags {
     flex: 1 1 100%;
   }

@@ -6,4 +6,4 @@ export const TILE_ACTIONS = [
   "fix",
   "clear",
 ] as const;
-export const KEY_ACTIONS = ["tag", "untag", "delete"] as const;
+export const KEY_ACTIONS = ["tag", "untag", "move", "delete"] as const;

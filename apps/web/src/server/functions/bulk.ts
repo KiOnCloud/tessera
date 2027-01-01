@@ -10,8 +10,10 @@ import {
   InputError,
   idList,
   languageList,
+  namespaceOf,
   newId,
   oneOf,
+  optionalNamespace,
   optionalText,
   tagFilter,
   tagList,
@@ -47,6 +49,7 @@ function selectionOf(value: unknown): Selection {
         filter.languages === undefined ? undefined : languageList(filter.languages, "Languages"),
       search: optionalText(filter.search, "Search", 200) ?? undefined,
       tags: tagFilter(filter.tags),
+      namespace: optionalNamespace(filter.namespace),
     },
     cursor: cursorOf(given.cursor),
   };
@@ -98,9 +101,11 @@ export const changeKeysFn = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     const body = fields(input);
     const action = oneOf(body.action, KEY_ACTIONS, "Action");
-    const tags = action === "delete" ? [] : tagList(body.tags);
-    if (action !== "delete" && tags.length === 0) throw new InputError("Name at least one tag.");
-    return { ...requestOf(body), action, tags };
+    const namesTags = action === "tag" || action === "untag";
+    const tags = namesTags ? tagList(body.tags) : [];
+    if (namesTags && tags.length === 0) throw new InputError("Name at least one tag.");
+    const namespace = action === "move" ? namespaceOf(body.namespace) : undefined;
+    return { ...requestOf(body), action, tags, namespace };
   })
   .handler(
     guarded("key.bulk", async ({ data, user, membership }) => {

@@ -5,6 +5,7 @@ import { makeWorkspace, type Workspace } from "../../test/workspace";
 
 const warning: CheckFinding = {
   keyId: "1",
+  namespace: "default",
   key: "cart.title",
   lang: "vi",
   text: "Giỏ  hàng",

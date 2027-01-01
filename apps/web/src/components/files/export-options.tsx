@@ -2,7 +2,9 @@ import { Button } from "~/components/ui/button";
 import { SelectField } from "~/components/ui/field";
 import type { Project } from "~/server/repo/projects";
 
-export function ExportOptions({ project }: { project: Project }) {
+type ExportOptionsProps = { project: Project; namespaces: readonly string[] };
+
+export function ExportOptions({ project, namespaces }: ExportOptionsProps) {
   const languages = [
     { value: "all", label: "All languages, as a zip" },
     { value: project.sourceLang, label: `${project.sourceLang} (source)` },
@@ -18,6 +20,17 @@ export function ExportOptions({ project }: { project: Project }) {
       </p>
       <form method="get" action={`/api/p/${project.slug}/export`}>
         <SelectField label="Language" name="lang" defaultValue="all" options={languages} />
+        {namespaces.length > 1 ? (
+          <SelectField
+            label="Namespace"
+            name="namespace"
+            defaultValue=""
+            options={[
+              { value: "", label: "Every namespace, as a zip" },
+              ...namespaces.map((namespace) => ({ value: namespace, label: namespace })),
+            ]}
+          />
+        ) : null}
         <label className="check">
           <input type="checkbox" className="check-box" name="approved" value="1" />
           Only approved translations

@@ -6,6 +6,7 @@ export const LANGUAGE_TONES = 8;
 export const BOARD_STATUSES = ["missing", "review", "approved"] as const;
 
 export type BoardSearch = {
+  ns?: string;
   langs?: string;
   status?: TileStatus;
   q?: string;
@@ -21,6 +22,7 @@ export type BoardView = {
   status: TileStatus | null;
   search: string;
   tags: string;
+  namespace: string | null;
   selected: TileRef | null;
 };
 
@@ -29,6 +31,7 @@ export type BoardQuery = {
   languages?: string[];
   search?: string;
   tags?: string;
+  namespace?: string;
 };
 
 export type BoardCounts = { approved: number; review: number; missing: number; total: number };
@@ -47,12 +50,14 @@ export function readBoardSearch(input: Record<string, unknown>): BoardSearch {
   const langs = textOf(input.langs);
   const q = textOf(input.q);
   const tags = textOf(input.tags);
+  const ns = textOf(input.ns);
   const key = textOf(input.key);
   const lang = textOf(input.lang);
   if (langs !== undefined) search.langs = langs;
   if (isStatus(input.status)) search.status = input.status;
   if (q !== undefined) search.q = q;
   if (tags !== undefined) search.tags = tags;
+  if (ns !== undefined) search.ns = ns;
   if (key !== undefined && lang !== undefined) {
     search.key = key;
     search.lang = lang;
@@ -85,6 +90,7 @@ export function resolveView(
     status: search.status ?? null,
     search: search.q ?? "",
     tags: search.tags ?? "",
+    namespace: search.ns ?? null,
     selected,
   };
 }
@@ -95,6 +101,7 @@ export function toSearch(view: BoardView, defaults: readonly string[]): BoardSea
   if (view.status !== null) search.status = view.status;
   if (view.search.trim() !== "") search.q = view.search.trim();
   if (view.tags.trim() !== "") search.tags = view.tags.trim();
+  if (view.namespace !== null) search.ns = view.namespace;
   if (view.selected !== null) {
     search.key = view.selected.keyId;
     search.lang = view.selected.lang;
@@ -110,6 +117,7 @@ export function boardQuery(view: BoardView): BoardQuery {
   }
   if (view.search.trim() !== "") query.search = view.search.trim();
   if (view.tags.trim() !== "") query.tags = view.tags.trim();
+  if (view.namespace !== null) query.namespace = view.namespace;
   return query;
 }
 

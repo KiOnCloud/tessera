@@ -8,7 +8,7 @@ import flatVi from "../../../../../packages/core/fixtures/json-flat/vi.json?raw"
 import nestedEn from "../../../../../packages/core/fixtures/json-nested/en.json?raw";
 import nestedJa from "../../../../../packages/core/fixtures/json-nested/ja.json?raw";
 import { createProjectFixture, later, now } from "../../../test/project-fixture";
-import { project as projectTable, stringKey, translation, translationEvent } from "../db/schema";
+import { fileLayout, stringKey, translation, translationEvent } from "../db/schema";
 import type { Db } from "../platform";
 import {
   applySourceImport,
@@ -351,9 +351,9 @@ test("a file in another format than the project is imported, and the project kee
     now,
   );
   const [before] = await db
-    .select({ layout: projectTable.layout })
-    .from(projectTable)
-    .where(eq(projectTable.id, nested.id));
+    .select({ layout: fileLayout.layout })
+    .from(fileLayout)
+    .where(eq(fileLayout.projectId, nested.id));
 
   const flat = en(
     [
@@ -376,9 +376,9 @@ test("a file in another format than the project is imported, and the project kee
   await applySourceImport(db, nested, flat, keep, actorId, later);
 
   const [after] = await db
-    .select({ layout: projectTable.layout })
-    .from(projectTable)
-    .where(eq(projectTable.id, nested.id));
+    .select({ layout: fileLayout.layout })
+    .from(fileLayout)
+    .where(eq(fileLayout.projectId, nested.id));
   expect(after).toEqual(before);
   await applyTranslationImport(
     db,

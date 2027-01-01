@@ -36,6 +36,7 @@ const tile = (over: Partial<Tile> = {}): Tile => ({
 
 const row = (id: string, tiles: Record<string, Tile>): StringRow => ({
   id,
+  namespace: "default",
   name: `key.${id}`,
   sourceText: "Hello",
   context: null,
@@ -78,6 +79,7 @@ test("a link restores the languages, filter, search and selected tile it names",
     status: "missing",
     search: "pay",
     tags: "ios,-old",
+    namespace: null,
     selected: { keyId: "k1", lang: "de" },
   });
   expect(toSearch(view, defaults)).toEqual({
@@ -93,7 +95,14 @@ test("a link restores the languages, filter, search and selected tile it names",
 
 test("an empty link shows the default view and writes nothing back", () => {
   const view = resolveView({}, languages, defaults);
-  expect(view).toEqual({ shown: defaults, status: null, search: "", tags: "", selected: null });
+  expect(view).toEqual({
+    shown: defaults,
+    status: null,
+    search: "",
+    tags: "",
+    namespace: null,
+    selected: null,
+  });
   expect(toSearch(view, defaults)).toEqual({});
   expect(resolveView({ langs: "xx" }, languages, defaults).shown).toEqual(defaults);
   expect(resolveView({ key: "k1", lang: "fr" }, languages, defaults).selected).toBeNull();

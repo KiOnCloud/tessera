@@ -1,3 +1,4 @@
+import { DEFAULT_NAMESPACE, isNamespace, NAMESPACE_RULE } from "@tessera/core/namespaces";
 import { readTagFilter, readTags, TagError, type TagFilter } from "@tessera/core/tags";
 import { parseLanguageTags } from "./language-tags";
 
@@ -168,3 +169,12 @@ export function cursorOf(value: unknown): { name: string; id: string } | null {
   const cursor = fields(value);
   return { name: text(cursor.name, "Cursor", 200), id: text(cursor.id, "Cursor", 60) };
 }
+
+export function namespaceOf(value: unknown): string {
+  const given = optionalText(value, "Namespace", 200) ?? DEFAULT_NAMESPACE;
+  if (!isNamespace(given)) throw new InputError(NAMESPACE_RULE);
+  return given;
+}
+
+export const optionalNamespace = (value: unknown): string | undefined =>
+  optionalText(value, "Namespace", 200) === null ? undefined : namespaceOf(value);

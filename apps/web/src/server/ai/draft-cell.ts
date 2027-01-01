@@ -108,7 +108,12 @@ export async function draftCell(
     listGlossary(db, target),
     suggestFromMemory(db, target, { ...at, text: row.sourceText }, SAMPLES),
     readProjectContext(db, target),
-    listNearbyStrings(db, target, { name: row.name, lang: at.lang }, NEARBY_STRINGS),
+    listNearbyStrings(
+      db,
+      target,
+      { namespace: row.namespace, name: row.name, lang: at.lang },
+      NEARBY_STRINGS,
+    ),
     readPreviousVersion(db, at),
   ]);
   const samples =

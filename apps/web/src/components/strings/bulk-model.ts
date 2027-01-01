@@ -111,6 +111,15 @@ export const BULK_WORDING: Record<BulkAction | "draft", Wording> = {
     did: (count) => `Tags removed from ${keys(count)}.`,
     explains: "Separate tags with a comma, such as ios, release-2.",
   },
+  move: {
+    button: "Move…",
+    title: "Move to another namespace",
+    confirm: "Move",
+    willDo: (count) => `${keys(count)} will move.`,
+    did: (count) => `${keys(count)} moved to another namespace.`,
+    explains:
+      "A namespace is one file of the project. A name that is not in use yet starts a new one.",
+  },
   delete: {
     button: "Delete keys…",
     title: "Delete keys",
@@ -143,6 +152,9 @@ const SKIPPED: Record<SkipReason, (count: number) => string> = {
   "failed-check": (count) =>
     `${counted(count, "translation has", "translations have")} an error and ${count === 1 ? "is" : "are"} left out.`,
   "too-many-tags": (count) => `${counted(count, "key has", "keys have")} no room for more tags.`,
+  "already-there": (count) => `${counted(count, "key is", "keys are")} in that namespace already.`,
+  "name-taken": (count) =>
+    `${counted(count, "key has", "keys have")} a name that is taken there, maybe by a deleted key.`,
   "changed-meanwhile": (count) =>
     `${counted(count, "translation was", "translations were")} changed by somebody else meanwhile.`,
 };

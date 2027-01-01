@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { CheckFinding } from "@tessera/core/api";
+import { nameInProject } from "@tessera/core/namespaces";
 import { CHECK_DESCRIPTIONS, isConfigurable } from "@tessera/core/qa/index";
 import { languageName } from "~/components/strings/language-name";
 import { Button } from "~/components/ui/button";
@@ -38,7 +39,7 @@ export function FindingsTable(props: FindingsTableProps) {
                   search={{ langs: finding.lang, key: finding.keyId, lang: finding.lang }}
                   className="row-title"
                 >
-                  {finding.key}
+                  {nameInProject({ namespace: finding.namespace, name: finding.key })}
                 </Link>
                 <span className="finding-text" lang={finding.lang}>
                   {finding.text}

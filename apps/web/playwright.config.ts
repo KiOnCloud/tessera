@@ -55,6 +55,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      name: "namespaces",
+      testMatch: "namespaces.spec.ts",
+      dependencies: ["project"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "checks",
       testMatch: "checks.spec.ts",
       dependencies: ["project"],
