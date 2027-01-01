@@ -3,9 +3,23 @@ import type { Feature } from "./features";
 export const ROLES = ["owner", "developer", "translator"] as const;
 export type Role = (typeof ROLES)[number];
 
+export const PERMISSIONS = ["view", "translate", "review", "edit", "manage"] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+export const KEY_SCOPES = ["read", "write", "translate"] as const;
+export type KeyScope = (typeof KEY_SCOPES)[number];
+
+export type Access = { permission: Permission; languages: readonly string[] | null };
+
 type Rule = { feature?: Feature } & (
   | { scope: "account" }
   | { scope: "workspace"; roles: readonly Role[] }
+  | {
+      scope: "project";
+      needs: Permission;
+      roles?: readonly Role[];
+      keys?: readonly KeyScope[];
+    }
 );
 
 export const RULES = {
@@ -21,44 +35,47 @@ export const RULES = {
   "member.update": { scope: "workspace", roles: ["owner"] },
   "member.remove": { scope: "workspace", roles: ["owner"] },
   "invitation.cancel": { scope: "workspace", roles: ["owner"] },
-  "project.list": { scope: "workspace", roles: ROLES },
+  "project.read": { scope: "project", needs: "view" },
   "project.create": { scope: "workspace", roles: ["owner", "developer"] },
-  "project.update": { scope: "workspace", roles: ["owner", "developer"] },
-  "project.delete": { scope: "workspace", roles: ["owner"] },
-  "string.list": { scope: "workspace", roles: ROLES },
-  "key.create": { scope: "workspace", roles: ["owner", "developer"] },
-  "key.update": { scope: "workspace", roles: ["owner", "developer"] },
-  "key.delete": { scope: "workspace", roles: ["owner", "developer"] },
-  "key.bulk": { scope: "workspace", roles: ["owner", "developer"] },
-  "key.restore": { scope: "workspace", roles: ["owner", "developer"] },
-  "key.purge": { scope: "workspace", roles: ["owner", "developer"] },
-  "translation.bulk": { scope: "workspace", roles: ROLES },
-  "operation.list": { scope: "workspace", roles: ROLES },
-  "operation.undo": { scope: "workspace", roles: ROLES },
-  "translation.save": { scope: "workspace", roles: ROLES },
-  "translation.approve": { scope: "workspace", roles: ROLES },
-  "translation.draft": { scope: "workspace", roles: ROLES },
+  "project.update": { scope: "project", needs: "manage" },
+  "project.delete": { scope: "project", needs: "manage", roles: ["owner"] },
+  "project.status": { scope: "project", needs: "view", keys: ["read"] },
+  "string.list": { scope: "project", needs: "view" },
+  "key.create": { scope: "project", needs: "edit" },
+  "key.update": { scope: "project", needs: "edit" },
+  "key.delete": { scope: "project", needs: "edit" },
+  "key.bulk": { scope: "project", needs: "edit" },
+  "key.restore": { scope: "project", needs: "edit" },
+  "key.purge": { scope: "project", needs: "edit" },
+  "translation.bulk": { scope: "project", needs: "translate" },
+  "operation.list": { scope: "project", needs: "view" },
+  "operation.undo": { scope: "project", needs: "translate" },
+  "translation.save": { scope: "project", needs: "translate" },
+  "translation.approve": { scope: "project", needs: "review" },
+  "translation.draft": { scope: "project", needs: "translate" },
   "ai.status": { scope: "workspace", roles: ROLES },
-  "check.list": { scope: "workspace", roles: ROLES },
-  "check.ignore": { scope: "workspace", roles: ROLES },
-  "check.update": { scope: "workspace", roles: ["owner", "developer"] },
-  "memory.suggest": { scope: "workspace", roles: ROLES },
-  "memory.update": { scope: "workspace", roles: ["owner", "developer"] },
-  "memory.export": { scope: "workspace", roles: ["owner", "developer"] },
-  "glossary.list": { scope: "workspace", roles: ROLES },
-  "glossary.update": { scope: "workspace", roles: ["owner", "developer"] },
-  "file.import": { scope: "workspace", roles: ["owner", "developer"] },
-  "file.export": { scope: "workspace", roles: ["owner", "developer"] },
-  "apiKey.list": { scope: "workspace", roles: ["owner", "developer"] },
-  "apiKey.create": { scope: "workspace", roles: ["owner", "developer"] },
-  "apiKey.revoke": { scope: "workspace", roles: ["owner", "developer"] },
+  "check.list": { scope: "project", needs: "view", keys: ["read"] },
+  "check.ignore": { scope: "project", needs: "translate" },
+  "check.update": { scope: "project", needs: "manage" },
+  "memory.suggest": { scope: "project", needs: "translate" },
+  "memory.update": { scope: "project", needs: "edit", keys: ["write"] },
+  "memory.export": { scope: "project", needs: "edit", keys: ["read"] },
+  "glossary.list": { scope: "project", needs: "view" },
+  "glossary.update": { scope: "project", needs: "edit" },
+  "file.import": { scope: "project", needs: "edit", keys: ["write", "translate"] },
+  "file.export": { scope: "project", needs: "edit", keys: ["read"] },
+  "apiKey.list": { scope: "project", needs: "manage" },
+  "apiKey.create": { scope: "project", needs: "manage" },
+  "apiKey.revoke": { scope: "project", needs: "manage" },
 } as const satisfies Record<string, Rule>;
 
 export type Action = keyof typeof RULES;
-export type AccountAction = {
-  [A in Action]: (typeof RULES)[A] extends { scope: "account" } ? A : never;
+type ActionOf<Scope extends Rule["scope"]> = {
+  [A in Action]: (typeof RULES)[A] extends { scope: Scope } ? A : never;
 }[Action];
-export type WorkspaceAction = Exclude<Action, AccountAction>;
+export type AccountAction = ActionOf<"account">;
+export type WorkspaceAction = ActionOf<"workspace">;
+export type ProjectAction = ActionOf<"project">;
 
 export type SignedInUser = { id: string; email: string; name: string };
 export type Membership = {
@@ -66,10 +83,11 @@ export type Membership = {
   memberId: string;
   role: Role;
   languages: readonly string[];
+  chosenProjects: Readonly<Record<string, Access>> | null;
 };
 export type Identity = { user: SignedInUser; membership: Membership | null };
 export type Actor = { user: SignedInUser; membership: Membership };
-export type Authorized<A extends Action> = A extends WorkspaceAction
+export type Authorized<A extends AccountAction | WorkspaceAction> = A extends WorkspaceAction
   ? Actor
   : { user: SignedInUser };
 
@@ -83,20 +101,79 @@ export class AuthzError extends Error {
   }
 }
 
-export function isRole(value: unknown): value is Role {
-  return ROLES.some((role) => role === value);
+const isOneOf =
+  <T extends string>(known: readonly T[]) =>
+  (value: unknown): value is T =>
+    known.some((entry) => entry === value);
+
+export const isRole = isOneOf(ROLES);
+export const isPermission = isOneOf(PERMISSIONS);
+export const isKeyScope = isOneOf(KEY_SCOPES);
+
+const EVERYTHING: Access = { permission: "manage", languages: null };
+
+const rank = (permission: Permission) => PERMISSIONS.indexOf(permission);
+
+export const takesLanguages = (permission: Permission): boolean =>
+  permission === "translate" || permission === "review";
+
+export function accessTo(
+  membership: Pick<Membership, "role" | "languages" | "chosenProjects">,
+  projectId: string,
+): Access | null {
+  if (membership.role === "owner") return EVERYTHING;
+  const chosen = membership.chosenProjects;
+  if (chosen !== null) {
+    return Object.hasOwn(chosen, projectId) ? (chosen[projectId] ?? null) : null;
+  }
+  return membership.role === "developer"
+    ? EVERYTHING
+    : { permission: "review", languages: membership.languages };
 }
+
+export const allows = (access: Access, needed: Permission): boolean =>
+  rank(access.permission) >= rank(needed);
+
+export const mayTranslate = (
+  access: Access,
+  lang: string,
+  needed: "translate" | "review" = "translate",
+): boolean =>
+  allows(access, needed) && (access.languages === null || access.languages.includes(lang));
+
+export function requireLanguage(
+  access: Access,
+  lang: string,
+  needed: "translate" | "review" = "translate",
+): void {
+  if (mayTranslate(access, lang, needed)) return;
+  throw new AuthzError(
+    403,
+    allows(access, needed)
+      ? `You are not assigned to translate ${lang}.`
+      : refusalOf(access, needed),
+  );
+}
+
+const ABLE: Record<Permission, string> = {
+  view: "only view",
+  translate: "translate in",
+  review: "translate and review in",
+  edit: "edit",
+  manage: "manage",
+};
+
+const refusalOf = (access: Access, needed: Permission) =>
+  `You can ${ABLE[access.permission]} this project, and this takes the right to ${needed}. Ask a workspace owner to change it.`;
 
 export function can(role: Role, action: WorkspaceAction): boolean {
   const roles: readonly Role[] = RULES[action].roles;
   return roles.includes(role);
 }
 
-export function mayTranslate(
-  membership: Pick<Membership, "role" | "languages">,
-  lang: string,
-): boolean {
-  return membership.role !== "translator" || membership.languages.includes(lang);
+export function canInProject(role: Role, access: Access, action: ProjectAction): boolean {
+  const rule: Extract<Rule, { scope: "project" }> = RULES[action];
+  return allows(access, rule.needs) && (rule.roles?.includes(role) ?? true);
 }
 
 export function featureOf(action: Action): Feature | undefined {
@@ -104,26 +181,53 @@ export function featureOf(action: Action): Feature | undefined {
   return rule.feature;
 }
 
-export function authorize<A extends Action>(action: A, identity: Identity | null): Authorized<A>;
+export function authorize<A extends AccountAction | WorkspaceAction>(
+  action: A,
+  identity: Identity | null,
+): Authorized<A>;
 export function authorize(
-  action: Action,
+  action: AccountAction | WorkspaceAction,
   identity: Identity | null,
 ): Actor | { user: SignedInUser } {
-  if (identity === null) {
-    throw new AuthzError(401, "Sign in to continue.");
-  }
-  const rule: Rule = RULES[action];
-  if (rule.scope === "account") {
-    return { user: identity.user };
-  }
+  if (identity === null) throw new AuthzError(401, "Sign in to continue.");
+  const rule: Exclude<Rule, { scope: "project" }> = RULES[action];
+  if (rule.scope === "account") return { user: identity.user };
+  const actor = requireMember(identity);
+  if (!rule.roles.includes(actor.membership.role)) throw roleRefused(actor.membership.role, action);
+  return actor;
+}
+
+const roleRefused = (role: Role, action: Action) =>
+  new AuthzError(403, `Your role (${role}) is not allowed to do this (${action}).`);
+
+export function requireMember(identity: Identity | null): Actor {
+  if (identity === null) throw new AuthzError(401, "Sign in to continue.");
   if (identity.membership === null) {
     throw new AuthzError(403, "You are not a member of the selected workspace.");
   }
-  if (!rule.roles.includes(identity.membership.role)) {
-    throw new AuthzError(
-      403,
-      `Your role (${identity.membership.role}) is not allowed to do this (${action}).`,
-    );
-  }
   return { user: identity.user, membership: identity.membership };
+}
+
+export function authorizeInProject(action: ProjectAction, role: Role, access: Access): void {
+  if (canInProject(role, access, action)) return;
+  const { needs } = RULES[action];
+  throw allows(access, needs)
+    ? roleRefused(role, action)
+    : new AuthzError(403, refusalOf(access, needs));
+}
+
+export function authorizeKey(action: ProjectAction, scopes: readonly KeyScope[]): void {
+  const rule: Extract<Rule, { scope: "project" }> = RULES[action];
+  if (rule.keys === undefined) {
+    throw new AuthzError(403, `An API key is not allowed to do this (${action}).`);
+  }
+  requireScope(scopes, rule.keys);
+}
+
+export function requireScope(held: readonly KeyScope[], anyOf: readonly KeyScope[]): void {
+  if (anyOf.some((scope) => held.includes(scope))) return;
+  throw new AuthzError(
+    403,
+    `This API key may ${held.join(" and ")}, and this takes the scope ${anyOf.join(" or ")}. Create a key with that scope in the project's settings.`,
+  );
 }

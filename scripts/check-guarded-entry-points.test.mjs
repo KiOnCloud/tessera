@@ -38,25 +38,38 @@ describe("server functions", () => {
     const found = scan(
       'export const invite = createServerFn().handler(guarded("member.invite", async () => 1));\n',
     );
-    expect(found).toEqual({ unguarded: [], publicNames: [] });
+    expect(found).toEqual({ unguarded: [], untyped: [], publicNames: [] });
+  });
+
+  test("a function about a project says that it needs one", () => {
+    const withInput = (/** @type {string} */ input) =>
+      scan(
+        `export const save = createServerFn().validator((${input}) => input).handler(guardedProject("key.update", run));\n`,
+      ).untyped;
+    expect(withInput("input: unknown")).toEqual([{ name: "save", line: 1 }]);
+    expect(withInput("input: ProjectInput")).toEqual([]);
   });
 
   test("publicFn handlers pass and are listed as public", () => {
     const found = scan(
       'export const signIn = createServerFn().handler(publicFn("visitors sign in", async () => 1));\n',
     );
-    expect(found).toEqual({ unguarded: [], publicNames: ["signIn"] });
+    expect(found).toEqual({ unguarded: [], untyped: [], publicNames: ["signIn"] });
   });
 
   test("a .handler call on something else is ignored", () => {
-    expect(scan("emitter.handler(() => 1);\n")).toEqual({ unguarded: [], publicNames: [] });
+    expect(scan("emitter.handler(() => 1);\n")).toEqual({
+      unguarded: [],
+      untyped: [],
+      publicNames: [],
+    });
   });
 });
 
 describe("server routes", () => {
   test("a bare method handler is reported by its method", () => {
     const found = scan(
-      'export const Route = createFileRoute("/api/x")({ server: { handlers: { GET: async () => new Response(), POST: guardedRoute("key.use", run) } } });\n',
+      'export const Route = createFileRoute("/api/x")({ server: { handlers: { GET: async () => new Response(), POST: guardedProjectRoute("key.use", run) } } });\n',
     );
     expect(found.unguarded).toEqual([{ name: "GET", line: 1 }]);
   });
@@ -65,14 +78,14 @@ describe("server routes", () => {
     const found = scan(
       'export const Route = createFileRoute("/api/v1/x")({ server: { handlers: { GET: guardedKeyRoute("file.export", run), POST: keyRoute("file.import", run) } } });\n',
     );
-    expect(found).toEqual({ unguarded: [{ name: "POST", line: 1 }], publicNames: [] });
+    expect(found).toEqual({ unguarded: [{ name: "POST", line: 1 }], untyped: [], publicNames: [] });
   });
 
   test("publicRoute handlers are listed as public", () => {
     const found = scan(
       'export const Route = createFileRoute("/api/x")({ server: { handlers: { GET: publicRoute("uptime probe", run) } } });\n',
     );
-    expect(found).toEqual({ unguarded: [], publicNames: ["GET"] });
+    expect(found).toEqual({ unguarded: [], untyped: [], publicNames: ["GET"] });
   });
 });
 

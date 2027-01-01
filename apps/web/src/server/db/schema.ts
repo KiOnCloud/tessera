@@ -10,6 +10,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import { type Access, type KeyScope, PERMISSIONS } from "../authz";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -104,6 +105,9 @@ export const member = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     role: text("role").notNull().default("translator"),
     createdAt: timestamp("created_at").notNull(),
+    onlyChosenProjects: integer("only_chosen_projects", { mode: "boolean" })
+      .notNull()
+      .default(false),
   },
   (table) => [
     index("member_workspace_id_idx").on(table.organizationId),
@@ -150,6 +154,7 @@ export const inviteLink = sqliteTable("invite_link", {
     .references(() => invitation.id, { onDelete: "cascade" }),
   tokenHash: text("token_hash").notNull().unique(),
   languages: text("languages", { mode: "json" }).$type<string[]>().notNull(),
+  projects: text("projects", { mode: "json" }).$type<Record<string, Access>>(),
 });
 
 export const project = sqliteTable(
@@ -186,6 +191,24 @@ export const projectLanguage = sqliteTable(
     checks: text("checks", { mode: "json" }).$type<CheckSettings>().notNull().default({}),
   },
   (table) => [primaryKey({ columns: [table.projectId, table.lang] })],
+);
+
+export const projectAccess = sqliteTable(
+  "project_access",
+  {
+    memberId: text("member_id")
+      .notNull()
+      .references(() => member.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    permission: text("permission", { enum: PERMISSIONS }).notNull(),
+    languages: text("languages", { mode: "json" }).$type<string[]>(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.memberId, table.projectId] }),
+    index("project_access_project_idx").on(table.projectId),
+  ],
 );
 
 export const memoryEntry = sqliteTable(
@@ -390,6 +413,11 @@ export const apiKey = sqliteTable(
     createdAt: timestamp("created_at").notNull(),
     lastUsedAt: timestamp("last_used_at"),
     revokedAt: timestamp("revoked_at"),
+    scopes: text("scopes", { mode: "json" })
+      .$type<KeyScope[]>()
+      .notNull()
+      .default(["read", "write"]),
+    createdBy: text("created_by"),
   },
   (table) => [
     index("api_key_project_id_idx").on(table.projectId),

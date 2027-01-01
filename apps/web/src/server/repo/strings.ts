@@ -15,7 +15,7 @@ import {
 import { and, count, desc, eq, gt, inArray, isNull, lt, ne, notExists, sql } from "drizzle-orm";
 import { runBatch, type Statement } from "../db/batch";
 import { chunkRows } from "../db/chunk";
-import { project, stringKey, translation, translationEvent, user } from "../db/schema";
+import { stringKey, translation, translationEvent, user } from "../db/schema";
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { hashSource } from "../source-hash";
@@ -165,17 +165,12 @@ export async function createKey(
   return restored.key;
 }
 
-export async function findKey(db: Db, workspaceId: string, keyId: string): Promise<Key> {
+export async function findKey(db: Db, target: Project, keyId: string): Promise<Key> {
   const [key] = await db
     .select(liveKeyColumns)
     .from(stringKey)
-    .innerJoin(project, eq(project.id, stringKey.projectId))
     .where(
-      and(
-        eq(stringKey.id, keyId),
-        eq(project.workspaceId, workspaceId),
-        isNull(stringKey.deletedAt),
-      ),
+      and(eq(stringKey.id, keyId), eq(stringKey.projectId, target.id), isNull(stringKey.deletedAt)),
     );
   if (key === undefined) {
     throw new Refusal(404, "This key does not exist, or it was deleted.");
@@ -250,22 +245,17 @@ async function writeSource(
 
 export async function updateSource(
   db: Db,
-  workspaceId: string,
+  target: Project,
   input: { keyId: string } & Omit<NewKey, "name">,
   actorId: string | null,
   now: Date,
 ): Promise<{ key: Key; sentBackToReview: number }> {
-  const key = await findKey(db, workspaceId, input.keyId);
+  const key = await findKey(db, target, input.keyId);
   return writeSource(db, key, input, actorId, now);
 }
 
-export async function deleteKey(
-  db: Db,
-  workspaceId: string,
-  keyId: string,
-  now: Date,
-): Promise<void> {
-  const key = await findKey(db, workspaceId, keyId);
+export async function deleteKey(db: Db, target: Project, keyId: string, now: Date): Promise<void> {
+  const key = await findKey(db, target, keyId);
   await db.update(stringKey).set({ deletedAt: now }).where(eq(stringKey.id, key.id));
 }
 
@@ -323,7 +313,7 @@ export async function saveTranslation(
   now: Date,
 ): Promise<Cell> {
   requireTargetLanguage(target, input.lang);
-  const key = await findKeyInProject(db, target, input.keyId);
+  const key = await findKey(db, target, input.keyId);
   const at = { keyId: key.id, lang: input.lang };
   const result = saveDraft(await readCell(db, key.id, input.lang), input.text, input.origin);
   if (!result.ok) throw new Refusal(400, result.reason);
@@ -339,7 +329,7 @@ export async function approveTranslation(
   now: Date,
 ): Promise<Cell> {
   requireTargetLanguage(target, input.lang);
-  const key = await findKeyInProject(db, target, input.keyId);
+  const key = await findKey(db, target, input.keyId);
   const at = { keyId: key.id, lang: input.lang };
   const current = await readCell(db, key.id, input.lang);
   const text = input.text ?? current?.text ?? "";
@@ -357,14 +347,6 @@ export async function approveTranslation(
     throw new Refusal(status, result.reason);
   }
   return applyTransition(db, at, result, actorId, now);
-}
-
-async function findKeyInProject(db: Db, target: Project, keyId: string): Promise<Key> {
-  const key = await findKey(db, target.workspaceId, keyId);
-  if (key.projectId !== target.id) {
-    throw new Refusal(404, "This key does not exist, or it was deleted.");
-  }
-  return key;
 }
 
 export async function listStrings(
@@ -454,7 +436,7 @@ function toStringRow(
 }
 
 export async function getString(db: Db, target: Project, keyId: string): Promise<StringRow> {
-  const key = await findKeyInProject(db, target, keyId);
+  const key = await findKey(db, target, keyId);
   return toStringRow(key, await readDetails(db, target, [key.id]));
 }
 
@@ -621,7 +603,7 @@ export async function getHistory(
   target: Project,
   at: { keyId: string; lang: string },
 ): Promise<HistoryEvent[]> {
-  const key = await findKeyInProject(db, target, at.keyId);
+  const key = await findKey(db, target, at.keyId);
   return db
     .select({
       id: translationEvent.id,

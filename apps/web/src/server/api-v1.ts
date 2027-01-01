@@ -1,5 +1,6 @@
 import type { ApiChecks, ApiImport, ApiMemoryImportRequest, ApiStatus } from "@tessera/core/api";
 import { MAX_FILE_BYTES } from "@tessera/core/formats/types";
+import { type KeyScope, requireScope } from "./authz";
 import { importOf } from "./import-input";
 import {
   cursorOf,
@@ -52,9 +53,11 @@ export async function importFile(
   project: Project,
   body: unknown,
   query: URLSearchParams,
+  scopes: readonly KeyScope[],
   now: Date,
 ): Promise<ApiImport> {
   const data = importOf(fields(body), project.fileFormat);
+  requireScope(scopes, data.kind === "source" ? ["write"] : ["write", "translate"]);
   if (isOn(query.get("dryRun"))) {
     const preview =
       data.kind === "source"

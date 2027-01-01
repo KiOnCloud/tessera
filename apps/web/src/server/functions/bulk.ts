@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
+import { isReview, KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
 import { CHECK_IDS } from "@tessera/core/qa/index";
-import { AuthzError, can, type Membership, mayTranslate } from "../authz";
-import { guarded } from "../guard";
+import { AuthzError, allows, mayTranslate } from "../authz";
+import { guardedProject } from "../guard";
 import {
   cursorOf,
   fields,
@@ -15,6 +15,7 @@ import {
   oneOf,
   optionalNamespace,
   optionalText,
+  type ProjectInput,
   tagFilter,
   tagList,
   text,
@@ -29,7 +30,6 @@ import {
   type Selection,
   undoOperation,
 } from "../repo/operations";
-import { requireProject } from "../repo/projects";
 import { listTrash, restoreKeys } from "../repo/trash";
 
 const STATUSES = ["missing", "review", "approved"] as const;
@@ -63,11 +63,8 @@ const requestOf = (body: Record<string, unknown>) => ({
   dryRun: flag(body.dryRun, "Dry run"),
 });
 
-const projectOf = (membership: Membership, slug: string) =>
-  requireProject(platform.db, membership.workspaceId, slug);
-
 export const changeTilesFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
       ...requestOf(body),
@@ -83,12 +80,15 @@ export const changeTilesFn = createServerFn({ method: "POST" })
     };
   })
   .handler(
-    guarded("translation.bulk", async ({ data, user, membership }) => {
-      const languages = data.languages.filter((lang) => mayTranslate(membership, lang));
+    guardedProject("translation.bulk", async ({ data, user, project, access }) => {
+      const needed = isReview(data.action) ? "review" : "translate";
+      if (!allows(access, needed)) {
+        throw new AuthzError(403, "You can translate in this project, but not approve.");
+      }
+      const languages = data.languages.filter((lang) => mayTranslate(access, lang));
       if (languages.length === 0) {
         throw new AuthzError(403, "You are not assigned to translate any language shown.");
       }
-      const project = await projectOf(membership, data.slug);
       return changeTiles(
         platform.db,
         project,
@@ -99,7 +99,7 @@ export const changeTilesFn = createServerFn({ method: "POST" })
   );
 
 export const changeKeysFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     const action = oneOf(body.action, KEY_ACTIONS, "Action");
     const namesTags = action === "tag" || action === "untag";
@@ -109,8 +109,7 @@ export const changeKeysFn = createServerFn({ method: "POST" })
     return { ...requestOf(body), action, tags, namespace };
   })
   .handler(
-    guarded("key.bulk", async ({ data, user, membership }) => {
-      const project = await projectOf(membership, data.slug);
+    guardedProject("key.bulk", async ({ data, user, project }) => {
       return changeKeys(platform.db, project, data, {
         id: data.operationId,
         actorId: user.id,
@@ -120,7 +119,7 @@ export const changeKeysFn = createServerFn({ method: "POST" })
   );
 
 export const undoOperationFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
       slug: text(body.slug, "Project", 60),
@@ -128,16 +127,15 @@ export const undoOperationFn = createServerFn({ method: "POST" })
     };
   })
   .handler(
-    guarded("operation.undo", async ({ data, user, membership }) => {
-      const project = await projectOf(membership, data.slug);
+    guardedProject("operation.undo", async ({ data, user, project, access }) => {
       return undoOperation(
         platform.db,
         project,
         data.operationId,
         {
           actorId: user.id,
-          mayUndoOthers: can(membership.role, "key.bulk"),
-          mayTranslate: (lang) => mayTranslate(membership, lang),
+          mayUndoOthers: allows(access, "edit"),
+          mayTranslate: (lang) => mayTranslate(access, lang),
         },
         new Date(),
       );
@@ -145,11 +143,10 @@ export const undoOperationFn = createServerFn({ method: "POST" })
   );
 
 export const getActivityFn = createServerFn({ method: "GET" })
-  .validator((input: unknown) => ({ slug: text(fields(input).slug, "Project", 60) }))
+  .validator((input: ProjectInput) => ({ slug: text(fields(input).slug, "Project", 60) }))
   .handler(
-    guarded("operation.list", async ({ data, user, membership }) => {
-      const project = await projectOf(membership, data.slug);
-      const manages = can(membership.role, "key.restore");
+    guardedProject("operation.list", async ({ user, project, access }) => {
+      const manages = allows(access, "edit");
       const [operations, trash] = await Promise.all([
         listRecentOperations(platform.db, project, new Date()),
         manages ? listTrash(platform.db, project) : null,
@@ -165,7 +162,7 @@ export const getActivityFn = createServerFn({ method: "GET" })
   );
 
 export const purgeKeysFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
       slug: text(body.slug, "Project", 60),
@@ -173,14 +170,13 @@ export const purgeKeysFn = createServerFn({ method: "POST" })
     };
   })
   .handler(
-    guarded("key.purge", async ({ data, membership }) => {
-      const project = await projectOf(membership, data.slug);
+    guardedProject("key.purge", async ({ data, project }) => {
       await purgeKeys(platform.db, project, data.keyIds);
     }),
   );
 
 export const restoreKeysFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
       slug: text(body.slug, "Project", 60),
@@ -188,8 +184,7 @@ export const restoreKeysFn = createServerFn({ method: "POST" })
     };
   })
   .handler(
-    guarded("key.restore", async ({ data, membership }) => {
-      const project = await projectOf(membership, data.slug);
+    guardedProject("key.restore", async ({ data, project }) => {
       await restoreKeys(platform.db, project, data.keyIds);
     }),
   );

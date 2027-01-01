@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { FILE_FORMAT_IDS } from "@tessera/core/formats/types";
-import { can } from "../authz";
-import { guarded } from "../guard";
-import { fields, language, languageList, oneOf, text } from "../input";
+import { type Access, canInProject } from "../authz";
+import { guarded, guardedProject } from "../guard";
+import { fields, language, languageList, oneOf, type ProjectInput, slugOf, text } from "../input";
 import { runJobsSoon } from "../jobs/due";
 import { platform } from "../platform";
 import { deleteProject } from "../repo/deletion";
@@ -12,33 +12,30 @@ import {
   type Project,
   removeProjectLanguage,
   renameProject,
-  requireProject,
 } from "../repo/projects";
 import { type Coverage, getCoverage } from "../repo/strings";
 
 const PROJECT_NAME_LENGTH = 80;
 
-export type ProjectPage = { project: Project; canManage: boolean; canDelete: boolean };
-
-const slugOf = (input: unknown) => ({ slug: text(fields(input).slug, "Project", 60) });
+export type ProjectPage = { project: Project; access: Access; canDelete: boolean };
 
 export const getProjectFn = createServerFn({ method: "GET" })
   .validator(slugOf)
   .handler(
-    guarded("project.list", async ({ data, membership }): Promise<ProjectPage> => {
-      return {
-        project: await requireProject(platform.db, membership.workspaceId, data.slug),
-        canManage: can(membership.role, "project.update"),
-        canDelete: can(membership.role, "project.delete"),
-      };
-    }),
+    guardedProject(
+      "project.read",
+      async ({ membership, project, access }): Promise<ProjectPage> => ({
+        project,
+        access,
+        canDelete: canInProject(membership.role, access, "project.delete"),
+      }),
+    ),
   );
 
 export const getCoverageFn = createServerFn({ method: "GET" })
   .validator(slugOf)
   .handler(
-    guarded("string.list", async ({ data, membership }): Promise<Coverage[]> => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("string.list", async ({ project }): Promise<Coverage[]> => {
       return getCoverage(platform.db, project);
     }),
   );
@@ -59,37 +56,36 @@ export const createProjectFn = createServerFn({ method: "POST" })
         platform.db,
         { ...data, workspaceId: membership.workspaceId },
         new Date(),
+        membership.chosenProjects === null ? undefined : membership.memberId,
       );
       return { slug: created.slug };
     }),
   );
 
 export const renameProjectFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => ({
+  .validator((input: ProjectInput) => ({
     ...slugOf(input),
     name: text(fields(input).name, "Project name", PROJECT_NAME_LENGTH),
   }))
   .handler(
-    guarded("project.update", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("project.update", async ({ data, project }) => {
       await renameProject(platform.db, project, data.name);
     }),
   );
 
 export const deleteProjectFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => ({
+  .validator((input: ProjectInput) => ({
     ...slugOf(input),
     name: text(fields(input).name, "Project name", PROJECT_NAME_LENGTH),
   }))
   .handler(
-    guarded("project.delete", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("project.delete", async ({ data, project }) => {
       await deleteProject(platform.db, project, data.name, new Date());
       runJobsSoon();
     }),
   );
 
-const languageOfProject = (input: unknown) => ({
+const languageOfProject = (input: ProjectInput) => ({
   ...slugOf(input),
   lang: language(fields(input).lang, "Language"),
 });
@@ -97,8 +93,7 @@ const languageOfProject = (input: unknown) => ({
 export const addProjectLanguageFn = createServerFn({ method: "POST" })
   .validator(languageOfProject)
   .handler(
-    guarded("project.update", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("project.update", async ({ data, project }) => {
       await addProjectLanguage(platform.db, project, data.lang);
     }),
   );
@@ -106,8 +101,7 @@ export const addProjectLanguageFn = createServerFn({ method: "POST" })
 export const removeProjectLanguageFn = createServerFn({ method: "POST" })
   .validator(languageOfProject)
   .handler(
-    guarded("project.update", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("project.update", async ({ data, project }) => {
       await removeProjectLanguage(platform.db, project, data.lang);
     }),
   );

@@ -1,4 +1,4 @@
-import { KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
+import { isReview, KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
 import { Button } from "~/components/ui/button";
 import {
   type BoardSelection,
@@ -11,6 +11,7 @@ import {
 type SelectionBarProps = {
   selection: BoardSelection;
   mayTranslate: boolean;
+  mayReview: boolean;
   canManage: boolean;
   onSelectAll: () => void;
   onClear: () => void;
@@ -18,10 +19,10 @@ type SelectionBarProps = {
 };
 
 export function SelectionBar(props: SelectionBarProps) {
-  const { selection, mayTranslate, canManage, onSelectAll, onClear, onPick } = props;
+  const { selection, mayTranslate, mayReview, canManage, onSelectAll, onClear, onPick } = props;
   if (isEmptySelection(selection)) return null;
   const actions: readonly BulkAction[] = [
-    ...(mayTranslate ? TILE_ACTIONS : []),
+    ...(mayTranslate ? TILE_ACTIONS.filter((action) => mayReview || !isReview(action)) : []),
     ...(canManage ? KEY_ACTIONS : []),
   ];
   return (

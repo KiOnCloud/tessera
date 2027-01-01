@@ -11,6 +11,7 @@ import { findProjectById, type Project } from "./projects";
 import { createKey, deleteKey, getString, listStrings, saveTranslation } from "./strings";
 
 const none = new URLSearchParams();
+const full = ["read", "write"] as const;
 const everyKey = { filter: {}, cursor: null };
 
 const pushed = (
@@ -31,6 +32,7 @@ const pushed = (
       ...more,
     },
     none,
+    full,
     now,
   );
 
@@ -63,6 +65,7 @@ test("files of a project hold the same key name without touching each other", as
       namespace: "mobile",
     },
     none,
+    full,
     now,
   );
   const exported = (query: Record<string, string>) =>
@@ -107,7 +110,7 @@ test("keys move with their translations, a taken name stays, and undo brings the
     null,
     now,
   );
-  await deleteKey(db, project.workspaceId, gone.id, now);
+  await deleteKey(db, project, gone.id, now);
   const free = (await listStrings(db, project, { search: "free" })).rows[0]?.id ?? "";
   await saveTranslation(db, project, { keyId: free, lang: "vi", text: "Miễn phí" }, null, now);
 

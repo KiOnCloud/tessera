@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { AuthzError, mayTranslate } from "../authz";
-import { guarded } from "../guard";
+import { mayTranslate, requireLanguage } from "../authz";
+import { guardedProject } from "../guard";
 import {
   cursorOf,
   fields,
@@ -11,7 +11,9 @@ import {
   optionalNamespace,
   optionalText,
   optionalWholeNumber,
+  type ProjectInput,
   plainText,
+  slugOf,
   tagFilter,
   tagList,
   text,
@@ -19,7 +21,6 @@ import {
 import { platform } from "../platform";
 import { listNamespaces } from "../repo/namespaces";
 import { fillFromMemory } from "../repo/operations";
-import { requireProject } from "../repo/projects";
 import {
   approveTranslation,
   createKey,
@@ -38,14 +39,13 @@ const TEXT_LENGTH = 10_000;
 const CONTEXT_LENGTH = 1000;
 const tileStatuses = ["missing", "review", "approved"] as const;
 
-const slugOf = (body: Record<string, unknown>) => ({ slug: text(body.slug, "Project", 60) });
-const keyOf = (body: Record<string, unknown>) => ({
-  ...slugOf(body),
-  keyId: text(body.keyId, "Key", 60),
+const keyOf = (input: ProjectInput) => ({
+  ...slugOf(input),
+  keyId: text(input.keyId, "Key", 60),
 });
-const tileOf = (body: Record<string, unknown>) => ({
-  ...keyOf(body),
-  lang: language(body.lang, "Language"),
+const tileOf = (input: ProjectInput) => ({
+  ...keyOf(input),
+  lang: language(input.lang, "Language"),
 });
 const sourceOf = (body: Record<string, unknown>) => ({
   sourceText: text(body.sourceText, "Source text", TEXT_LENGTH),
@@ -54,10 +54,10 @@ const sourceOf = (body: Record<string, unknown>) => ({
 });
 
 export const listStringsFn = createServerFn({ method: "GET" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
-      ...slugOf(body),
+      ...slugOf(input),
       status: body.status === undefined ? undefined : oneOf(body.status, tileStatuses, "Status"),
       languages:
         body.languages === undefined ? undefined : languageList(body.languages, "Languages"),
@@ -70,36 +70,33 @@ export const listStringsFn = createServerFn({ method: "GET" })
     };
   })
   .handler(
-    guarded("string.list", async ({ data, membership }) => {
+    guardedProject("string.list", async ({ data, project }) => {
       const { slug, ...query } = data;
-      const project = await requireProject(platform.db, membership.workspaceId, slug);
       return listStrings(platform.db, project, query);
     }),
   );
 
 export const getStringFn = createServerFn({ method: "GET" })
-  .validator((input: unknown) => keyOf(fields(input)))
+  .validator((input: ProjectInput) => keyOf(input))
   .handler(
-    guarded("string.list", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("string.list", async ({ data, project }) => {
       return getString(platform.db, project, data.keyId);
     }),
   );
 
 export const getHistoryFn = createServerFn({ method: "GET" })
-  .validator((input: unknown) => tileOf(fields(input)))
+  .validator((input: ProjectInput) => tileOf(input))
   .handler(
-    guarded("string.list", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("string.list", async ({ data, project }) => {
       return getHistory(platform.db, project, data);
     }),
   );
 
 export const createKeyFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
-      ...slugOf(body),
+      ...slugOf(input),
       name: text(body.name, "Key name", KEY_NAME_LENGTH).trim(),
       namespace: namespaceOf(body.namespace),
       ...sourceOf(body),
@@ -107,9 +104,8 @@ export const createKeyFn = createServerFn({ method: "POST" })
     };
   })
   .handler(
-    guarded("key.create", async ({ data, user, membership }) => {
+    guardedProject("key.create", async ({ data, user, project }) => {
       const { slug, tags, ...key } = data;
-      const project = await requireProject(platform.db, membership.workspaceId, slug);
       const created = await createKey(platform.db, project, key, user.id, new Date());
       await replaceKeyTags(platform.db, project, created.id, tags);
       await fillFromMemory(platform.db, project, [created.id], {
@@ -121,86 +117,79 @@ export const createKeyFn = createServerFn({ method: "POST" })
   );
 
 export const setKeyTagsFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
-    return { ...keyOf(body), tags: tagList(body.tags) };
+    return { ...keyOf(input), tags: tagList(body.tags) };
   })
   .handler(
-    guarded("key.update", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("key.update", async ({ data, project }) => {
       const key = await getString(platform.db, project, data.keyId);
       await replaceKeyTags(platform.db, project, key.id, data.tags);
     }),
   );
 
 export const listTagsFn = createServerFn({ method: "GET" })
-  .validator((input: unknown) => slugOf(fields(input)))
+  .validator((input: ProjectInput) => slugOf(input))
   .handler(
-    guarded("string.list", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("string.list", async ({ project }) => {
       return listTags(platform.db, project);
     }),
   );
 
 export const listNamespacesFn = createServerFn({ method: "GET" })
-  .validator((input: unknown) => slugOf(fields(input)))
+  .validator((input: ProjectInput) => slugOf(input))
   .handler(
-    guarded("string.list", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("string.list", async ({ project }) => {
       return listNamespaces(platform.db, project);
     }),
   );
 
 export const updateSourceFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
-    return { keyId: text(body.keyId, "Key", 60), ...sourceOf(body) };
+    return { ...keyOf(input), ...sourceOf(body) };
   })
   .handler(
-    guarded("key.update", ({ data, user, membership }) =>
-      updateSource(platform.db, membership.workspaceId, data, user.id, new Date()),
+    guardedProject("key.update", ({ data, user, project }) =>
+      updateSource(platform.db, project, data, user.id, new Date()),
     ),
   );
 
 export const deleteKeyFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => ({ keyId: text(fields(input).keyId, "Key", 60) }))
+  .validator((input: ProjectInput) => keyOf(input))
   .handler(
-    guarded("key.delete", ({ data, membership }) =>
-      deleteKey(platform.db, membership.workspaceId, data.keyId, new Date()),
+    guardedProject("key.delete", ({ data, project }) =>
+      deleteKey(platform.db, project, data.keyId, new Date()),
     ),
   );
 
 export const saveTranslationFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
-    return { ...tileOf(body), text: plainText(body.text, "Translation", TEXT_LENGTH) };
+    return { ...tileOf(input), text: plainText(body.text, "Translation", TEXT_LENGTH) };
   })
   .handler(
-    guarded("translation.save", async ({ data, user, membership }) => {
-      if (!mayTranslate(membership, data.lang)) {
-        throw new AuthzError(403, `You are not assigned to translate ${data.lang}.`);
-      }
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("translation.save", async ({ data, user, project, access }) => {
+      requireLanguage(access, data.lang);
       return saveTranslation(platform.db, project, data, user.id, new Date());
     }),
   );
 
 export const approveTranslationFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
-      ...tileOf(body),
+      ...tileOf(input),
       text: body.text === undefined ? undefined : plainText(body.text, "Translation", TEXT_LENGTH),
     };
   })
   .handler(
-    guarded("translation.approve", async ({ data, user, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("translation.approve", async ({ data, user, project, access }) => {
       return approveTranslation(
         platform.db,
         project,
         data,
-        { allowed: mayTranslate(membership, data.lang) },
+        { allowed: mayTranslate(access, data.lang, "review") },
         user.id,
         new Date(),
       );

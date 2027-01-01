@@ -34,6 +34,7 @@ export function SourceEditor({ slug, row, onClose, onChanged, onDeleted }: Sourc
   const save = useSubmit(async (form: FormData) => {
     await updateSourceFn({
       data: {
+        slug,
         keyId: row.id,
         sourceText,
         context: String(form.get("context") ?? ""),
@@ -48,7 +49,7 @@ export function SourceEditor({ slug, row, onClose, onChanged, onDeleted }: Sourc
     onClose();
   });
   const remove = useSubmit(async () => {
-    await deleteKeyFn({ data: { keyId: row.id } });
+    await deleteKeyFn({ data: { slug, keyId: row.id } });
     onDeleted();
     await onChanged();
     onClose();

@@ -62,7 +62,7 @@ import { useDebouncedCallback } from "~/hooks/use-debounced-callback";
 import { useFocusReturn } from "~/hooks/use-focus-return";
 import { useShortcut } from "~/hooks/use-shortcut";
 import { FILL_RUN_LIMIT } from "~/server/ai/usage";
-import { mayTranslate } from "~/server/authz";
+import { allows, mayTranslate } from "~/server/authz";
 import { getAiStatusFn } from "~/server/functions/ai";
 import { getGlossaryFn } from "~/server/functions/glossary";
 import { getCoverageFn, getProjectFn } from "~/server/functions/projects";
@@ -76,12 +76,11 @@ const SEARCH_DELAY_MS = 250;
 export const Route = createFileRoute("/_app/p/$slug/strings")({
   validateSearch: readBoardSearch,
   loaderDeps: ({ search }) => search,
-  loader: async ({ params, deps, context }) => {
+  loader: async ({ params, deps }) => {
     if (!import.meta.env.SSR) return null;
     const slug = params.slug;
-    const { project } = await getProjectFn({ data: { slug } });
-    const active = context.app.active;
-    const assigned = active?.role === "translator" ? active.languages : [];
+    const { project, access } = await getProjectFn({ data: { slug } });
+    const assigned = access.languages ?? [];
     const defaults = defaultLanguages(project.languages, assigned);
     const query = boardQuery(resolveView(deps, project.languages, defaults));
     const [rows, coverage, glossary, ai, tags, namespaces] = await Promise.all([
@@ -108,14 +107,14 @@ const sameTile = (a: TileRef | null, b: TileRef | null) =>
   a?.keyId === b?.keyId && a?.lang === b?.lang;
 
 function StringsPage() {
-  const { project, canManage } = projectRoute.useLoaderData();
+  const { project, access } = projectRoute.useLoaderData();
   const { app } = appRoute.useRouteContext();
+  const canManage = allows(access, "edit");
   const seed = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const slug = project.slug;
-  const active = app.active;
-  const assigned = active?.role === "translator" ? active.languages : [];
+  const assigned = access.languages ?? [];
   const defaults = defaultLanguages(project.languages, assigned);
   const view = resolveView(search, project.languages, defaults);
   const query = boardQuery(view);
@@ -123,9 +122,8 @@ function StringsPage() {
   const syntax = syntaxForFormat(project.fileFormat);
   const shownId = view.shown.join(",");
   const shown = useMemo(() => (shownId === "" ? [] : shownId.split(",")), [shownId]);
-  const translatable = project.languages.filter(
-    (lang) => active !== null && mayTranslate(active, lang),
-  );
+  const translatable = project.languages.filter((lang) => mayTranslate(access, lang));
+  const reviewable = translatable.filter((lang) => mayTranslate(access, lang, "review"));
 
   const [notice, setNotice] = useState<string | null>(null);
   const [fillNotice, setFillNotice] = useState<string | null>(null);
@@ -233,7 +231,7 @@ function StringsPage() {
     const result = approving
       ? approve(previous, {
           text,
-          allowed: translatable.includes(at.lang),
+          allowed: reviewable.includes(at.lang),
           blockingErrors: blockingErrors(
             checksOf(project, editorRow, { lang: at.lang, text }, terms),
           ),
@@ -300,8 +298,8 @@ function StringsPage() {
     view.status !== null || view.search !== "" || view.tags !== "" || view.namespace !== null;
   const hasNext =
     at !== null &&
-    nextReviewTile(rows, shown, translatable, at) !== null &&
-    translatable.includes(at.lang);
+    nextReviewTile(rows, shown, reviewable, at) !== null &&
+    reviewable.includes(at.lang);
 
   if (project.languages.length === 0) {
     return (
@@ -460,6 +458,7 @@ function StringsPage() {
       <SelectionBar
         selection={selection}
         mayTranslate={fillLanguages.length > 0}
+        mayReview={allows(access, "review")}
         canManage={canManage}
         onSelectAll={() => select({ kind: "all" })}
         onClear={() => select(NOTHING_SELECTED)}
@@ -532,6 +531,7 @@ function StringsPage() {
           row={editorRow}
           terms={terms}
           mayTranslate={at !== null && translatable.includes(at.lang)}
+          mayReview={at !== null && reviewable.includes(at.lang)}
           canManage={canManage}
           hasNext={hasNext}
           notice={notice}

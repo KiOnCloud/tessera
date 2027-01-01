@@ -38,6 +38,7 @@ async function invite(
     email,
     role,
     languages,
+    projects: null,
     workspaceName: "Acme",
   });
   return { token: harness.tokenOf(link), link, emailed };
@@ -220,6 +221,7 @@ test("a member of one workspace cannot read or enter another workspace", async (
       memberId: betaMember.memberId,
       role: "translator",
       languages: [],
+      projects: null,
     }),
   ).rejects.toThrow("That member does not exist in this workspace.");
   expect(await listMembers(harness.db, beta.workspaceId)).toHaveLength(1);
@@ -239,6 +241,7 @@ test("an owner changes a member's role and languages, then removes the member", 
     memberId: linh.memberId,
     role: "developer",
     languages: ["ja"],
+    projects: null,
   });
 
   expect((await listMembers(harness.db, owner.workspaceId))[1]).toMatchObject({

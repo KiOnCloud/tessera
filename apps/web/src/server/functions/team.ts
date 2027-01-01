@@ -1,15 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
-import { can, ROLES } from "../authz";
+import { can, PERMISSIONS, ROLES } from "../authz";
 import { guarded } from "../guard";
 import { fields, languageList, oneOf, text } from "../input";
 import { platform } from "../platform";
 import {
+  type ChosenProjects,
   listMembers,
   listPendingInvitations,
   listWorkspacesOf,
   type PendingInvitation,
   type TeamMember,
 } from "../repo/members";
+import { listProjects } from "../repo/projects";
 import { team } from "../request";
 import {
   cancelInvitation,
@@ -19,6 +21,22 @@ import {
   updateMember,
 } from "../team";
 
+function chosenProjectsOf(value: unknown): ChosenProjects {
+  if (value === null) return null;
+  return Object.fromEntries(
+    Object.entries(fields(value)).map(([projectId, given]) => {
+      const access = fields(given);
+      return [
+        text(projectId, "Project", 60),
+        {
+          permission: oneOf(access.permission, PERMISSIONS, "Permission"),
+          languages: access.languages === null ? null : languageList(access.languages, "Languages"),
+        },
+      ];
+    }),
+  );
+}
+
 const invitableRoles = ["developer", "translator"] as const;
 
 export type TeamPage = {
@@ -27,7 +45,10 @@ export type TeamPage = {
   canManage: boolean;
   currentMemberId: string;
   emailInvites: boolean;
+  projects: ProjectChoice[];
 };
+
+export type ProjectChoice = { id: string; name: string; languages: string[] };
 
 export const getTeam = createServerFn({ method: "GET" }).handler(
   guarded("member.list", async ({ membership }): Promise<TeamPage> => {
@@ -40,6 +61,11 @@ export const getTeam = createServerFn({ method: "GET" }).handler(
       canManage,
       currentMemberId: membership.memberId,
       emailInvites: platform.mailer !== null,
+      projects: canManage
+        ? (await listProjects(platform.db, membership.workspaceId)).map(
+            ({ id, name, languages }) => ({ id, name, languages }),
+          )
+        : [],
     };
   }),
 );
@@ -51,6 +77,7 @@ export const inviteMemberFn = createServerFn({ method: "POST" })
       email: text(body.email, "Email"),
       role: oneOf(body.role, invitableRoles, "Role"),
       languages: languageList(body.languages, "Languages"),
+      projects: chosenProjectsOf(body.projects),
     };
   })
   .handler(
@@ -89,6 +116,7 @@ export const updateMemberFn = createServerFn({ method: "POST" })
       memberId: text(body.memberId, "Member"),
       role: oneOf(body.role, ROLES, "Role"),
       languages: languageList(body.languages, "Languages"),
+      projects: chosenProjectsOf(body.projects),
     };
   })
   .handler(

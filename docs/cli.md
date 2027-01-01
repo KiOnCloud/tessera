@@ -28,9 +28,11 @@ for noncommercial use only, and carries its `LICENSE` file.
 
 ## Set up a repository
 
-1. In the project's **Settings**, under **API keys**, an owner or a developer
-   creates a key. It is shown once. A key works for that one project and can do
-   what a developer can do with files; revoking it stops it at once.
+1. In the project's **Settings**, under **API keys**, a person who
+   manages the project creates a key. It is shown once. A key works for that one
+   project, within its scopes: `read` for `pull`, `status` and `check`, `write`
+   for `push`, and `translate` for a job that may send translations but never
+   the source. Revoking it stops it at once.
 2. Give the key to the shell or the pipeline as `TESSERA_API_KEY`. It is read
    from the environment only, and a key written into the config file is
    refused, so it cannot end up in the repository.

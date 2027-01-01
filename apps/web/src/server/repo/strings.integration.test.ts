@@ -212,7 +212,7 @@ test("a language outside the project is refused", async () => {
 });
 
 test("changing the source sends every translation back to review as stale, in one write", async () => {
-  const { db, workspaceId, project, actorId } = await createProjectFixture();
+  const { db, project, actorId } = await createProjectFixture();
   const developerId = await addUser(db, "Dev");
   const key = await createKey(db, project, greeting, actorId, now);
   await approveTranslation(
@@ -233,7 +233,7 @@ test("changing the source sends every translation back to review as stale, in on
 
   const result = await updateSource(
     db,
-    workspaceId,
+    project,
     { keyId: key.id, sourceText: "Good morning, {name}" },
     developerId,
     later,
@@ -259,14 +259,14 @@ test("changing the source sends every translation back to review as stale, in on
 });
 
 test("changing only the context leaves translations approved", async () => {
-  const { db, workspaceId, project, actorId } = await createProjectFixture();
+  const { db, project, actorId } = await createProjectFixture();
   const key = await createKey(db, project, greeting, actorId, now);
   const at = { keyId: key.id, lang: "vi" };
   await approveTranslation(db, project, { ...at, text: "Xin chào, {name}" }, allowed, actorId, now);
 
   const result = await updateSource(
     db,
-    workspaceId,
+    project,
     { keyId: key.id, sourceText: greeting.sourceText, context: "Home header", maxLength: 30 },
     actorId,
     later,
@@ -283,13 +283,13 @@ test("changing only the context leaves translations approved", async () => {
 });
 
 test("saving or approving a stale tile again clears the stale flag", async () => {
-  const { db, workspaceId, project, actorId } = await createProjectFixture();
+  const { db, project, actorId } = await createProjectFixture();
   const key = await createKey(db, project, greeting, actorId, now);
   const at = { keyId: key.id, lang: "vi" };
   await approveTranslation(db, project, { ...at, text: "Xin chào, {name}" }, allowed, actorId, now);
   await updateSource(
     db,
-    workspaceId,
+    project,
     { keyId: key.id, sourceText: "Good morning, {name}" },
     actorId,
     now,
@@ -302,7 +302,7 @@ test("saving or approving a stale tile again clears the stale flag", async () =>
 });
 
 test("a deleted key leaves the list and the coverage, and its name can be used again", async () => {
-  const { db, workspaceId, project, actorId } = await createProjectFixture();
+  const { db, project, actorId } = await createProjectFixture();
   const key = await createKey(db, project, greeting, actorId, now);
   await approveTranslation(
     db,
@@ -313,14 +313,14 @@ test("a deleted key leaves the list and the coverage, and its name can be used a
     now,
   );
 
-  await deleteKey(db, workspaceId, key.id, later);
+  await deleteKey(db, project, key.id, later);
 
   expect((await listStrings(db, project)).rows).toEqual([]);
   expect(await getCoverage(db, project)).toMatchObject([
     { lang: "vi", total: 0, approved: 0, percent: 0 },
     { lang: "ja", total: 0 },
   ]);
-  await expect(deleteKey(db, workspaceId, key.id, later)).rejects.toMatchObject({ status: 404 });
+  await expect(deleteKey(db, project, key.id, later)).rejects.toMatchObject({ status: 404 });
 
   const restored = await createKey(
     db,
@@ -355,9 +355,9 @@ test("a key of another workspace cannot be read or changed", async () => {
   const at = { keyId: key.id, lang: "vi" };
 
   await expect(
-    updateSource(db, otherWorkspaceId, { keyId: key.id, sourceText: "x" }, actorId, now),
+    updateSource(db, otherProject, { keyId: key.id, sourceText: "x" }, actorId, now),
   ).rejects.toMatchObject({ status: 404 });
-  await expect(deleteKey(db, otherWorkspaceId, key.id, now)).rejects.toMatchObject({ status: 404 });
+  await expect(deleteKey(db, otherProject, key.id, now)).rejects.toMatchObject({ status: 404 });
   await expect(
     saveTranslation(db, otherProject, { ...at, text: "x" }, actorId, now),
   ).rejects.toMatchObject({ status: 404 });
@@ -471,7 +471,7 @@ test("one key is read with its tiles, and not from another workspace or after it
   });
   await expect(getString(db, otherProject, key.id)).rejects.toMatchObject({ status: 404 });
 
-  await deleteKey(db, project.workspaceId, key.id, later);
+  await deleteKey(db, project, key.id, later);
   await expect(getString(db, project, key.id)).rejects.toMatchObject({ status: 404 });
 });
 

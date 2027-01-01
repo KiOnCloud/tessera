@@ -316,7 +316,7 @@ test("the closest approved translations are sent, and nothing of a project that 
 
 test("the request carries the notes of the project, nearby strings and what the text said before", async () => {
   const started = await board([translated("Chào buổi sáng, {{name}}")]);
-  const { db, project, workspaceId, key, actorId, calls, draft } = started;
+  const { db, project, key, actorId, calls, draft } = started;
   await saveProjectContext(db, project, { about: "A bakery app", notes: { vi: "Use bạn" } });
   await approvedKey(started, { name: "home.title", source: "Fresh bread", text: "Bánh mì mới" });
   await saveTranslation(
@@ -327,7 +327,7 @@ test("the request carries the notes of the project, nearby strings and what the 
     now,
   );
   for (const sourceText of ["Hello, {{name}}", "Good morning to you, {{name}}"]) {
-    await updateSource(db, workspaceId, { keyId: key.id, sourceText }, actorId, now);
+    await updateSource(db, project, { keyId: key.id, sourceText }, actorId, now);
   }
 
   await draft();

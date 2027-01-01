@@ -1,12 +1,19 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
-import { Field, FormError } from "~/components/ui/field";
+import { CheckField, Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { KEY_SCOPES, type KeyScope } from "~/server/authz";
 import { createApiKeyFn, listApiKeysFn, revokeApiKeyFn } from "~/server/functions/api-keys";
 
 const day = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 const moment = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+
+const SCOPE_WORDING: Record<KeyScope, string> = {
+  read: "Read: pull translations, status and checks",
+  write: "Write: push source files and translations",
+  translate: "Translate: push translations only",
+};
 
 type NewKey = { name: string; secret: string; copied: boolean };
 
@@ -14,11 +21,12 @@ export function ApiKeysSection({ slug }: { slug: string }) {
   const queryClient = useQueryClient();
   const queryKey = ["api-keys", slug];
   const keys = useQuery({ queryKey, queryFn: () => listApiKeysFn({ data: { slug } }) });
+  const [scopes, setScopes] = useState<readonly KeyScope[]>(["read", "write"]);
   const [created, setCreated] = useState<NewKey | null>(null);
 
   const create = useSubmit(async (form: HTMLFormElement) => {
     const name = String(new FormData(form).get("name"));
-    const { key, secret } = await createApiKeyFn({ data: { slug, name } });
+    const { key, secret } = await createApiKeyFn({ data: { slug, name, scopes } });
     setCreated({ name: key.name, secret, copied: false });
     form.reset();
     await queryClient.invalidateQueries({ queryKey });
@@ -37,8 +45,8 @@ export function ApiKeysSection({ slug }: { slug: string }) {
       <h2 id="api-keys-heading">API keys</h2>
       <p className="muted">
         A key lets the tessera command line tool, or a job in your pipeline, push the source file
-        and pull translations. It works for this project only and can do what a developer can do
-        with files.
+        and pull translations. It works for this project only, and can do only what you choose for
+        it.
       </p>
 
       {created === null ? null : (
@@ -73,6 +81,7 @@ export function ApiKeysSection({ slug }: { slug: string }) {
             <tr>
               <th scope="col">Name</th>
               <th scope="col">Key</th>
+              <th scope="col">May</th>
               <th scope="col">Created</th>
               <th scope="col">Last used</th>
               <th scope="col">Actions</th>
@@ -85,7 +94,13 @@ export function ApiKeysSection({ slug }: { slug: string }) {
                 <td data-label="Key">
                   <code>{key.prefix}…</code>
                 </td>
-                <td data-label="Created">{day.format(key.createdAt)}</td>
+                <td data-label="May">{key.scopes.join(", ")}</td>
+                <td data-label="Created">
+                  {day.format(key.createdAt)}
+                  {key.createdBy === null ? null : (
+                    <span className="muted"> by {key.createdBy}</span>
+                  )}
+                </td>
                 <td data-label="Last used">
                   {key.lastUsedAt === null ? "Never" : moment.format(key.lastUsedAt)}
                 </td>
@@ -108,14 +123,24 @@ export function ApiKeysSection({ slug }: { slug: string }) {
 
       <form
         method="post"
-        className="inline-form"
+        className="stack-form"
         onSubmit={(event) => {
           event.preventDefault();
           void create.run(event.currentTarget);
         }}
       >
         <Field label="Key name" name="name" required maxLength={60} placeholder="GitHub Actions" />
-        <Button type="submit" variant="primary" disabled={create.pending}>
+        {KEY_SCOPES.map((scope) => (
+          <CheckField
+            key={scope}
+            label={SCOPE_WORDING[scope]}
+            checked={scopes.includes(scope)}
+            onChange={(checked) =>
+              setScopes(checked ? [...scopes, scope] : scopes.filter((chosen) => chosen !== scope))
+            }
+          />
+        ))}
+        <Button type="submit" variant="primary" disabled={create.pending || scopes.length === 0}>
           {create.pending ? "Creating…" : "Create key"}
         </Button>
       </form>

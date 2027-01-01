@@ -73,6 +73,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      name: "permissions",
+      testMatch: "permissions.spec.ts",
+      dependencies: ["project"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "checks",
       testMatch: "checks.spec.ts",
       dependencies: ["project"],

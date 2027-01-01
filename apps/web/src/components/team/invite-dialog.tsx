@@ -3,15 +3,19 @@ import { Button } from "~/components/ui/button";
 import { Dialog } from "~/components/ui/dialog";
 import { Field, FormError, SelectField } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
-import { inviteMemberFn } from "~/server/functions/team";
+import { inviteMemberFn, type ProjectChoice } from "~/server/functions/team";
+import type { ChosenProjects } from "~/server/repo/members";
 import { splitLanguages } from "./language-chips";
+import { ProjectAccessFields } from "./project-access-fields";
 
 type InviteDialogProps = {
+  projects: readonly ProjectChoice[];
   onClose: () => void;
   onInvited: () => Promise<void>;
 };
 
-export function InviteDialog({ onClose, onInvited }: InviteDialogProps) {
+export function InviteDialog({ projects, onClose, onInvited }: InviteDialogProps) {
+  const [chosen, setChosen] = useState<ChosenProjects>(null);
   const [created, setCreated] = useState<{ link: string; emailed: boolean } | null>(null);
   const { run, pending, error } = useSubmit(async (form: FormData) => {
     const result = await inviteMemberFn({
@@ -19,6 +23,7 @@ export function InviteDialog({ onClose, onInvited }: InviteDialogProps) {
         email: String(form.get("email")),
         role: String(form.get("role")),
         languages: splitLanguages(form.get("languages")),
+        projects: chosen,
       },
     });
     setCreated(result);
@@ -57,12 +62,15 @@ export function InviteDialog({ onClose, onInvited }: InviteDialogProps) {
             { value: "developer", label: "Developer" },
           ]}
         />
-        <Field
-          label="Languages"
-          name="languages"
-          placeholder="vi, ja"
-          hint="Language codes a translator may edit, separated by commas."
-        />
+        {chosen === null ? (
+          <Field
+            label="Languages"
+            name="languages"
+            placeholder="vi, ja"
+            hint="Language codes a translator may edit, separated by commas."
+          />
+        ) : null}
+        <ProjectAccessFields projects={projects} value={chosen} onChange={setChosen} />
         <FormError message={error} />
         <div className="dialog-actions">
           <Button onClick={onClose}>Cancel</Button>

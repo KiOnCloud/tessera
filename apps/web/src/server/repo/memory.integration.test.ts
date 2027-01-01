@@ -1,6 +1,12 @@
 import { readTmx, type TmxUnit, writeTmx } from "@tessera/core/memory/tmx";
 import { expect, test } from "vitest";
-import { addWorkspace, createProjectFixture, later, now } from "../../../test/project-fixture";
+import {
+  addWorkspace,
+  createProjectFixture,
+  later,
+  now,
+  reloadProject,
+} from "../../../test/project-fixture";
 import type { Db } from "../platform";
 import { applySourceImport } from "./files";
 import {
@@ -15,7 +21,6 @@ import {
   createProject,
   type Project,
   readProjectContext,
-  requireProject,
   saveMemorySettings,
   saveProjectContext,
 } from "./projects";
@@ -40,7 +45,7 @@ async function addProject(db: Db, workspaceId: string, name: string, sourceLang 
 
 async function share(db: Db, project: Project): Promise<Project> {
   await saveMemorySettings(db, project, sharing);
-  return requireProject(db, project.workspaceId, project.slug);
+  return reloadProject(db, project);
 }
 
 async function approved(
@@ -139,13 +144,7 @@ test("nothing is filled from answers that differ, wait for review, or belong to 
   const draft = await createKey(db, project, { name: "c", sourceText: "Close" }, null, now);
   await saveTranslation(db, project, { keyId: draft.id, lang: "vi", text: "Đóng" }, null, now);
   const reworded = await approved(db, project, { name: "d", source: "Save", text: "Lưu" });
-  await updateSource(
-    db,
-    project.workspaceId,
-    { keyId: reworded.id, sourceText: "Keep" },
-    null,
-    now,
-  );
+  await updateSource(db, project, { keyId: reworded.id, sourceText: "Keep" }, null, now);
 
   const result = await push(
     db,
@@ -186,7 +185,7 @@ test("a project that turned the fill off is left alone", async () => {
   const { db, project } = await createProjectFixture();
   await approved(db, project, { name: "a", source: "Pay", text: "Thanh toán" });
   await saveMemorySettings(db, project, { memoryFill: false, sharesMemory: false });
-  const off = await requireProject(db, project.workspaceId, project.slug);
+  const off = await reloadProject(db, project);
   expect((await push(db, off, { a: "Pay", b: "Pay" }, null)).filledFromMemory).toBe(0);
 });
 

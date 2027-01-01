@@ -1,6 +1,6 @@
 import { Link, useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { can } from "~/server/authz";
+import { allows } from "~/server/authz";
 import type { AppContext } from "~/server/functions/account";
 import { BrandMark } from "./brand-mark";
 import {
@@ -67,7 +67,7 @@ export function NavRail({ app }: { app: AppContext }) {
         <BrandMark />
       </Link>
       {project !== undefined && app.active !== null ? (
-        <ProjectLinks slug={project.slug} showsFiles={can(app.active.role, "file.import")} />
+        <ProjectLinks slug={project.slug} showsFiles={allows(project.access, "edit")} />
       ) : null}
       <nav className="rail-group" aria-label="Main">
         <Link to="/" className="rail-link" activeProps={current} activeOptions={{ exact: true }}>

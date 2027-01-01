@@ -4,7 +4,6 @@ import { addWorkspace, now } from "../../../test/project-fixture";
 import {
   addProjectLanguage,
   createProject,
-  findProject,
   listProjects,
   MAX_TARGET_LANGUAGES,
   removeProjectLanguage,
@@ -19,8 +18,14 @@ async function setup() {
   return { db, workspaceId };
 }
 
+const findBySlug = async (
+  db: Awaited<ReturnType<typeof setup>>["db"],
+  workspaceId: string,
+  slug: string,
+) => (await listProjects(db, workspaceId)).find((entry) => entry.slug === slug) ?? null;
+
 async function reload(db: Awaited<ReturnType<typeof setup>>["db"], workspaceId: string) {
-  const found = await findProject(db, workspaceId, "demo");
+  const found = await findBySlug(db, workspaceId, "demo");
   if (found === null) throw new Error("the demo project is missing");
   return found;
 }
@@ -35,7 +40,7 @@ test("a project keeps its source language, format and target languages in order"
   );
 
   expect(created).toMatchObject({ slug: "demo", languages: ["vi", "ja"] });
-  expect(await findProject(db, workspaceId, "demo")).toEqual(created);
+  expect(await findBySlug(db, workspaceId, "demo")).toEqual(created);
 });
 
 test("a project can start with no target language", async () => {
@@ -107,7 +112,7 @@ test("renaming a project keeps its address", async () => {
 
   await renameProject(db, created, "  Kopi mobile ");
 
-  expect(await findProject(db, workspaceId, "demo")).toMatchObject({ name: "Kopi mobile" });
+  expect(await findBySlug(db, workspaceId, "demo")).toMatchObject({ name: "Kopi mobile" });
 });
 
 test("one workspace never sees or changes another workspace's project", async () => {
@@ -116,8 +121,8 @@ test("one workspace never sees or changes another workspace's project", async ()
   const created = await createProject(db, { ...demo, workspaceId, languages: ["vi"] }, now);
 
   expect(await listProjects(db, otherWorkspaceId)).toEqual([]);
-  expect(await findProject(db, otherWorkspaceId, "demo")).toBeNull();
+  expect(await findBySlug(db, otherWorkspaceId, "demo")).toBeNull();
 
   await renameProject(db, { ...created, workspaceId: otherWorkspaceId }, "Taken over");
-  expect(await findProject(db, workspaceId, "demo")).toMatchObject({ name: "Demo" });
+  expect(await findBySlug(db, workspaceId, "demo")).toMatchObject({ name: "Demo" });
 });

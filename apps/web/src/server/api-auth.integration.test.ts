@@ -11,11 +11,18 @@ import {
 } from "./repo/api-keys";
 import { createProject } from "./repo/projects";
 
+const dev = { id: "dev", name: "Dao" };
 const bearer = (secret: string) => new Headers({ authorization: `Bearer ${secret}` });
 
 async function projectWithKey() {
   const fixture = await createProjectFixture();
-  const created = await createApiKey(fixture.db, fixture.project, "CI", now);
+  const created = await createApiKey(
+    fixture.db,
+    fixture.project,
+    { name: "CI", scopes: ["read", "write"] },
+    dev,
+    now,
+  );
   return { ...fixture, ...created };
 }
 
@@ -28,10 +35,12 @@ test("a new key is shown once, stored only as a hash, and listed by its first ch
     id: key.id,
     name: "CI",
     prefix: secret.slice(0, 12),
+    scopes: ["read", "write"],
+    createdBy: "Dao",
     createdAt: now.getTime(),
     lastUsedAt: null,
   });
-  expect(await listApiKeys(db, project)).toEqual([key]);
+  expect(await listApiKeys(db, project)).toEqual([{ ...key, createdBy: null }]);
   const [stored] = await db.select().from(apiKey);
   expect(JSON.stringify(stored)).not.toContain(secret.slice(12));
   expect(stored?.hash).toHaveLength(43);
@@ -41,7 +50,11 @@ test("a valid key opens its own project, by slug or by id, as nobody in particul
   const { db, project, key, secret } = await projectWithKey();
 
   const access = await authenticateApiKey(db, bearer(secret), project.slug, later);
-  expect(access).toEqual({ project, apiKey: { id: key.id, name: "CI" } });
+  expect(access).toEqual({
+    project,
+    apiKey: { id: key.id, name: "CI" },
+    scopes: ["read", "write"],
+  });
   expect((await authenticateApiKey(db, bearer(secret), project.id, later)).project.id).toBe(
     project.id,
   );
@@ -137,7 +150,13 @@ test("past the limit of a minute the key gets 429 with the seconds to wait, and 
 
 test("requests at the same moment cannot pass the limit together, and each key has its own count", async () => {
   const { db, project, secret } = await projectWithKey();
-  const second = await createApiKey(db, project, "Deploy", now);
+  const second = await createApiKey(
+    db,
+    project,
+    { name: "Deploy", scopes: ["read", "write"] },
+    dev,
+    now,
+  );
   const call = (key: string) => authenticateApiKey(db, bearer(key), project.slug, now, 2);
 
   const results = await Promise.allSettled([call(secret), call(secret), call(secret)]);
@@ -150,12 +169,37 @@ test("requests at the same moment cannot pass the limit together, and each key h
 test("a project holds a limited number of keys with distinct names", async () => {
   const { db, project } = await projectWithKey();
 
-  await expect(createApiKey(db, project, "CI", now)).rejects.toMatchObject({ status: 409 });
+  await expect(
+    createApiKey(db, project, { name: "CI", scopes: ["read", "write"] }, dev, now),
+  ).rejects.toMatchObject({ status: 409 });
   for (let index = 1; index < MAX_KEYS_PER_PROJECT; index += 1) {
-    await createApiKey(db, project, `Key ${index}`, now);
+    await createApiKey(db, project, { name: `Key ${index}`, scopes: ["read", "write"] }, dev, now);
   }
-  await expect(createApiKey(db, project, "One too many", now)).rejects.toMatchObject({
+  await expect(
+    createApiKey(db, project, { name: "One too many", scopes: ["read", "write"] }, dev, now),
+  ).rejects.toMatchObject({
     status: 409,
     message: "A project can have at most 20 API keys. Revoke one you no longer use.",
   });
+});
+
+test("a key holds the scopes chosen for it, and at least one", async () => {
+  const { db, project, actorId } = await createProjectFixture();
+  const by = { id: actorId, name: "Linh" };
+  const { secret } = await createApiKey(
+    db,
+    project,
+    { name: "Vendor", scopes: ["translate", "read"] },
+    by,
+    now,
+  );
+
+  expect((await authenticateApiKey(db, bearer(secret), project.slug, now)).scopes).toEqual([
+    "read",
+    "translate",
+  ]);
+  expect((await listApiKeys(db, project))[0]?.createdBy).toBe("Linh");
+  await expect(
+    createApiKey(db, project, { name: "Empty", scopes: [] }, by, now),
+  ).rejects.toMatchObject({ status: 400 });
 });

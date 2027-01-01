@@ -1,13 +1,16 @@
-import { AuthzError, type Role } from "./authz";
+import { AuthzError, type KeyScope } from "./authz";
 import type { Db } from "./platform";
 import { Refusal } from "./refusal";
 import { countRequest, findKeyOwner } from "./repo/api-keys";
 import { findProjectById, type Project } from "./repo/projects";
 
-export const API_KEY_ROLE: Role = "developer";
 export const API_REQUESTS_PER_MINUTE = 120;
 
-export type KeyAccess = { project: Project; apiKey: { id: string; name: string } };
+export type KeyAccess = {
+  project: Project;
+  apiKey: { id: string; name: string };
+  scopes: readonly KeyScope[];
+};
 
 export class RateLimited extends Error {
   readonly status = 429;
@@ -43,5 +46,5 @@ export async function authenticateApiKey(
   if (projectRef !== project.slug && projectRef !== project.id) {
     throw new Refusal(403, "This API key belongs to another project.");
   }
-  return { project, apiKey: { id: owner.id, name: owner.name } };
+  return { project, apiKey: { id: owner.id, name: owner.name }, scopes: owner.scopes };
 }

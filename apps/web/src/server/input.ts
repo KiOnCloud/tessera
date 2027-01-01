@@ -178,3 +178,7 @@ export function namespaceOf(value: unknown): string {
 
 export const optionalNamespace = (value: unknown): string | undefined =>
   optionalText(value, "Namespace", 200) === null ? undefined : namespaceOf(value);
+
+export type ProjectInput = { slug: string } & Record<string, unknown>;
+
+export const slugOf = (input: ProjectInput) => ({ slug: text(fields(input).slug, "Project", 60) });

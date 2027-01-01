@@ -7,13 +7,14 @@ import { readJson } from "~/server/request-body";
 export const Route = createFileRoute("/api/v1/projects/$id/import")({
   server: {
     handlers: {
-      POST: guardedKeyRoute("file.import", async ({ request, project }) =>
+      POST: guardedKeyRoute("file.import", async ({ request, project, scopes }) =>
         Response.json(
           await importFile(
             platform.db,
             project,
             await readJson(request),
             new URL(request.url).searchParams,
+            scopes,
             new Date(),
           ),
         ),

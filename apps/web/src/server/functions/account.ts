@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { INVITE_TOKEN_HEADER } from "../auth";
-import type { Role } from "../authz";
+import type { Access, Role } from "../authz";
 import type { Feature } from "../features";
 import { guarded, publicFn } from "../guard";
 import { resolveIdentity } from "../identity";
@@ -9,15 +9,15 @@ import { runJobsSoon } from "../jobs/due";
 import { platform } from "../platform";
 import { type AccountEnd, deleteAccount, readAccountEnd } from "../repo/deletion";
 import { listWorkspacesOf, type WorkspaceSummary } from "../repo/members";
-import { listProjects, type Project } from "../repo/projects";
+import { listOpenProjects, type Project } from "../repo/projects";
 import { auth, team } from "../request";
 import { describeInvite, type InviteSummary, switchWorkspace } from "../team";
 
 export type AppContext = {
   user: { id: string; name: string; email: string };
   workspaces: WorkspaceSummary[];
-  active: { workspaceId: string; role: Role; languages: readonly string[] } | null;
-  projects: Project[];
+  active: { workspaceId: string; role: Role } | null;
+  projects: (Project & { access: Access })[];
   features: readonly Feature[];
 };
 
@@ -34,17 +34,16 @@ export const getAppContext = createServerFn({ method: "GET" }).handler(
         await switchWorkspace(team, headers, identity.user, first.id);
         identity = (await resolveIdentity(deps, headers)) ?? identity;
       }
-      const membership =
-        identity.membership ?? (first ? { workspaceId: first.id, role: first.role } : null);
+      const { membership } = identity;
+      const open = membership === null ? [] : await listOpenProjects(platform.db, membership);
       return {
         user: identity.user,
         features: platform.env.features,
         workspaces,
-        projects: membership ? await listProjects(platform.db, membership.workspaceId) : [],
+        projects: open.map(({ project, access }) => ({ ...project, access })),
         active: membership && {
           workspaceId: membership.workspaceId,
           role: membership.role,
-          languages: identity.membership?.languages ?? [],
         },
       };
     },

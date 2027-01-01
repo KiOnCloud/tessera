@@ -15,7 +15,7 @@ import {
   renewInviteLinkFn,
 } from "~/server/functions/team";
 import { deleteWorkspaceFn } from "~/server/functions/workspaces";
-import type { TeamMember } from "~/server/repo/members";
+import type { ChosenProjects, TeamMember } from "~/server/repo/members";
 
 export const Route = createFileRoute("/_app/team")({
   loader: () => getTeam(),
@@ -26,6 +26,12 @@ const appRoute = getRouteApi("/_app");
 
 type OpenDialog =
   { kind: "invite" } | { kind: "edit"; member: TeamMember } | { kind: "link"; link: string } | null;
+
+function ChosenNote({ projects }: { projects: ChosenProjects }) {
+  if (projects === null) return null;
+  const count = Object.keys(projects).length;
+  return <span className="muted">{count === 1 ? "1 project only" : `${count} projects only`}</span>;
+}
 
 function TeamPage() {
   const team = Route.useLoaderData();
@@ -82,6 +88,7 @@ function TeamPage() {
                 </th>
                 <td className="role" data-label="Role">
                   {member.role}
+                  <ChosenNote projects={member.projects} />
                 </td>
                 <td data-label="Languages">
                   <LanguageChips languages={member.languages} />
@@ -140,6 +147,7 @@ function TeamPage() {
                     </th>
                     <td className="role" data-label="Role">
                       {invitation.role}
+                      <ChosenNote projects={invitation.projects} />
                     </td>
                     <td data-label="Languages">
                       <LanguageChips languages={invitation.languages} />
@@ -184,9 +192,16 @@ function TeamPage() {
         />
       ) : null}
 
-      {dialog?.kind === "invite" ? <InviteDialog onClose={close} onInvited={refresh} /> : null}
+      {dialog?.kind === "invite" ? (
+        <InviteDialog projects={team.projects} onClose={close} onInvited={refresh} />
+      ) : null}
       {dialog?.kind === "edit" ? (
-        <EditMemberDialog member={dialog.member} onClose={close} onSaved={refresh} />
+        <EditMemberDialog
+          member={dialog.member}
+          projects={team.projects}
+          onClose={close}
+          onSaved={refresh}
+        />
       ) : null}
       {dialog?.kind === "link" ? (
         <Dialog title="New invite link" onClose={close}>

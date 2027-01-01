@@ -28,6 +28,7 @@ type EditorPanelProps = {
   row: StringRow | null;
   terms: readonly GlossaryTerm[];
   mayTranslate: boolean;
+  mayReview: boolean;
   canManage: boolean;
   hasNext: boolean;
   notice: string | null;
@@ -89,7 +90,8 @@ const outcomeOf = (event: { text: string; status: string }) =>
   event.text === "" ? "Cleared" : event.status === "approved" ? "Approved" : "To review";
 
 export function EditorPanel(props: EditorPanelProps) {
-  const { open, project, at, row, terms, mayTranslate, canManage, hasNext, notice, ai } = props;
+  const { open, project, at, row, terms, mayTranslate, mayReview, canManage, hasNext, notice, ai } =
+    props;
   const fieldId = useId();
 
   if (at === null || row === null) {
@@ -103,7 +105,7 @@ export function EditorPanel(props: EditorPanelProps) {
   const saved = saveDraft(tile, draft);
   const approved = approve(tile, {
     text: draft,
-    allowed: mayTranslate,
+    allowed: mayReview,
     blockingErrors: blockingErrors(checks),
   });
   const canSave = mayTranslate && saved.ok && saved.history.length > 0;
@@ -222,14 +224,18 @@ export function EditorPanel(props: EditorPanelProps) {
               >
                 Save draft
               </Button>
-              <Button
-                variant="primary"
-                className="editor-approve"
-                disabled={!canApprove}
-                onClick={() => props.onApprove(draft)}
-              >
-                {settled ? "Approved" : hasNext ? "Approve and next" : "Approve"}
-              </Button>
+              {mayReview ? (
+                <Button
+                  variant="primary"
+                  className="editor-approve"
+                  disabled={!canApprove}
+                  onClick={() => props.onApprove(draft)}
+                >
+                  {settled ? "Approved" : hasNext ? "Approve and next" : "Approve"}
+                </Button>
+              ) : (
+                <p className="note">A reviewer approves it.</p>
+              )}
             </div>
           ) : (
             <p className="note">You are not assigned to translate {languageName(at.lang)}.</p>

@@ -181,7 +181,7 @@ test("undo restores text, status and author, and keeps what somebody changed aft
 });
 
 test("a translation whose source changed after the action is not brought back as approved", async () => {
-  const { db, project, workspaceId, actorId, ids } = await fixtureWithKeys({ a: "One" });
+  const { db, project, actorId, ids } = await fixtureWithKeys({ a: "One" });
   const at = { keyId: ids.a ?? "", lang: "vi" };
   await approveTranslation(db, project, { ...at, text: "Một" }, allowed, actorId, now);
   const operation = startOperation(actorId);
@@ -191,7 +191,7 @@ test("a translation whose source changed after the action is not brought back as
     { action: "unapprove", selection: everything, languages: ["vi"], dryRun: false },
     operation,
   );
-  await updateSource(db, workspaceId, { keyId: at.keyId, sourceText: "First" }, actorId, later);
+  await updateSource(db, project, { keyId: at.keyId, sourceText: "First" }, actorId, later);
 
   const undone = await undoOperation(db, project, operation.id, { actorId, ...anyone }, later);
 

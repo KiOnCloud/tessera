@@ -1,13 +1,18 @@
 import { getRequestHeaders, setResponseStatus } from "@tanstack/react-start/server";
 import { APIError } from "better-auth/api";
-import { API_KEY_ROLE, authenticateApiKey, type KeyAccess, RateLimited } from "./api-auth";
+import { authenticateApiKey, type KeyAccess, RateLimited } from "./api-auth";
 import {
-  type Action,
+  type Access,
+  type AccountAction,
+  type Actor,
   type Authorized,
   AuthzError,
   authorize,
-  can,
+  authorizeInProject,
+  authorizeKey,
   featureOf,
+  type ProjectAction,
+  requireMember,
   type WorkspaceAction,
 } from "./authz";
 import { type Feature, FeatureOff, requireFeature } from "./features";
@@ -15,6 +20,7 @@ import { resolveIdentity } from "./identity";
 import { InputError } from "./input";
 import { platform } from "./platform";
 import { Refusal } from "./refusal";
+import { openProject, type Project } from "./repo/projects";
 import { auth } from "./request";
 import { TeamError } from "./team";
 
@@ -52,7 +58,7 @@ async function answering<Result>(run: () => Promise<Result>): Promise<Result> {
   }
 }
 
-export function guarded<A extends Action, Input, Result>(
+export function guarded<A extends AccountAction | WorkspaceAction, Input, Result>(
   action: A,
   handler: (request: Request<Input> & Authorized<A>) => Promise<Result>,
 ): (context: { data: Input }) => Promise<Result> {
@@ -62,6 +68,31 @@ export function guarded<A extends Action, Input, Result>(
       const headers = getRequestHeaders();
       const identity = await resolveIdentity({ auth, db: platform.db }, headers);
       return handler({ data, headers, ...authorize(action, identity) });
+    });
+}
+
+export type ProjectActor = Actor & { project: Project; access: Access };
+
+async function enterProject(
+  action: ProjectAction,
+  headers: Headers,
+  slug: string,
+): Promise<ProjectActor> {
+  requireFeature(featureOf(action), platform.env.features);
+  const actor = requireMember(await resolveIdentity({ auth, db: platform.db }, headers));
+  const opened = await openProject(platform.db, actor.membership, slug);
+  authorizeInProject(action, actor.membership.role, opened.access);
+  return { ...actor, ...opened };
+}
+
+export function guardedProject<Input extends { slug: string }, Result>(
+  action: ProjectAction,
+  handler: (request: Request<Input> & ProjectActor) => Promise<Result>,
+): (context: { data: Input }) => Promise<Result> {
+  return ({ data }) =>
+    answering(async () => {
+      const headers = getRequestHeaders();
+      return handler({ data, headers, ...(await enterProject(action, headers, data.slug)) });
     });
 }
 
@@ -79,15 +110,14 @@ export function publicFn<Input, Result>(
 
 type RouteContext = { request: globalThis.Request; params: Record<string, string> };
 
-export function guardedRoute<A extends Action>(
-  action: A,
-  handler: (context: RouteContext & Authorized<A>) => Promise<Response>,
+export function guardedProjectRoute(
+  action: ProjectAction,
+  handler: (context: RouteContext & ProjectActor) => Promise<Response>,
 ): (context: RouteContext) => Promise<Response> {
   return async (context) => {
     try {
-      requireFeature(featureOf(action), platform.env.features);
-      const identity = await resolveIdentity({ auth, db: platform.db }, context.request.headers);
-      return await handler({ ...context, ...authorize(action, identity) });
+      const actor = await enterProject(action, context.request.headers, context.params.slug ?? "");
+      return await handler({ ...context, ...actor });
     } catch (error) {
       const refused = error instanceof Error ? refusal(error) : null;
       if (refused !== null) {
@@ -117,7 +147,7 @@ function apiRefusal(error: unknown): Response {
 }
 
 export function guardedKeyRoute(
-  action: WorkspaceAction,
+  action: ProjectAction,
   handler: (context: RouteContext & KeyAccess) => Promise<Response>,
 ): (context: RouteContext) => Promise<Response> {
   return async (context) => {
@@ -129,9 +159,7 @@ export function guardedKeyRoute(
         context.params.id ?? "",
         new Date(),
       );
-      if (!can(API_KEY_ROLE, action)) {
-        throw new AuthzError(403, `An API key is not allowed to do this (${action}).`);
-      }
+      authorizeKey(action, access.scopes);
       return await handler({ ...context, ...access });
     } catch (error) {
       return apiRefusal(error);

@@ -1,8 +1,9 @@
 import { type FileFormatId, isFileFormatId } from "@tessera/core/formats/types";
 import { type CheckSettings, keepCheckSettings } from "@tessera/core/qa/index";
 import { and, eq, isNull, max } from "drizzle-orm";
-import { runBatch } from "../db/batch";
-import { project, projectLanguage } from "../db/schema";
+import { type Access, accessTo, type Membership } from "../authz";
+import { runBatch, type Statement } from "../db/batch";
+import { project, projectAccess, projectLanguage } from "../db/schema";
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { slugify, uniqueSlug } from "../slug";
@@ -21,6 +22,7 @@ export type Project = {
   sharesMemory: boolean;
   checks: CheckSettings;
   languageChecks: Record<string, CheckSettings>;
+  memoryProjects: readonly string[] | null;
 };
 
 export type NewProject = {
@@ -80,6 +82,7 @@ export async function listProjects(db: Db, workspaceId: string): Promise<Project
       checks: keepCheckSettings(row.checks),
       languages: [],
       languageChecks: {},
+      memoryProjects: null,
     };
     if (lang !== null) {
       known.languages.push(lang);
@@ -91,13 +94,33 @@ export async function listProjects(db: Db, workspaceId: string): Promise<Project
   return [...projects.values()];
 }
 
-export async function findProject(
+export type OpenProject = { project: Project; access: Access };
+
+export async function listOpenProjects(db: Db, membership: Membership): Promise<OpenProject[]> {
+  const projects = await listProjects(db, membership.workspaceId);
+  const open = projects.flatMap((entry) => {
+    const access = accessTo(membership, entry.id);
+    return access === null ? [] : [{ project: entry, access }];
+  });
+  if (open.length === projects.length) return open;
+  const memoryProjects = open.map((entry) => entry.project.id);
+  return open.map(({ project: entry, access }) => ({
+    project: { ...entry, memoryProjects },
+    access,
+  }));
+}
+
+export async function openProject(
   db: Db,
-  workspaceId: string,
+  membership: Membership,
   slug: string,
-): Promise<Project | null> {
-  const projects = await listProjects(db, workspaceId);
-  return projects.find((entry) => entry.slug === slug) ?? null;
+): Promise<OpenProject> {
+  const open = await listOpenProjects(db, membership);
+  const found = open.find((entry) => entry.project.slug === slug);
+  if (found === undefined) {
+    throw new Refusal(404, "This project does not exist in the selected workspace.");
+  }
+  return found;
 }
 
 export async function findProjectById(db: Db, projectId: string): Promise<Project | null> {
@@ -110,15 +133,12 @@ export async function findProjectById(db: Db, projectId: string): Promise<Projec
   return projects.find((entry) => entry.id === projectId) ?? null;
 }
 
-export async function requireProject(db: Db, workspaceId: string, slug: string): Promise<Project> {
-  const found = await findProject(db, workspaceId, slug);
-  if (found === null) {
-    throw new Refusal(404, "This project does not exist in the selected workspace.");
-  }
-  return found;
-}
-
-export async function createProject(db: Db, input: NewProject, now: Date): Promise<Project> {
+export async function createProject(
+  db: Db,
+  input: NewProject,
+  now: Date,
+  onlyVisibleTo?: string,
+): Promise<Project> {
   const languages = [...new Set(input.languages)];
   checkTargets(input.sourceLang, languages);
 
@@ -141,6 +161,7 @@ export async function createProject(db: Db, input: NewProject, now: Date): Promi
     sharesMemory: false,
     checks: {},
     languageChecks: {},
+    memoryProjects: null,
   };
 
   const insertProject = db.insert(project).values({
@@ -152,16 +173,22 @@ export async function createProject(db: Db, input: NewProject, now: Date): Promi
     fileFormat: created.fileFormat,
     createdAt: now,
   });
-  if (languages.length === 0) {
-    await insertProject;
-    return created;
+  const statements: Statement[] = [insertProject];
+  if (languages.length > 0) {
+    statements.push(
+      db
+        .insert(projectLanguage)
+        .values(languages.map((lang, position) => ({ projectId: created.id, lang, position }))),
+    );
   }
-  await db.batch([
-    insertProject,
-    db
-      .insert(projectLanguage)
-      .values(languages.map((lang, position) => ({ projectId: created.id, lang, position }))),
-  ]);
+  if (onlyVisibleTo !== undefined) {
+    statements.push(
+      db
+        .insert(projectAccess)
+        .values({ memberId: onlyVisibleTo, projectId: created.id, permission: "manage" }),
+    );
+  }
+  await runBatch(db, statements);
   return created;
 }
 

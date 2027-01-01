@@ -125,13 +125,7 @@ export async function seedDemoProject(
       );
     }
     if (firstSource !== demo.sourceText) {
-      await updateSource(
-        db,
-        workspaceId,
-        { keyId: key.id, sourceText: demo.sourceText },
-        actorId,
-        now,
-      );
+      await updateSource(db, project, { keyId: key.id, sourceText: demo.sourceText }, actorId, now);
     }
     for (const [lang, tile] of Object.entries(demo.tiles)) {
       const at = { keyId: key.id, lang };

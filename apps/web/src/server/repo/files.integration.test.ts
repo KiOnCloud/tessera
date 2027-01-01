@@ -321,7 +321,7 @@ test("an ARB project keeps its metadata, and translation files carry only their 
   const cart = page.rows.find((row) => row.name === "cartItems");
   await updateSource(
     db,
-    workspaceId,
+    app,
     {
       keyId: cart?.id ?? "",
       sourceText: cart?.sourceText ?? "",

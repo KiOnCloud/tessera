@@ -1,7 +1,7 @@
 import { createTestDb } from "tessera:test-db";
 import { user, workspace } from "../src/server/db/schema";
 import type { Db } from "../src/server/platform";
-import { createProject, type Project } from "../src/server/repo/projects";
+import { createProject, findProjectById, type Project } from "../src/server/repo/projects";
 
 export const now = new Date("2026-03-01T09:00:00.000Z");
 export const later = new Date("2026-03-02T09:00:00.000Z");
@@ -35,4 +35,10 @@ export async function createProjectFixture(languages: readonly string[] = ["vi",
     now,
   );
   return { db, workspaceId, project, actorId };
+}
+
+export async function reloadProject(db: Db, target: Project): Promise<Project> {
+  const found = await findProjectById(db, target.id);
+  if (found === null) throw new Error("the project is gone");
+  return found;
 }

@@ -1,35 +1,36 @@
 import { createServerFn } from "@tanstack/react-start";
 import { MAX_FILE_BYTES } from "@tessera/core/formats/types";
-import { guarded } from "../guard";
-import { fields, flag, language, optionalText, text, wholeText } from "../input";
+import { guardedProject } from "../guard";
+import {
+  fields,
+  flag,
+  language,
+  optionalText,
+  type ProjectInput,
+  slugOf,
+  text,
+  wholeText,
+} from "../input";
 import { platform } from "../platform";
 import { forgetMemoryFile, importMemory, listMemoryFiles, suggestFromMemory } from "../repo/memory";
-import {
-  readProjectContext,
-  requireProject,
-  saveMemorySettings,
-  saveProjectContext,
-} from "../repo/projects";
+import { readProjectContext, saveMemorySettings, saveProjectContext } from "../repo/projects";
 import { getString } from "../repo/strings";
 
 const SUGGESTIONS = 5;
 export const ABOUT_LENGTH = 2000;
 export const LANGUAGE_NOTE_LENGTH = 500;
 
-const slugOf = (input: unknown) => ({ slug: text(fields(input).slug, "Project", 60) });
-
 export const suggestFn = createServerFn({ method: "GET" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
-      ...slugOf(body),
+      ...slugOf(input),
       keyId: text(body.keyId, "Key", 60),
       lang: language(body.lang, "Language"),
     };
   })
   .handler(
-    guarded("memory.suggest", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("memory.suggest", async ({ data, project }) => {
       const row = await getString(platform.db, project, data.keyId);
       return suggestFromMemory(
         platform.db,
@@ -43,8 +44,7 @@ export const suggestFn = createServerFn({ method: "GET" })
 export const getMemoryFn = createServerFn({ method: "GET" })
   .validator(slugOf)
   .handler(
-    guarded("memory.update", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("memory.update", async ({ project }) => {
       const [context, files] = await Promise.all([
         readProjectContext(platform.db, project),
         listMemoryFiles(platform.db, project),
@@ -54,10 +54,10 @@ export const getMemoryFn = createServerFn({ method: "GET" })
   );
 
 export const saveProjectContextFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
-      ...slugOf(body),
+      ...slugOf(input),
       about: optionalText(body.about, "About this product", ABOUT_LENGTH),
       notes: Object.fromEntries(
         Object.entries(fields(body.notes)).map(([lang, note]) => [
@@ -68,53 +68,49 @@ export const saveProjectContextFn = createServerFn({ method: "POST" })
     };
   })
   .handler(
-    guarded("project.update", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("project.update", async ({ data, project }) => {
       await saveProjectContext(platform.db, project, data);
     }),
   );
 
 export const saveMemorySettingsFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
-      ...slugOf(body),
+      ...slugOf(input),
       memoryFill: flag(body.memoryFill, "Fill new keys"),
       sharesMemory: flag(body.sharesMemory, "Share with other projects"),
     };
   })
   .handler(
-    guarded("memory.update", async ({ data, membership }) => {
+    guardedProject("memory.update", async ({ data, project }) => {
       const { slug, ...settings } = data;
-      const project = await requireProject(platform.db, membership.workspaceId, slug);
       await saveMemorySettings(platform.db, project, settings);
     }),
   );
 
 export const importMemoryFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
-      ...slugOf(body),
+      ...slugOf(input),
       filename: text(body.filename, "File name", 255),
       text: wholeText(body.text, "This file", MAX_FILE_BYTES),
     };
   })
   .handler(
-    guarded("memory.update", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("memory.update", async ({ data, project }) => {
       return importMemory(platform.db, project, data, new Date());
     }),
   );
 
 export const forgetMemoryFileFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => ({
+  .validator((input: ProjectInput) => ({
     ...slugOf(input),
     filename: text(fields(input).filename, "File name", 255),
   }))
   .handler(
-    guarded("memory.update", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("memory.update", async ({ data, project }) => {
       await forgetMemoryFile(platform.db, project, data.filename);
     }),
   );

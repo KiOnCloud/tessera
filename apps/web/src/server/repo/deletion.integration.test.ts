@@ -70,7 +70,13 @@ test("a deleted project is out of reach at once and then goes with everything in
       contentType: "image/png",
     });
   }
-  await createApiKey(db, target, "CI", now);
+  await createApiKey(
+    db,
+    target,
+    { name: "CI", scopes: ["read", "write"] },
+    { id: actorId, name: "Linh" },
+    now,
+  );
 
   await expect(deleteProject(db, target, "Demi", now)).rejects.toMatchObject({ status: 400 });
   await deleteProject(db, target, " Demo ", now);
@@ -190,10 +196,10 @@ test("the last owner of a shared workspace cannot leave it without an owner", as
 });
 
 test("the trash is emptied after thirty days, or by hand one key at a time", async () => {
-  const { db, project: target, workspaceId, run } = await setUp();
+  const { db, project: target, run } = await setUp();
   const add = async (name: string, deletedAt: Date | null) => {
     const key = await createKey(db, target, { name, sourceText: name }, null, now);
-    if (deletedAt !== null) await deleteKey(db, workspaceId, key.id, deletedAt);
+    if (deletedAt !== null) await deleteKey(db, target, key.id, deletedAt);
     return key.id;
   };
   const live = await add("live", null);

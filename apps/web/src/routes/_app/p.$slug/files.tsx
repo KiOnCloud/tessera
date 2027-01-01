@@ -16,6 +16,7 @@ import { Button } from "~/components/ui/button";
 import { Field, FormError, SelectField } from "~/components/ui/field";
 import { NamespaceField } from "~/components/ui/namespace-field";
 import { useSubmit } from "~/hooks/use-submit";
+import { allows } from "~/server/authz";
 import {
   applyImportFn,
   type ImportResult,
@@ -70,9 +71,9 @@ function summaryOf(result: ImportResult, filename: string): string {
 }
 
 function FilesPage() {
-  const { project, canManage } = projectRoute.useLoaderData();
+  const { project, access } = projectRoute.useLoaderData();
   const { namespaces } = Route.useLoaderData();
-  if (!canManage) {
+  if (!allows(access, "edit")) {
     return (
       <section className="card" aria-labelledby="files-heading">
         <h2 id="files-heading">Files</h2>

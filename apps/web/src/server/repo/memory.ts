@@ -25,7 +25,11 @@ export const memoryKey = (sourceHash: string, lang: string) => `${sourceHash} ${
 
 const projectsInMemory = (target: Project) => sql`(select id from project
   where workspace_id = ${target.workspaceId} and source_lang = ${target.sourceLang}
-    and (id = ${target.id} or (shares_memory = 1 and ${target.sharesMemory ? 1 : 0} = 1)))`;
+    and (id = ${target.id} or (shares_memory = 1 and ${target.sharesMemory ? 1 : 0} = 1${
+      target.memoryProjects === null
+        ? sql``
+        : sql` and id in (select value from json_each(${JSON.stringify(target.memoryProjects)}))`
+    })))`;
 
 export async function recall(
   db: Db,

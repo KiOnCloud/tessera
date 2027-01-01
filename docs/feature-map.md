@@ -19,13 +19,31 @@ API keys and the CLI. [self-hosting.md](self-hosting.md) and
 An owner and a developer may also edit and approve translations in every
 language of a project.
 
+A role applies to every project of the workspace. An owner can instead limit a
+member, or an invitation, to chosen projects, with one permission in each. Each
+permission includes the ones above it. An owner is never limited.
+
+| Permission | What it allows in a project |
+|---|---|
+| View | See the strings, the glossary, the checks and the coverage |
+| Translate | Write translations, in every language or only in those listed |
+| Translate and review | Also approve them |
+| Edit keys and files | Also change keys and the glossary, and import and export files, in every language |
+| Manage | Also change the project's settings and its API keys |
+
+A project a member may not open does not appear for them, and its address
+answers as if it did not exist. Translation memory shared between projects
+leaves out the projects they may not open. A project they create opens for them
+with the permission to manage it; only an owner deletes a project.
+
 ## Vocabulary
 
 | Term | Meaning |
 |---|---|
 | Workspace | One company or team. All data belongs to a workspace. |
 | Member | A person in a workspace, with one role and, for a translator, assigned languages |
-| Invitation | An offer for one email address to join a workspace with a role and languages |
+| Permission | What a member limited to chosen projects may do in one of them |
+| Invitation | An offer for one email address to join a workspace with a role, languages and, if limited, chosen projects |
 | Invite link | The link that accepts an invitation. It works once, expires after 7 days, and only its hash is stored |
 | Project | One software product: a source language and its target languages |
 | Key | A named string in the product, such as `checkout.pay` |
@@ -51,7 +69,8 @@ language of a project.
 | Feature | An optional part of Tessera that the operator turns on with `FEATURES` |
 | Check | A rule a translation is tested against. An error blocks approval; a warning does not |
 | Coverage | The share of a language's keys that are approved |
-| API key | A secret that lets a program act on one project with the rights of a developer over its files |
+| API key | A secret that lets a program act on one project within its scopes |
+| Scope | What an API key may do: `read`, `write` or `translate` |
 
 ## Features
 
@@ -72,8 +91,8 @@ language of a project.
 | Theme | Sees the interface in the light or dark theme of their system, or picks the other one in the top bar; the browser remembers the pick |
 | Workspaces | Creates a workspace and switches between the workspaces they belong to |
 | Projects | Creates a project with a source language and a file format, renames it, adds and removes target languages, sees coverage per language. Removing a language hides its translations; adding it again brings them back |
-| Team | Invites members by link or email, assigns roles and languages, renews or cancels invitations, removes members |
-| API keys | An owner or developer creates a named key for one project in its Settings, sees it once, and revokes it |
+| Team | Invites members by link or email, assigns roles and languages, limits a member to chosen projects, renews or cancels invitations, removes members |
+| API keys | A person who manages a project creates a named key for it in its Settings, chooses its scopes, sees it once, and revokes it |
 | CLI | Runs `tessera` in a repository to push the source file, pull translations, and check coverage in a pipeline |
 
 ## Strings board
@@ -210,10 +229,15 @@ buttons are off and say so until the 1st.
 
 An API key belongs to one project. It is shown once, when it is created; after
 that the project's Settings lists its name, its first characters, when it was
-created and when it was last used. Only a hash of the key is stored. A key can
-do what a developer can do with the project's files: read the status, import a
-file and export one. Revoking a key stops it at once. A key may make 120
-requests a minute.
+created, by whom, and when it was last used. Only a hash of the key is stored.
+Revoking a key stops it at once. A key keeps working after the person who
+created it leaves. A key may make 120 requests a minute.
+
+| Scope | What the key may do |
+|---|---|
+| `read` | Read the status and the checks, export files and the translation memory |
+| `write` | Import source files, translations and translation memory |
+| `translate` | Import translations, and nothing else |
 
 | Command | What it does |
 |---|---|

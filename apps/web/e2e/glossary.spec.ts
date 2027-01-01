@@ -71,7 +71,7 @@ test("a developer maintains the glossary; a translator only reads it", async ({
     data: (developerRequest.postData() ?? "").replace("Kopi Club", "Forged"),
   });
   expect(forged.status()).toBe(403);
-  expect(await forged.text()).toContain("Your role (translator) is not allowed");
+  expect(await forged.text()).toContain("this takes the right to edit");
   await translator.page.reload({ waitUntil: "networkidle" });
   await expect(translator.page.getByRole("row", { name: /Forged/ })).toHaveCount(0);
 

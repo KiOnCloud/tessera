@@ -145,9 +145,9 @@ owns the key.
 
 ### API keys and the CLI
 
-A project's Settings has an API keys section for owners and developers. A key
-is shown once and stored only as a SHA-256 hash; it works for one project, with
-a developer's rights over its files, at up to 120 requests a minute. The three
+A project's Settings has an API keys section for people who manage it. A key
+is shown once and stored only as a SHA-256 hash; it works for one project,
+within the scopes chosen for it (`read`, `write`, `translate`), at up to 120 requests a minute. The three
 endpoints under `/api/v1/projects/<project>/` (`status`, `import`, `export`)
 take it as `Authorization: Bearer <key>`. The CLI in `packages/cli` is a client
 of those endpoints; [docs/cli.md](docs/cli.md) describes it. To build it:

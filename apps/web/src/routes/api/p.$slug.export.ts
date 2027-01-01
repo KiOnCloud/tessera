@@ -1,23 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { fileDownload, zipDownload } from "~/server/export-download";
-import { guardedRoute } from "~/server/guard";
-import { language, oneOf, optionalNamespace, text } from "~/server/input";
+import { guardedProjectRoute } from "~/server/guard";
+import { language, oneOf, optionalNamespace } from "~/server/input";
 import { platform } from "~/server/platform";
 import { exportProject } from "~/server/repo/files";
-import { requireProject } from "~/server/repo/projects";
 
 const ALL = "all";
 
 export const Route = createFileRoute("/api/p/$slug/export")({
   server: {
     handlers: {
-      GET: guardedRoute("file.export", async ({ request, params, membership }) => {
+      GET: guardedProjectRoute("file.export", async ({ request, project }) => {
         const query = new URL(request.url).searchParams;
-        const project = await requireProject(
-          platform.db,
-          membership.workspaceId,
-          text(params.slug, "Project", 60),
-        );
         const chosen = query.get("lang") ?? ALL;
         const files = await exportProject(platform.db, project, {
           languages:

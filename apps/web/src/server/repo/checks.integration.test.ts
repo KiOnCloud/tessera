@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createProjectFixture, later, now } from "../../../test/project-fixture";
+import { createProjectFixture, later, now, reloadProject } from "../../../test/project-fixture";
 import { readFindings } from "../api-v1";
 import type { Db } from "../platform";
 import {
@@ -11,7 +11,7 @@ import {
 } from "./checks";
 import { createTerm } from "./glossary";
 import { changeTiles, undoOperation } from "./operations";
-import { type Project, requireProject, saveCheckSettings } from "./projects";
+import { type Project, saveCheckSettings } from "./projects";
 import { approveTranslation, createKey, createKeys, getString, saveTranslation } from "./strings";
 
 const allowed = { allowed: true };
@@ -37,8 +37,6 @@ const findingsOf = async (db: Db, project: Project, languages = ["vi"]) =>
   (await listFindings(db, project, { languages, cursor: null })).findings.map(
     ({ key, check, level, fixable }) => [key, check, level, fixable],
   );
-
-const reload = (db: Db, project: Project) => requireProject(db, project.workspaceId, project.slug);
 
 test("findings name the translation, the check, its level and whether it can be fixed", async () => {
   const { db, project } = await createProjectFixture();
@@ -80,7 +78,7 @@ test("levels set for the project and overridden for a language decide what block
 
   await saveCheckSettings(db, project, { lang: null, checks: { numbers: "error" } });
   await saveCheckSettings(db, project, { lang: "ja", checks: { numbers: "off" } });
-  const strict = await reload(db, project);
+  const strict = await reloadProject(db, project);
   expect(strict).toMatchObject({
     checks: { numbers: "error" },
     languageChecks: { ja: { numbers: "off" } },
@@ -110,7 +108,7 @@ test("a glossary rule that is an error blocks approval on the server too", async
     translations: {},
   });
   await saveCheckSettings(db, project, { lang: null, checks: { glossary: "error" } });
-  const strict = await reload(db, project);
+  const strict = await reloadProject(db, project);
   const at = await translated(db, strict, { name: "a", source: "Open Tessera", text: "Mở" });
   await expect(approveTranslation(db, strict, at, allowed, null, now)).rejects.toMatchObject({
     status: 422,

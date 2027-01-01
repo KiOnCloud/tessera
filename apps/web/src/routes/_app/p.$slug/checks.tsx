@@ -12,11 +12,10 @@ import { Button } from "~/components/ui/button";
 import { FormError, SelectField } from "~/components/ui/field";
 import { useIgnoreFinding } from "~/hooks/use-ignore-finding";
 import { useSubmit } from "~/hooks/use-submit";
-import { can, mayTranslate } from "~/server/authz";
+import { allows, mayTranslate } from "~/server/authz";
 import { changeTilesFn } from "~/server/functions/bulk";
 
 const projectRoute = getRouteApi("/_app/p/$slug");
-const appRoute = getRouteApi("/_app");
 const ANY = "";
 const KEYS_PER_FIX = 500;
 
@@ -26,11 +25,9 @@ const counted = (count: number, one: string, many: string) =>
   `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
 
 function ChecksPage() {
-  const { project, canManage } = projectRoute.useLoaderData();
-  const { app } = appRoute.useRouteContext();
-  const active = app.active;
+  const { project, access } = projectRoute.useLoaderData();
   const slug = project.slug;
-  const allowed = (lang: string) => active !== null && mayTranslate(active, lang);
+  const allowed = (lang: string) => mayTranslate(access, lang);
   const mine = project.languages.filter(allowed);
   const [lang, setLang] = useState(ANY);
   const [check, setCheck] = useState(ANY);
@@ -87,7 +84,7 @@ function ChecksPage() {
             options={[
               {
                 value: ANY,
-                label: active?.role === "translator" ? "Your languages" : "Every language",
+                label: access.languages !== null ? "Your languages" : "Every language",
               },
               ...project.languages.map((entry) => ({ value: entry, label: languageName(entry) })),
             ]}
@@ -145,7 +142,7 @@ function ChecksPage() {
             slug={slug}
             findings={findings}
             mayTranslate={allowed}
-            mayIgnoreErrors={active !== null && can(active.role, "check.update")}
+            mayIgnoreErrors={allows(access, "edit")}
             busy={busy}
             onFix={(finding) => void fix.run([finding])}
             onIgnore={({ keyId, lang: of, check: id, detail }) =>
@@ -214,7 +211,7 @@ function ChecksPage() {
         )}
       </section>
 
-      {canManage ? <LevelSettings project={project} /> : null}
+      {allows(access, "manage") ? <LevelSettings project={project} /> : null}
     </>
   );
 }

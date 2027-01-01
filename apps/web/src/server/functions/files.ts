@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { guarded } from "../guard";
+import { guardedProject } from "../guard";
 import { importOf } from "../import-input";
-import { fields, text } from "../input";
+import { fields, type ProjectInput, text } from "../input";
 import { platform } from "../platform";
 import {
   applySourceImport,
@@ -13,13 +13,12 @@ import {
   type TranslationPreview,
   type TranslationResult,
 } from "../repo/files";
-import { requireProject } from "../repo/projects";
 
 export type ImportPreview = SourcePreview | TranslationPreview;
 export type ImportResult =
   ({ kind: "source" } & SourceResult) | ({ kind: "translation" } & TranslationResult);
 
-function importWithSlug(input: unknown) {
+function importWithSlug(input: ProjectInput) {
   const body = fields(input);
   return { slug: text(body.slug, "Project", 60), ...importOf(body) };
 }
@@ -27,8 +26,7 @@ function importWithSlug(input: unknown) {
 export const previewImportFn = createServerFn({ method: "POST" })
   .validator(importWithSlug)
   .handler(
-    guarded("file.import", async ({ data, membership }): Promise<ImportPreview> => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("file.import", async ({ data, project }): Promise<ImportPreview> => {
       return data.kind === "source"
         ? previewSourceImport(platform.db, project, data.file)
         : previewTranslationImport(platform.db, project, data.file, data);
@@ -38,8 +36,7 @@ export const previewImportFn = createServerFn({ method: "POST" })
 export const applyImportFn = createServerFn({ method: "POST" })
   .validator(importWithSlug)
   .handler(
-    guarded("file.import", async ({ data, user, membership }): Promise<ImportResult> => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("file.import", async ({ data, user, project }): Promise<ImportResult> => {
       const now = new Date();
       if (data.kind === "source") {
         const result = await applySourceImport(platform.db, project, data.file, data, user.id, now);

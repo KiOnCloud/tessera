@@ -1,12 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { draftCell } from "../ai/draft-cell";
 import { describeUsage, FILL_RUN_LIMIT, usageMonth } from "../ai/usage";
-import { AuthzError, mayTranslate } from "../authz";
-import { guarded } from "../guard";
-import { fields, language, languageList, newId, text } from "../input";
+import { mayTranslate, requireLanguage } from "../authz";
+import { guarded, guardedProject } from "../guard";
+import { fields, language, languageList, newId, type ProjectInput, text } from "../input";
 import { platform } from "../platform";
 import { readUsage } from "../repo/ai-usage";
-import { requireProject } from "../repo/projects";
 import { listMissingTiles } from "../repo/strings";
 
 export const getAiStatusFn = createServerFn({ method: "GET" }).handler(
@@ -21,7 +20,7 @@ export const getAiStatusFn = createServerFn({ method: "GET" }).handler(
 );
 
 export const listMissingTilesFn = createServerFn({ method: "GET" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
       slug: text(body.slug, "Project", 60),
@@ -29,19 +28,18 @@ export const listMissingTilesFn = createServerFn({ method: "GET" })
     };
   })
   .handler(
-    guarded("translation.draft", async ({ data, membership }) => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("translation.draft", async ({ data, project, access }) => {
       return listMissingTiles(
         platform.db,
         project,
-        data.languages.filter((lang) => mayTranslate(membership, lang)),
+        data.languages.filter((lang) => mayTranslate(access, lang)),
         FILL_RUN_LIMIT,
       );
     }),
   );
 
 export const draftTranslationFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
+  .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
       slug: text(body.slug, "Project", 60),
@@ -52,11 +50,8 @@ export const draftTranslationFn = createServerFn({ method: "POST" })
     };
   })
   .handler(
-    guarded("translation.draft", async ({ data, user, membership }) => {
-      if (!mayTranslate(membership, data.lang)) {
-        throw new AuthzError(403, `You are not assigned to translate ${data.lang}.`);
-      }
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+    guardedProject("translation.draft", async ({ data, user, project, access }) => {
+      requireLanguage(access, data.lang);
       return draftCell(
         { db: platform.db, ai: platform.env.ai },
         project,

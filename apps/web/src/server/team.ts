@@ -1,16 +1,18 @@
 import type { Auth } from "./auth";
-import type { Actor, Role, SignedInUser } from "./authz";
+import { type Actor, type Role, type SignedInUser, takesLanguages } from "./authz";
 import { createInviteToken, hashInviteToken } from "./invite-token";
 import type { Db, Mailer } from "./platform";
 import {
-  addMemberLanguages,
+  acceptInvitation,
+  type ChosenProjects,
   findInvitationInWorkspace,
   findInvite,
   findMemberInWorkspace,
   findMembership,
-  replaceMemberLanguages,
+  replaceMemberAccess,
   saveInviteLink,
 } from "./repo/members";
+import { listProjects } from "./repo/projects";
 
 export type TeamDeps = {
   db: Db;
@@ -89,27 +91,58 @@ export async function switchWorkspace(
 async function issueLink(
   deps: TeamDeps,
   invitationId: string,
-  languages: string[],
+  access: { languages: string[]; projects: ChosenProjects },
 ): Promise<string> {
   const token = createInviteToken();
   await saveInviteLink(deps.db, {
     invitationId,
     tokenHash: await hashInviteToken(token),
-    languages,
+    ...access,
   });
   return deps.inviteUrl(token);
+}
+
+async function checkProjects(
+  db: Db,
+  workspaceId: string,
+  role: Role,
+  chosen: ChosenProjects,
+): Promise<ChosenProjects> {
+  if (chosen === null || role === "owner") return null;
+  const known = new Set((await listProjects(db, workspaceId)).map((project) => project.id));
+  if (Object.keys(chosen).some((id) => !known.has(id))) {
+    throw new TeamError(404, "One of these projects no longer exists. Open this dialog again.");
+  }
+  return Object.fromEntries(
+    Object.entries(chosen).map(([id, access]) => [
+      id,
+      takesLanguages(access.permission) ? access : { ...access, languages: null },
+    ]),
+  );
 }
 
 export async function inviteMember(
   deps: TeamDeps,
   headers: Headers,
   actor: Actor,
-  input: { email: string; role: Role; languages: string[]; workspaceName: string },
+  input: {
+    email: string;
+    role: Role;
+    languages: string[];
+    projects: ChosenProjects;
+    workspaceName: string;
+  },
 ): Promise<{ link: string; emailed: boolean }> {
   const email = input.email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new TeamError(400, "Enter a valid email address.");
   }
+  const projects = await checkProjects(
+    deps.db,
+    actor.membership.workspaceId,
+    input.role,
+    input.projects,
+  );
   const created = await deps.auth.api.createInvitation({
     body: {
       email,
@@ -119,7 +152,7 @@ export async function inviteMember(
     },
     headers,
   });
-  const link = await issueLink(deps, created.id, input.languages);
+  const link = await issueLink(deps, created.id, { languages: input.languages, projects });
   if (deps.mailer === null) {
     return { link, emailed: false };
   }
@@ -150,7 +183,8 @@ export async function renewInviteLink(
   if (found === null || found.status !== "pending") {
     throw new TeamError(404, "That invitation is no longer pending.");
   }
-  return { link: await issueLink(deps, invitationId, found.languages) };
+  const { languages, projects } = found;
+  return { link: await issueLink(deps, invitationId, { languages, projects }) };
 }
 
 export async function cancelInvitation(
@@ -215,16 +249,7 @@ export async function acceptInvite(
     );
   }
   if (state === "pending") {
-    try {
-      await deps.auth.api.acceptInvitation({
-        body: { invitationId: invite.invitationId },
-        headers,
-      });
-    } catch (error) {
-      if ((await findMembership(deps.db, user.id, invite.workspaceId)) === null) {
-        throw error;
-      }
-    }
+    await acceptInvitation(deps.db, invite, user.id, now);
   }
   const membership = await findMembership(deps.db, user.id, invite.workspaceId);
   if (membership === null) {
@@ -233,7 +258,6 @@ export async function acceptInvite(
       "This invitation was already used. Ask the workspace owner for a new one.",
     );
   }
-  await addMemberLanguages(deps.db, membership.memberId, invite.languages);
   await deps.auth.api.setActiveOrganization({
     body: { organizationId: invite.workspaceId },
     headers,
@@ -245,12 +269,18 @@ export async function updateMember(
   deps: TeamDeps,
   headers: Headers,
   actor: Actor,
-  input: { memberId: string; role: Role; languages: string[] },
+  input: { memberId: string; role: Role; languages: string[]; projects: ChosenProjects },
 ): Promise<void> {
   const target = await findMemberInWorkspace(deps.db, actor.membership.workspaceId, input.memberId);
   if (target === null) {
     throw new TeamError(404, "That member does not exist in this workspace.");
   }
+  const projects = await checkProjects(
+    deps.db,
+    actor.membership.workspaceId,
+    input.role,
+    input.projects,
+  );
   if (target.role !== input.role) {
     await deps.auth.api.updateMemberRole({
       body: {
@@ -261,7 +291,8 @@ export async function updateMember(
       headers,
     });
   }
-  await replaceMemberLanguages(deps.db, input.memberId, input.languages);
+  const access = { languages: input.languages, projects };
+  await replaceMemberAccess(deps.db, input.memberId, access);
 }
 
 export async function removeMember(

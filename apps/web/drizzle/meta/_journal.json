@@ -85,6 +85,13 @@
       "when": 1798823912422,
       "tag": "0011_add_jobs_and_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798824729100,
+      "tag": "0012_add_project_access",
+      "breakpoints": true
     }
   ]
 }

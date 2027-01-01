@@ -8,6 +8,7 @@ import { Button } from "~/components/ui/button";
 import { DeleteSection } from "~/components/ui/delete-section";
 import { Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { allows } from "~/server/authz";
 import { getAiStatusFn } from "~/server/functions/ai";
 import { getMemoryFn } from "~/server/functions/memory";
 import {
@@ -23,10 +24,10 @@ const projectRoute = getRouteApi("/_app/p/$slug");
 export const Route = createFileRoute("/_app/p/$slug/settings")({
   loader: async ({ params }) => {
     const { slug } = params;
-    const { canManage } = await getProjectFn({ data: { slug } });
+    const { access } = await getProjectFn({ data: { slug } });
     const [ai, memory] = await Promise.all([
       getAiStatusFn(),
-      canManage ? getMemoryFn({ data: { slug } }) : null,
+      allows(access, "manage") ? getMemoryFn({ data: { slug } }) : null,
     ]);
     return { ai, memory };
   },
@@ -34,7 +35,8 @@ export const Route = createFileRoute("/_app/p/$slug/settings")({
 });
 
 function ProjectSettings() {
-  const { project, canManage, canDelete } = projectRoute.useLoaderData();
+  const { project, access, canDelete } = projectRoute.useLoaderData();
+  const canManage = allows(access, "manage");
   const { ai, memory } = Route.useLoaderData();
   const router = useRouter();
   const navigate = useNavigate();
