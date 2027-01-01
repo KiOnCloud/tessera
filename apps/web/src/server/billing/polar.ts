@@ -142,6 +142,7 @@ export type CheckoutOrder = {
   product: string;
   seats: number | null;
   workspaceId: string;
+  serverId: string;
   buyer: { id: string; email: string };
   returnTo: string;
 };
@@ -155,7 +156,11 @@ export const openCheckout = (polar: Polar, order: CheckoutOrder): Promise<string
         ...(order.seats === null ? {} : { seats: order.seats }),
         external_customer_id: order.buyer.id,
         customer_email: order.buyer.email,
-        metadata: { workspace_id: order.workspaceId, buyer_id: order.buyer.id },
+        metadata: {
+          workspace_id: order.workspaceId,
+          buyer_id: order.buyer.id,
+          server_id: order.serverId,
+        },
         success_url: order.returnTo,
         return_url: order.returnTo,
       },

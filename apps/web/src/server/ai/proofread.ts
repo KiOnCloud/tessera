@@ -195,14 +195,14 @@ export async function proofreadPart(
     passages: passagesOf(text.text, text.lang, syntax),
   }));
   const wordless = pages.filter(({ passages }) => passages.length === 0);
-  const [{ used, left }, glossary] = await Promise.all([
+  const [{ usage, left }, glossary] = await Promise.all([
     readAllowance(db, target.workspaceId, usageMonth(now), ai.monthlyTileLimit, now),
     listGlossary(db, target),
   ]);
   const allowed = left ?? pages.length;
   const readable = pages.filter(({ passages }) => passages.length > 0);
   if (readable.length > 0 && allowed <= 0) {
-    const isMonthFull = ai.monthlyTileLimit !== null && used >= ai.monthlyTileLimit;
+    const isMonthFull = ai.monthlyTileLimit !== null && usage.tiles >= ai.monthlyTileLimit;
     throw isMonthFull ? limitReached(ai) : creditsRefused();
   }
   const requests = packPages(readable.slice(0, allowed)).slice(0, REQUESTS_AT_ONCE);

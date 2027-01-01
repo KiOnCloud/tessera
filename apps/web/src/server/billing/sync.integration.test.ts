@@ -1,67 +1,21 @@
 import { expect, test } from "vitest";
-import { billingFixture } from "../../../test/billing-fixture";
-import { addMember, addWorkspace, createProjectFixture, now } from "../../../test/project-fixture";
+import { openShop, RETURN_TO, said } from "../../../test/billing-shop";
+import { addMember, addWorkspace } from "../../../test/project-fixture";
 import { billingEvent, creditGrant, workspacePlan } from "../db/schema";
-import { countWordsInTurn, lookAfterPlans } from "../jobs/billing";
+import { countWordsInTurn } from "../jobs/billing";
 import type { JobDeps } from "../jobs/run";
 import { deleteAccount, deleteWorkspace } from "../repo/deletion";
 import { readWorkspacePlan } from "../repo/plan";
 import { createKey } from "../repo/strings";
-import { buy, changePlan, readPlanPage, visitPortal } from "./desk";
+import { buy, visitPortal } from "./desk";
 import { receivePolarEvent } from "./receive";
-import { syncWorkspace } from "./sync";
+import { syncEverything, syncWorkspace } from "./sync";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-const RETURN_TO = "https://tessera.test/plan";
-
-async function shop() {
-  const fixture = await createProjectFixture(["vi"]);
-  const { db, workspaceId, project } = fixture;
-  let time = now.getTime();
-  const clock = () => new Date(time);
-  const { settings, polar, billing } = billingFixture(db, clock);
-  const buyerId = await addMember(db, project, "Mai", { role: "owner" });
-  const buyer = { id: buyerId, email: `${buyerId}@tessera.test` };
-  const place = { workspaceId, buyer, returnTo: RETURN_TO };
-  const pay = async (product: string, seats = 1) => {
-    const address = await buy(billing, place, { product, seats }, clock);
-    return polar.pay(address.slice(address.lastIndexOf("/") + 1)).entry;
-  };
-  const deliver = async (type: string, data: Record<string, unknown>, id?: string) => {
-    const event = await polar.eventAbout(type, data, id);
-    const request = new Request("https://tessera.test/api/polar", event);
-    return receivePolarEvent(request, db, settings, polar.asFetch, clock);
-  };
-  return {
-    ...fixture,
-    polar,
-    billing,
-    settings,
-    buyer,
-    place,
-    pay,
-    deliver,
-    clock,
-    pass: (ms: number) => {
-      time += ms;
-    },
-    plan: () => readWorkspacePlan(db, workspaceId, clock()),
-    page: (who = buyer) =>
-      readPlanPage(billing, { workspaceId, buyer: who, canChange: true }, clock()),
-    change: (wanted: Parameters<typeof changePlan>[2]) =>
-      changePlan(billing, workspaceId, wanted, clock),
-    look: () => lookAfterPlans({}, { db, billing, clock } as JobDeps),
-  };
-}
-
-const said = async (response: Response) => {
-  const { result }: { result: string } = await response.json();
-  return [response.status, result];
-};
 
 test("a paid checkout gives the workspace its plan once Polar tells about it", async () => {
-  const { polar, pay, deliver, plan, page, place } = await shop();
+  const { polar, pay, deliver, plan, page, place } = await openShop();
   const subscription = await pay("pro-month");
   expect(polar.asked.find(({ path }) => path === "/v1/checkouts/")?.body).toMatchObject({
     products: ["pro-month"],
@@ -94,7 +48,7 @@ test("a paid checkout gives the workspace its plan once Polar tells about it", a
 });
 
 test("late, repeated and reordered events end in the plan that Polar has now", async () => {
-  const { db, polar, pay, deliver, plan, pass } = await shop();
+  const { db, polar, pay, deliver, plan, pass } = await openShop();
   const subscription = await pay("pro-month");
   const asItWas = { ...subscription };
   const stored = polar.subscriptions.get(String(subscription.id));
@@ -122,7 +76,7 @@ test("late, repeated and reordered events end in the plan that Polar has now", a
 });
 
 test("a slow older reading does not replace a newer one", async () => {
-  const { billing, place, pay, plan, clock } = await shop();
+  const { billing, place, pay, plan, clock } = await openShop();
   await pay("pro-month");
   await syncWorkspace(billing, place.workspaceId, () => new Date(clock().getTime() + MINUTE));
   const nobodyPays = { ...billing, polar: { ...billing.polar, fetch: emptyPolar } };
@@ -134,7 +88,7 @@ const emptyPolar: typeof fetch = async () =>
   Response.json({ items: [], pagination: { total_count: 0, max_page: 0 } });
 
 test("only signed events count, and a failure asks Polar to send the event again", async () => {
-  const { db, settings, polar, pay, deliver, plan, clock } = await shop();
+  const { db, settings, polar, pay, deliver, plan, clock } = await openShop();
   const subscription = await pay("pro-month");
   const { headers, body } = await polar.eventAbout("subscription.active", subscription);
   const send = (changed: Record<string, string>, text = body) =>
@@ -169,7 +123,7 @@ test("only signed events count, and a failure asks Polar to send the event again
 });
 
 test("the hourly look finds what no event told", async () => {
-  const { polar, pay, plan, look, pass } = await shop();
+  const { polar, pay, plan, look, pass } = await openShop();
   const subscription = await pay("pro-month");
   await pay("pack-10");
   await look();
@@ -195,7 +149,7 @@ test("the hourly look finds what no event told", async () => {
 });
 
 test("a product that the settings do not name leaves the plan as it is", async () => {
-  const { polar, pay, deliver, plan, pass } = await shop();
+  const { polar, pay, deliver, plan, pass } = await openShop();
   const subscription = await pay("pro-month");
   await deliver("subscription.active", subscription);
   const stored = polar.subscriptions.get(String(subscription.id));
@@ -207,7 +161,7 @@ test("a product that the settings do not name leaves the plan as it is", async (
 });
 
 test("bought credits are added once and taken back by a refund", async () => {
-  const { db, pay, deliver, plan, pass } = await shop();
+  const { db, pay, deliver, plan, pass } = await openShop();
   const order = await pay("pack-10");
   await deliver("order.paid", order);
   pass(MINUTE);
@@ -228,7 +182,7 @@ test("bought credits are added once and taken back by a refund", async () => {
 });
 
 test("a larger plan starts at once, a smaller one when the period ends", async () => {
-  const { polar, pay, deliver, plan, page, pass, change } = await shop();
+  const { polar, pay, deliver, plan, page, pass, change } = await openShop();
   await deliver("subscription.active", await pay("pro-month"));
   const sentTo = () => polar.asked.findLast(({ method }) => method === "PATCH")?.body;
 
@@ -267,7 +221,7 @@ test("a larger plan starts at once, a smaller one when the period ends", async (
 
 test("a plan paid by the person has room for the members and never for fewer", async () => {
   const { db, project, pay, deliver, plan, page, pass, change, place, billing, clock } =
-    await shop();
+    await openShop();
   await addMember(db, project, "Nam", { role: "developer" });
   await expect(
     buy(billing, place, { product: "team-month", seats: 1 }, clock),
@@ -288,7 +242,7 @@ test("a plan paid by the person has room for the members and never for fewer", a
 });
 
 test("one workspace cannot pay twice, and only the buyer opens the card page", async () => {
-  const { db, project, billing, place, pay, page, clock } = await shop();
+  const { db, project, billing, place, pay, page, clock } = await openShop();
   await expect(buy(billing, place, { product: "not-sold", seats: 1 }, clock)).rejects.toMatchObject(
     { status: 404 },
   );
@@ -307,7 +261,7 @@ test("one workspace cannot pay twice, and only the buyer opens the card page", a
 });
 
 test("a running paid plan has to end before its workspace or its buyer goes", async () => {
-  const { db, workspaceId, buyer, pay, deliver, pass, change, clock } = await shop();
+  const { db, workspaceId, buyer, pay, deliver, pass, change, clock } = await openShop();
   await deliver("subscription.active", await pay("pro-month"));
   const paid = { status: 409, message: expect.stringContaining("Acme has a paid plan") };
   await expect(deleteWorkspace(db, workspaceId, "Acme", clock())).rejects.toMatchObject(paid);
@@ -318,8 +272,60 @@ test("a running paid plan has to end before its workspace or its buyer goes", as
   await deleteAccount(db, buyer.id, clock());
 });
 
+test("two checkouts that were both paid leave one plan that renews", async () => {
+  const { polar, billing, place, pay, plan, change, look, clock } = await openShop();
+  const addresses = [];
+  for (const product of ["pro-month", "team-month", "pro-month"]) {
+    addresses.push(await buy(billing, place, { product, seats: 3 }, clock));
+  }
+  for (const address of addresses) polar.pay(address.slice(address.lastIndexOf("/") + 1));
+  polar.state.declinesChanges = true;
+  await syncWorkspace(billing, place.workspaceId, clock);
+  expect(await plan()).toMatchObject({ planId: "team", seatLimit: 3 });
+  expect(polar.live().filter((held) => held.cancel_at_period_end)).toEqual([]);
+
+  polar.state.declinesChanges = false;
+  await look();
+  const renewing = () => polar.live().filter((held) => !held.cancel_at_period_end);
+  expect(renewing()).toMatchObject([{ product_id: "team-month" }]);
+  await change({ kind: "end" });
+  expect(renewing()).toEqual([]);
+  await change({ kind: "keep" });
+  expect(renewing()).toMatchObject([{ product_id: "team-month" }]);
+  await expect(pay("pro-month")).rejects.toMatchObject({ status: 409 });
+});
+
+test("a subscription that slips between two pages does not cost the workspace its plan", async () => {
+  const { polar, billing, place, pay, plan, clock } = await openShop();
+  await pay("pro-month");
+  await syncWorkspace(billing, place.workspaceId, clock);
+  const withoutIt: typeof fetch = async (input, init) => {
+    const { searchParams } = new URL(new Request(input, init).url);
+    return searchParams.has("metadata[workspace_id]")
+      ? polar.asFetch(input, init)
+      : emptyPolar(input, init);
+  };
+  const shifting = { ...billing, polar: { ...billing.polar, fetch: withoutIt } };
+  await syncEverything(shifting, clock);
+  expect(await plan()).toMatchObject({ planId: "pro" });
+});
+
+test("a refund takes back what was sold, whatever the pack holds today", async () => {
+  const { polar, billing, place, pay, plan, clock } = await openShop();
+  const order = await pay("pack-10");
+  await syncWorkspace(billing, place.workspaceId, clock);
+  const { creditsLeft } = await plan();
+  expect(creditsLeft).toBeGreaterThan(1);
+  const packs = billing.plans.packs.map((pack) => ({ ...pack, credits: 1 }));
+  const stored = polar.orders.get(String(order.id));
+  if (stored === undefined) throw new Error("expected an order");
+  stored.status = "refunded";
+  await syncWorkspace({ ...billing, plans: { ...billing.plans, packs } }, place.workspaceId, clock);
+  expect(await plan()).toMatchObject({ creditsLeft: 0 });
+});
+
 test("other workspaces keep their plan when one of them pays", async () => {
-  const { db, pay, look, plan, clock } = await shop();
+  const { db, pay, look, plan, clock } = await openShop();
   const other = await addWorkspace(db, "Other");
   await pay("pro-month");
   await look();
@@ -331,7 +337,7 @@ test("other workspaces keep their plan when one of them pays", async () => {
 });
 
 test("the count runs as a job and is not asked for while it has nothing to do", async () => {
-  const { db, billing, look, project, actorId, clock, plan } = await shop();
+  const { db, billing, look, project, actorId, clock, plan } = await openShop();
   await createKey(db, project, { name: "a", sourceText: "Two words" }, actorId, clock());
   await look();
   expect(await plan()).toMatchObject({ countedAt: null });
@@ -342,7 +348,7 @@ test("the count runs as a job and is not asked for while it has nothing to do", 
 });
 
 test("old events are forgotten after a month", async () => {
-  const { db, pay, deliver, look, pass } = await shop();
+  const { db, pay, deliver, look, pass } = await openShop();
   await deliver("subscription.active", await pay("pro-month"));
   pass(29 * DAY);
   await look();

@@ -216,3 +216,46 @@ test("a workspace grows, pays, and goes back without losing anything", async ({
   await expect(visitor.getByText("$190 a year")).toBeVisible();
   await visitor.screenshot(picture("pricing.png"));
 });
+
+test("a person who left the workspace can still end the plan they pay for", async ({
+  page,
+}, testInfo) => {
+  const own = await startOwnServer(SERVER_PORT, BILLING);
+  server = own;
+  await signUp(page, "Lan", "Acme");
+  await open(page, "/plan");
+  await choose(page, "Pro, \\$19 a month", "Go to payment");
+  await page.getByRole("button", { name: "Pay" }).click();
+  await expect(page.getByRole("heading", { name: "Your plan: Pro" })).toBeVisible();
+  await open(page, "/workspaces/new");
+  await page.getByLabel("Workspace name").fill("Elsewhere");
+  await page.getByRole("button", { name: "Create workspace" }).click();
+  await expect(page.getByRole("heading", { name: "Elsewhere" })).toBeVisible();
+  await open(page, "/account");
+  await expect(page.getByRole("heading", { name: "Delete account" })).toBeVisible();
+  await expect(page.getByText("Plans you still pay for")).toBeHidden();
+  await own.restart(async (database) => {
+    await database.execute(
+      "delete from member where workspace_id in (select id from workspace where name = 'Acme')",
+    );
+  });
+
+  await open(page, "/account");
+  const left = page.getByRole("region", { name: "Plans you still pay for" });
+  await expect(left).toContainText("You left these workspaces");
+  await page.screenshot({ path: testInfo.outputPath("plan-left-behind.png"), fullPage: true });
+  await page.getByRole("button", { name: "Delete account…" }).click();
+  const goodbye = page.getByRole("dialog", { name: "Delete account" });
+  await goodbye.getByLabel("Password").fill(password);
+  await goodbye.getByRole("button", { name: "Delete account" }).click();
+  await expect(alert(page)).toContainText("Acme has a paid plan. End the plan first");
+  await goodbye.getByRole("button", { name: "Cancel" }).click();
+  await left.getByRole("button", { name: "End the plan of Acme" }).click();
+  await expect(left).toContainText("You are not charged again");
+  expect(polar.polar.live().filter((held) => held.cancel_at_period_end !== true)).toEqual([]);
+
+  const invite = await page.request.post("/api/auth/organization/invite-member", {
+    data: { email: "nam@billing.test", role: "owner" },
+  });
+  expect(invite.status()).toBe(404);
+});

@@ -18,7 +18,9 @@ files, and where each format keeps its languages. `packages/react`, which is
 under the MIT licence, and the window that edits a text of a web page
 (`apps/web/src/components/on-page`) follow the React package of LocoDeck and its
 editing on the page. `apps/status` follows its status page: what is checked, when an
-outage begins and ends, and the script that renews the figures.
+outage begins and ends, and the script that renews the figures. Selling plans
+(`apps/web/src/server/billing`) follows its rules for counting words and keeping in
+step with Polar.
 
 ```text
 MIT License

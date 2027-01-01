@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, isNull, lt, lte, not, or, sql } from "drizzle-orm";
 import { plansFor } from "../billing/meter";
 import { type Limits, limitsOf } from "../billing/plans";
 import { runBatch } from "../db/batch";
@@ -19,10 +19,11 @@ import {
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { inJson } from "./string-filter";
-import { countKeys, ensurePlan, PLAN_LIMIT, SOURCE } from "./word-count";
+import { countKeys, ensurePlan, PLAN_LIMIT, SOURCE, wordsRefused } from "./word-count";
 
 const KEYS_AT_ONCE = 200;
 const LAST_LOOK = "billing.last_look";
+const SERVER_ID = "billing.server_id";
 const FIRST_KEY: CountCursor = { projectId: "", namespace: "", name: "" };
 const EVENTS_KEPT_MS = 30 * 24 * 60 * 60_000;
 
@@ -87,12 +88,22 @@ export async function applyLimits(db: Db): Promise<void> {
   );
 }
 
-export async function listSubscribed(db: Db): Promise<string[]> {
-  const rows = await db
-    .select({ id: workspacePlan.workspaceId })
+export const listSubscribed = (
+  db: Db,
+): Promise<{ workspaceId: string; subscriptionId: string | null }[]> =>
+  db
+    .select({
+      workspaceId: workspacePlan.workspaceId,
+      subscriptionId: workspacePlan.subscriptionId,
+    })
     .from(workspacePlan)
-    .where(sql`${workspacePlan.subscriptionId} is not null`);
-  return rows.map(({ id }) => id);
+    .where(isNotNull(workspacePlan.subscriptionId));
+
+export async function readServerId(db: Db, now: Date): Promise<string> {
+  const named = { key: SERVER_ID, value: crypto.randomUUID(), updatedAt: now };
+  await db.insert(appMeta).values(named).onConflictDoNothing();
+  const [row] = await db.select().from(appMeta).where(eq(appMeta.key, SERVER_ID));
+  return row?.value ?? named.value;
 }
 
 export async function knownWorkspaces(db: Db, ids: readonly string[]): Promise<Set<string>> {
@@ -114,15 +125,33 @@ export async function paidPlanOf(db: Db, workspaceId: string): Promise<boolean> 
   return row !== undefined;
 }
 
-export async function plansPaidBy(db: Db, buyerId: string): Promise<string[]> {
+const isMember = (userId: string) => sql`exists (select 1 from member own
+  where own.workspace_id = ${workspacePlan.workspaceId} and own.user_id = ${userId})`;
+const hasOthers = (userId: string) => sql`exists (select 1 from member other
+  where other.workspace_id = ${workspacePlan.workspaceId} and other.user_id <> ${userId})`;
+
+export async function plansHeldBy(db: Db, userId: string): Promise<string[]> {
   if (plansFor(db) === null) return [];
+  const goesWithAccount = and(isMember(userId), not(hasOthers(userId)));
   const rows = await db
     .select({ name: workspace.name })
     .from(workspacePlan)
     .innerJoin(workspace, eq(workspace.id, workspacePlan.workspaceId))
-    .where(and(eq(workspacePlan.buyerId, buyerId), mayLeave))
+    .where(and(or(eq(workspacePlan.buyerId, userId), goesWithAccount), mayLeave))
     .orderBy(workspace.name);
   return rows.map(({ name }) => name);
+}
+
+export type PlanLeftBehind = { workspaceId: string; workspaceName: string };
+
+export async function listPlansLeftBehind(db: Db, buyerId: string): Promise<PlanLeftBehind[]> {
+  if (plansFor(db) === null) return [];
+  return db
+    .select({ workspaceId: workspace.id, workspaceName: workspace.name })
+    .from(workspacePlan)
+    .innerJoin(workspace, eq(workspace.id, workspacePlan.workspaceId))
+    .where(and(eq(workspacePlan.buyerId, buyerId), mayLeave, not(isMember(buyerId))))
+    .orderBy(workspace.name);
 }
 
 export async function nameOfBuyer(db: Db, workspaceId: string): Promise<string | null> {
@@ -157,6 +186,14 @@ export async function countMembers(db: Db, workspaceId: string): Promise<number>
     .from(member)
     .where(eq(member.organizationId, workspaceId));
   return row?.total ?? 0;
+}
+
+export async function requireRoomForWords(db: Db, workspaceId: string, now: Date): Promise<void> {
+  if (plansFor(db) === null) return;
+  const { words, wordLimit, countedAt } = await readWorkspacePlan(db, workspaceId, now);
+  if (countedAt !== null && wordLimit !== null && words >= wordLimit) {
+    throw wordsRefused({ words, wordLimit });
+  }
 }
 
 export const seatsRefused = (limit: number) =>
@@ -198,6 +235,14 @@ export type PaidOrder = {
   credits: number;
   refunded: number;
 };
+
+export async function grantedCredits(db: Db, orderId: string): Promise<number | null> {
+  const [row] = await db
+    .select({ credits: creditGrant.credits })
+    .from(creditGrant)
+    .where(eq(creditGrant.orderId, orderId));
+  return row?.credits ?? null;
+}
 
 export async function saveCredits(
   db: Db,

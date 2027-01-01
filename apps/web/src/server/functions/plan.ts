@@ -1,11 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
 import { can } from "../authz";
-import { buy, changePlan, type PlanChange, readPlanPage, visitPortal } from "../billing/desk";
+import {
+  buy,
+  changePlan,
+  endPlanLeftBehind,
+  type PlanChange,
+  readPlanPage,
+  visitPortal,
+} from "../billing/desk";
 import { billingWith, syncWorkspace } from "../billing/sync";
 import { FeatureOff } from "../features";
 import { guarded } from "../guard";
 import { fields, oneOf, text, wholeNumber } from "../input";
 import { platform } from "../platform";
+import { listPlansLeftBehind } from "../repo/plan";
 import { siteOrigin } from "../request";
 
 const clock = () => new Date();
@@ -65,6 +73,20 @@ export const changePlanFn = createServerFn({ method: "POST" })
   .handler(
     guarded("plan.change", ({ data, membership }) =>
       changePlan(billingDesk(), membership.workspaceId, data, clock),
+    ),
+  );
+
+export const listPlansLeftBehindFn = createServerFn({ method: "GET" }).handler(
+  guarded("account.update", ({ user }) => listPlansLeftBehind(platform.db, user.id)),
+);
+
+export const endPlanLeftBehindFn = createServerFn({ method: "POST" })
+  .validator((input: unknown) => ({
+    workspaceId: text(fields(input).workspaceId, "field.workspace"),
+  }))
+  .handler(
+    guarded("account.update", ({ data: { workspaceId }, user }) =>
+      endPlanLeftBehind(billingDesk(), { workspaceId, buyerId: user.id }, clock),
     ),
   );
 

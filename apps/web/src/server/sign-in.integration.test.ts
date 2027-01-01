@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { STAND_IN_CLIENT } from "../../test/stand-in-providers";
 import { createTeamHarness } from "../../test/team-harness";
+import { answerSignInReturn } from "./auth-endpoints";
 import { authorize } from "./authz";
 import { account, attempt, loginCode, session, user } from "./db/schema";
 import { resolveIdentity } from "./identity";
@@ -118,6 +119,27 @@ test("a provider leaves for its own page with a fresh state and a code challenge
   expect(query.get("code_challenge_method")).toBe("S256");
   expect(query.get("prompt")).toBe("select_account");
   expect(query.get("state")).not.toBe(second.leaving.searchParams.get("state"));
+});
+
+test("only the return from a provider is answered, so no rule can be walked around", async () => {
+  const { harness, headers } = await startWithOwner();
+  const ask = async (path: string, body: Record<string, unknown> = {}) => {
+    const sent = new Headers(headers);
+    sent.set("content-type", "application/json");
+    sent.set("origin", "http://tessera.test");
+    const request = new Request(`http://tessera.test/api/auth/${path}`, {
+      method: "POST",
+      headers: sent,
+      body: JSON.stringify(body),
+    });
+    return (await answerSignInReturn(harness.auth, request)).status;
+  };
+  const invited = { email: "nam@acme.test", role: "translator" };
+  expect(await ask("organization/invite-member", invited)).toBe(404);
+  expect(await ask("organization/delete")).toBe(404);
+  expect(await ask("sign-in/email", { email: "owner@acme.test", password: "x" })).toBe(404);
+  const back = new Request("http://tessera.test/api/auth/callback/github?code=a&state=b");
+  expect((await answerSignInReturn(harness.auth, back)).status).toBe(302);
 });
 
 test("the tokens of a provider are not stored", async () => {

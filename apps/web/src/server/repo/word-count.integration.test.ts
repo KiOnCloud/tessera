@@ -184,7 +184,13 @@ test("every way to change texts keeps the count equal to the words that are stor
 
   const other = await createProject(
     db,
-    { workspaceId, name: "Other", sourceLang: "en", fileFormat: "json-flat", languages: ["vi"] },
+    {
+      workspaceId,
+      name: "Other",
+      sourceLang: "en",
+      fileFormat: "json-flat",
+      languages: ["vi"],
+    },
     now,
   );
   await createKeys(db, other, [{ name: "one", sourceText: "One more project" }]);
@@ -243,6 +249,28 @@ test("a workspace over its limit can still shorten, approve and delete", async (
   await deleteKey(db, project, key.id, actorId, later);
   expect(await usedWords(db, workspaceId)).toBe(0);
   await expect(restoreKeys(db, project, [key.id], actorId, later)).rejects.toMatchObject(OVER);
+});
+
+test("a request that names keys of another project does not change what is counted", async () => {
+  const { db, project, workspaceId, actorId, add } = await meteredBoard();
+  const own = await add("own", "One two");
+  await deleteKey(db, project, own.id, actorId, now);
+  const gone = await createProject(
+    db,
+    { workspaceId, name: "Gone", sourceLang: "en", languages: ["vi"], fileFormat: "json-flat" },
+    now,
+  );
+  const foreign = await createKey(
+    db,
+    gone,
+    { name: "foreign", sourceText: "One two three" },
+    actorId,
+    now,
+  );
+  await add("kept", "Four more words here");
+  await deleteProject(db, gone, gone.name, now);
+  await restoreKeys(db, project, [own.id, foreign.id], actorId, now);
+  expect(await usedWords(db, workspaceId)).toBe(6);
 });
 
 test("two writes at once cannot both take the last words", async () => {

@@ -4,12 +4,13 @@ import { type Message, type Translate, textIn, type Untranslated } from "~/i18n/
 import type { Db } from "../platform";
 import type { AiSettings } from "../platform/settings";
 import { Refusal } from "../refusal";
-import { mayAskOtherVendors } from "../repo/ai-usage";
+import { mayAskOtherVendors, releaseTiles } from "../repo/ai-usage";
 import { noteRejectedDraft } from "../repo/auto-draft";
 import { readChecker } from "../repo/checks";
 import { listGlossary } from "../repo/glossary";
 import { memoryKey, recall, suggestFromMemory } from "../repo/memory";
 import { readStoredTile, recordDraft } from "../repo/operations";
+import { requireRoomForWords } from "../repo/plan";
 import { type Project, readProjectContext } from "../repo/projects";
 import { describedScreens } from "../repo/screenshots";
 import {
@@ -23,11 +24,13 @@ import {
   saveTranslation,
   type Tile,
 } from "../repo/strings";
+import { isPlanLimit } from "../repo/word-count";
 import { hashSource } from "../source-hash";
 import { draftTranslation } from "./draft";
 import type { DraftRequest } from "./prompt";
 import { lookAgain } from "./second-look";
 import { spendOnAi } from "./spending";
+import { usageMonth } from "./usage";
 
 const SAMPLES = 3;
 const NEARBY_STRINGS = 8;
@@ -94,6 +97,7 @@ async function propose(
     current: row.tiles[lang] ?? null,
   });
   if (remembered !== null) return { ok: true, text: remembered, origin: "memory", model: null };
+  if ((row.tiles[lang] ?? null) === null) await requireRoomForWords(db, target.workspaceId, now);
 
   const [glossary, similar, context, nearby, previous, screens] = await Promise.all([
     listGlossary(db, target),
@@ -147,6 +151,23 @@ async function propose(
     : { ok: false, reason: outcome.reason };
 }
 
+async function savedOrGivenBack<Saved>(
+  db: Db,
+  { workspaceId }: Project,
+  { origin }: { origin: "ai" | "memory" },
+  now: Date,
+  save: () => Promise<Saved>,
+): Promise<Saved> {
+  try {
+    return await save();
+  } catch (error) {
+    if (origin === "ai" && isPlanLimit(error)) {
+      await releaseTiles(db, workspaceId, usageMonth(now), 1);
+    }
+    throw error;
+  }
+}
+
 export async function draftCell(
   drafting: Drafting,
   target: Project,
@@ -170,7 +191,9 @@ export async function draftCell(
   }
   const { text, origin, model } = proposal;
   const before = operationId === undefined ? null : await readStoredTile(db, at);
-  const saved = await saveTranslation(db, target, { ...at, text, origin, model }, actor.id, now);
+  const saved = await savedOrGivenBack(db, target, proposal, now, () =>
+    saveTranslation(db, target, { ...at, text, origin, model }, actor.id, now),
+  );
   if (saved === null) return { outcome: "rejected", reason: t("ai.emptyDraft") };
   const after = operationId === undefined ? null : await readStoredTile(db, at);
   if (operationId !== undefined && after !== null) {
@@ -200,11 +223,14 @@ export async function draftMissingTile(
     return "rejected";
   }
   const { text, origin, model } = proposal;
-  const isSaved = await addMissingTranslation(
-    db,
-    target,
-    { keyId, lang, text, origin, model, sourceHash },
-    now,
-  );
-  return isSaved ? "saved" : "overtaken";
+  const draft = { keyId, lang, text, origin, model, sourceHash };
+  try {
+    const isSaved = await savedOrGivenBack(db, target, proposal, now, () =>
+      addMissingTranslation(db, target, draft, now),
+    );
+    return isSaved ? "saved" : "overtaken";
+  } catch (error) {
+    if (isPlanLimit(error)) await noteRejectedDraft(db, { keyId, lang, sourceHash }, now);
+    throw error;
+  }
 }

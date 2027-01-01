@@ -31,7 +31,7 @@ export function createStandInPolar(
   const subscriptions = new Map<string, Entry>();
   const orders = new Map<string, Entry>();
   const asked: { method: string; path: string; body: Entry }[] = [];
-  const state = { isDown: false, declinesCards: false };
+  const state = { isDown: false, declinesCards: false, declinesChanges: false };
   const perSeat = (product: unknown) => products.find(({ id }) => id === product)?.perSeat === true;
 
   const list = (entries: Iterable<Entry>, query: URLSearchParams): Answer => {
@@ -108,6 +108,7 @@ export function createStandInPolar(
       return { status: 201, body: { customer_portal_url: `${url}/portal?back=${to}` } };
     }
     const subscription = subscriptions.get(id);
+    if (method === "PATCH" && state.declinesChanges) return { status: 500, body: {} };
     if (method === "PATCH" && subscription !== undefined) return change(subscription, body);
     return { status: 404, body: {} };
   };

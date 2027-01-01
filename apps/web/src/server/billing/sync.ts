@@ -1,9 +1,12 @@
 import type { Db } from "../platform";
 import type { BillingSettings } from "../platform/settings";
+import { Refusal } from "../refusal";
 import {
+  grantedCredits,
   isKnownEvent,
   knownWorkspaces,
   listSubscribed,
+  readServerId,
   recordEvent,
   type Subscribed,
   saveCredits,
@@ -11,6 +14,7 @@ import {
 } from "../repo/plan";
 import { limitsOf, type Plans, planSoldAs } from "./plans";
 import {
+  changeSubscription,
   type Fields,
   isFields,
   listLiveSubscriptions,
@@ -71,21 +75,40 @@ function subscribedTo(plans: Plans, subscription: Fields): Subscribed | null {
   };
 }
 
+async function stopCharging(polar: Polar, subscriptionId: string, why: string): Promise<void> {
+  try {
+    await changeSubscription(polar, subscriptionId, { cancel_at_period_end: true });
+    console.error(`${why}; it was set to end, and its payment may have to be refunded`, {
+      subscriptionId,
+    });
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    console.error(`${why}; it could not be set to end yet`, { subscriptionId });
+  }
+}
+
 async function applySubscriptions(
-  { db, plans }: Billing,
+  { db, plans, polar }: Billing,
   workspaceId: string,
   live: readonly Fields[],
   readAt: Date,
 ): Promise<void> {
   const rankOf = ({ planId }: Subscribed) => plans.all.findIndex(({ id }) => id === planId);
+  const inOrder = (a: Subscribed, b: Subscribed) =>
+    rankOf(b) - rankOf(a) ||
+    Number(a.endsWithPeriod) - Number(b.endsWithPeriod) ||
+    (a.subscriptionId ?? "").localeCompare(b.subscriptionId ?? "");
   const known = live.flatMap((subscription) => subscribedTo(plans, subscription) ?? []);
   if (known.length < live.length) {
     console.error("a live subscription sells a product that BILLING_PLANS does not name");
     if (known.length === 0) return;
   }
-  if (known.length > 1) console.error("a workspace pays for more than one plan", workspaceId);
-  const [best = freePlan(plans)] = known.toSorted((a, b) => rankOf(b) - rankOf(a));
+  const [best = freePlan(plans), ...others] = known.toSorted(inOrder);
   await savePlan(db, workspaceId, best, readAt);
+  for (const { subscriptionId, endsWithPeriod } of others) {
+    if (subscriptionId === null || endsWithPeriod) continue;
+    await stopCharging(polar, subscriptionId, "a workspace has a second subscription");
+  }
 }
 
 function refundedShare({ status, net_amount, refunded_amount }: Fields): number {
@@ -107,7 +130,7 @@ async function applyOrders(
     const pack = plans.packs.find(({ product }) => product === order.product_id);
     if (pack === undefined || orderId === null || workspaceId === null) continue;
     if (!known.has(workspaceId) || !PAID.includes(textOf(order.status) ?? "")) continue;
-    const { credits } = pack;
+    const credits = (await grantedCredits(db, orderId)) ?? pack.credits;
     const refunded = Math.ceil(credits * refundedShare(order));
     await saveCredits(db, { orderId, workspaceId, credits, refunded }, now);
   }
@@ -147,8 +170,25 @@ export async function syncEverything(billing: Billing, clock: () => Date): Promi
   const named = [...byWorkspace.keys(), ...orders.flatMap((order) => workspaceOf(order) ?? [])];
   const known = await knownWorkspaces(db, named);
   const subscribed = [...byWorkspace.keys()].filter((id) => known.has(id));
-  for (const workspaceId of new Set([...subscribed, ...(await listSubscribed(db))])) {
+  const listed = new Set(live.map(({ id }) => textOf(id)));
+  const missed = new Set(
+    (await listSubscribed(db))
+      .filter(({ subscriptionId }) => !listed.has(subscriptionId))
+      .map(({ workspaceId }) => workspaceId),
+  );
+  for (const workspaceId of missed) await syncWorkspace(billing, workspaceId, clock);
+  for (const workspaceId of subscribed) {
+    if (missed.has(workspaceId)) continue;
     await applySubscriptions(billing, workspaceId, byWorkspace.get(workspaceId) ?? [], readAt);
+  }
+  const serverId = await readServerId(db, readAt);
+  for (const subscription of live) {
+    const subscriptionId = textOf(subscription.id);
+    const isOurs = metadataOf(subscription, "server_id") === serverId;
+    const isHeld = known.has(workspaceOf(subscription) ?? "");
+    if (!isOurs || isHeld || subscriptionId === null) continue;
+    if (subscription.cancel_at_period_end === true) continue;
+    await stopCharging(polar, subscriptionId, "a deleted workspace has a subscription");
   }
   await applyOrders(billing, orders, known, readAt);
 }

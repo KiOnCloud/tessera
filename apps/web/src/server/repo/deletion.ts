@@ -20,7 +20,7 @@ import type { Db } from "../platform";
 import type { FileStorage } from "../platform/storage";
 import { Refusal } from "../refusal";
 import { jobInsert } from "./jobs";
-import { paidPlanOf, plansPaidBy } from "./plan";
+import { paidPlanOf, plansHeldBy } from "./plan";
 import type { Project } from "./projects";
 import { inJson } from "./string-filter";
 import { uncountProjects } from "./word-count";
@@ -207,7 +207,7 @@ export async function readAccountEnd(db: Db, userId: string): Promise<AccountEnd
 export async function deleteAccount(db: Db, userId: string, now: Date): Promise<void> {
   const [found] = await db.select({ email: user.email }).from(user).where(eq(user.id, userId));
   if (found === undefined) return;
-  const paid = await plansPaidBy(db, userId);
+  const paid = await plansHeldBy(db, userId);
   if (paid.length > 0) {
     throw new Refusal(409, "refusal.planStillPaid", { workspaces: paid.join(", ") });
   }

@@ -902,7 +902,7 @@
   "refusal.tooManyWebsites": "Một dự án có tối đa {max} trang web. Hãy bỏ bớt trang không còn dùng.",
   "refusal.websiteNotListed": "{website} không được sửa dự án này. Người quản lý dự án có thể thêm nó ở trang Xuất bản.",
   "refusal.noProjectAtAddress": "Trang này hiện văn bản của một dự án không tồn tại hoặc bạn không mở được. Hãy đăng nhập bằng tài khoản có quyền vào dự án.",
-  "refusal.planStillPaid": "{workspaces} đang có gói trả phí. Hãy kết thúc gói ở trang Gói dịch vụ trước để không ai bị trừ tiền sau đó.",
+  "refusal.planStillPaid": "{workspaces} đang có gói trả phí. Hãy kết thúc gói trước để không ai bị trừ tiền sau đó.",
   "authError.INVALID_EMAIL_OR_PASSWORD": "Email hoặc mật khẩu không đúng",
   "authError.USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Email này đã có tài khoản. Hãy dùng email khác.",
   "authError.INVALID_EMAIL": "Email không hợp lệ",
@@ -965,6 +965,10 @@
   "profile.delete.alone": "Bạn là thành viên duy nhất của {workspaces}, nên không gian làm việc đó cũng bị xóa cùng mọi dự án.",
   "profile.delete.needOwner": "Bạn là chủ sở hữu duy nhất của {workspaces}. Hãy đặt một thành viên khác làm chủ sở hữu, hoặc xóa không gian làm việc, trước khi xóa tài khoản.",
   "profile.delete.typeEmail": "Nhập {email} để xác nhận",
+  "profile.plans.title": "Gói bạn vẫn đang trả tiền",
+  "profile.plans.about": "Bạn đã rời các không gian làm việc này nhưng vẫn trả tiền cho gói của chúng.",
+  "profile.plans.end": "Kết thúc gói của {workspace}",
+  "profile.plans.ended": "Gói kết thúc khi hết kỳ đã trả. Bạn sẽ không bị trừ tiền nữa.",
   "permission.view": "Xem",
   "permission.translate": "Dịch",
   "permission.review": "Dịch và duyệt",
@@ -1282,5 +1286,6 @@
   "plan.refusal.ending": "Gói đã được đặt kết thúc. Hãy giữ gói trước rồi mới đổi.",
   "plan.refusal.noSeatsSold": "Gói này không tính tiền theo số người.",
   "plan.refusal.samePlan": "Không gian làm việc đang dùng gói này.",
-  "plan.refusal.notBuyer": "Chỉ người trả tiền cho gói mới mở được thẻ và hóa đơn."
+  "plan.refusal.notBuyer": "Chỉ người trả tiền cho gói mới mở được thẻ và hóa đơn.",
+  "plan.refusal.buyerGone": "Người trả tiền đã rời Tessera nên không thể giữ gói này. Khi gói kết thúc, hãy chọn lại gói."
 }

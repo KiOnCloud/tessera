@@ -49,5 +49,8 @@ test("the limit of the operator still holds above the plan", async () => {
   expect(await reserve(4, 5)).toBe("reserved");
   expect(await reserve(2, 5)).toBe("month-full");
   expect(await left()).toMatchObject({ used: 4, bought: 48 });
-  expect(await readAllowance(db, workspaceId, MONTH, 5, now)).toEqual({ used: 4, left: 1 });
+  expect(await readAllowance(db, workspaceId, MONTH, 5, now)).toMatchObject({
+    usage: { tiles: 4 },
+    left: 1,
+  });
 });

@@ -1,5 +1,6 @@
 import { createTestStorage } from "tessera:test-db";
 import { expect, test } from "vitest";
+import { sellPlans } from "../../../test/billing-fixture";
 import { createProjectFixture, nothingLeaves, now } from "../../../test/project-fixture";
 import { type Recorded, refused, replay, translated } from "../ai/recorded-claude";
 import { usageMonth } from "../ai/usage";
@@ -165,6 +166,32 @@ test("at the monthly limit no request leaves the server, and the next month goes
   await add("c", "Two");
   await run();
   expect(calls).toHaveLength(2);
+});
+
+test("at the word limit of the plan nothing is asked, and a draft that does not fit costs nothing", async () => {
+  const { db, project, add, run, tileOf, calls, used } = await board({
+    recorded: [translated("Một hai ba bốn năm sáu bảy tám chín mười"), translated("Chào")],
+  });
+  sellPlans(db);
+  const tooLong = await add("count", "One two three four five six");
+  await run();
+  expect(calls).toHaveLength(1);
+  expect(await tileOf(tooLong)).toBeNull();
+  expect(await used()).toBe(0);
+
+  await queueDrafts(db, project, now);
+  await run();
+  expect(calls).toHaveLength(1);
+
+  const fits = await add("greet", "Hi there");
+  await run();
+  expect(await tileOf(fits)).toMatchObject({ text: "Chào" });
+  expect(await used()).toBe(1);
+
+  await add("full", "Stop");
+  await run();
+  expect(calls).toHaveLength(2);
+  expect(await used()).toBe(1);
 });
 
 test("a draft that fails the checks is not asked for again until the source changes", async () => {

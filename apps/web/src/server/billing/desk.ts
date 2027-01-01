@@ -1,7 +1,14 @@
 import { usageMonth } from "../ai/usage";
 import { Refusal } from "../refusal";
 import { readUsage } from "../repo/ai-usage";
-import { countMembers, countSeats, nameOfBuyer, readWorkspacePlan } from "../repo/plan";
+import {
+  countMembers,
+  countSeats,
+  listPlansLeftBehind,
+  nameOfBuyer,
+  readServerId,
+  readWorkspacePlan,
+} from "../repo/plan";
 import { isSold, isStepUp, PERIODS, type Period, type Plans, planSoldAs } from "./plans";
 import { changeSubscription, openCheckout, openPortal, type Price, priceOf } from "./polar";
 import { type Billing, syncWorkspace } from "./sync";
@@ -122,7 +129,8 @@ export async function buy(
   clock: () => Date,
 ): Promise<string> {
   const { db, plans, polar } = billing;
-  const order = { product, workspaceId, buyer, returnTo };
+  const serverId = await readServerId(db, clock());
+  const order = { product, workspaceId, serverId, buyer, returnTo };
   if (plans.packs.some((pack) => pack.product === product)) {
     return openCheckout(polar, { ...order, seats: null });
   }
@@ -190,6 +198,9 @@ export async function changePlan(
   clock: () => Date,
 ): Promise<void> {
   const row = await readPaid(billing, workspaceId, clock);
+  if (change.kind === "keep" && (await nameOfBuyer(billing.db, workspaceId)) === null) {
+    throw new Refusal(409, "plan.refusal.buyerGone");
+  }
   const members = await countMembers(billing.db, workspaceId);
   const request = requestFor(billing.plans, row, members, change);
   await changeSubscription(billing.polar, row.subscriptionId, request);
@@ -206,6 +217,18 @@ export async function changePlan(
     proration_behavior: "invoice",
   });
   await syncWorkspace(billing, workspaceId, clock);
+}
+
+export async function endPlanLeftBehind(
+  billing: Billing,
+  { workspaceId, buyerId }: { workspaceId: string; buyerId: string },
+  clock: () => Date,
+): Promise<void> {
+  const left = await listPlansLeftBehind(billing.db, buyerId);
+  if (!left.some((plan) => plan.workspaceId === workspaceId)) {
+    throw new Refusal(403, "plan.refusal.notBuyer");
+  }
+  await changePlan(billing, workspaceId, { kind: "end" }, clock);
 }
 
 export async function visitPortal(

@@ -50,7 +50,7 @@ export function SubscriptionSection(props: SubscriptionSectionProps) {
               {t("plan.changeSeats")}
             </Button>
           ) : null}
-          {endsWithPeriod || next !== null ? (
+          {(endsWithPeriod || next !== null) && subscription.buyer !== null ? (
             <Button variant="primary" disabled={disabled} onClick={onKeep}>
               {t("plan.keep")}
             </Button>

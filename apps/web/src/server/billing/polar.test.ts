@@ -7,6 +7,7 @@ const OLD_SECRET = "polar_whs_an-older-secret";
 const ORDER = {
   product: "pro",
   seats: null,
+  serverId: "server",
   workspaceId: "w1",
   buyer: { id: "u1", email: "mai@acme.test" },
   returnTo: "https://tessera.test/plan",

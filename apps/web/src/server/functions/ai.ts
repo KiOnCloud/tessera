@@ -20,7 +20,6 @@ import {
   mayAskOtherVendors,
   readAllowance,
   readModelUsage,
-  readUsage,
   saveOtherVendorsAllowed,
 } from "../repo/ai-usage";
 import { countRejectedDrafts, queueDrafts } from "../repo/auto-draft";
@@ -36,14 +35,13 @@ export const getAiStatusFn = createServerFn({ method: "GET" }).handler(
       db,
       env: { ai },
     } = platform;
-    const [{ left }, used, models, allowed] = await Promise.all([
+    const [{ usage, left }, models, allowed] = await Promise.all([
       readAllowance(db, workspaceId, month, ai.monthlyTileLimit, new Date()),
-      readUsage(db, workspaceId, month),
       readModelUsage(db, workspaceId, month),
       mayAskOtherVendors(db, workspaceId),
     ]);
-    const monthlyTileLimit = left === null ? null : used.tiles + left;
-    return describeUsage({ ...ai, monthlyTileLimit }, month, used, { models, allowed });
+    const monthlyTileLimit = left === null ? null : usage.tiles + left;
+    return describeUsage({ ...ai, monthlyTileLimit }, month, usage, { models, allowed });
   }),
 );
 

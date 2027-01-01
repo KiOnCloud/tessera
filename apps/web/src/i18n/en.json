@@ -902,7 +902,7 @@
   "refusal.tooManyWebsites": "A project can have at most {max} websites. Remove one you no longer use.",
   "refusal.websiteNotListed": "{website} may not edit this project. A person who manages the project can add it on the Publishing page.",
   "refusal.noProjectAtAddress": "The page shows texts of a project that does not exist or that you cannot open. Sign in with the account that has access to it.",
-  "refusal.planStillPaid": "{workspaces} has a paid plan. End the plan on the Plan page first, so nobody is charged after this.",
+  "refusal.planStillPaid": "{workspaces} has a paid plan. End the plan first, so nobody is charged after this.",
   "authError.INVALID_EMAIL_OR_PASSWORD": "Invalid email or password",
   "authError.USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "User already exists. Use another email.",
   "authError.INVALID_EMAIL": "Invalid email",
@@ -965,6 +965,10 @@
   "profile.delete.alone": "You are the only member of {workspaces}, so that is deleted with all its projects.",
   "profile.delete.needOwner": "You are the only owner of {workspaces}. Make another member an owner, or delete the workspace, before you delete your account.",
   "profile.delete.typeEmail": "Type {email} to confirm",
+  "profile.plans.title": "Plans you still pay for",
+  "profile.plans.about": "You left these workspaces, but you still pay for their plans.",
+  "profile.plans.end": "End the plan of {workspace}",
+  "profile.plans.ended": "The plan ends with the paid period. You are not charged again.",
   "permission.view": "View",
   "permission.translate": "Translate",
   "permission.review": "Translate and review",
@@ -1282,5 +1286,6 @@
   "plan.refusal.ending": "The plan is set to end. Keep it first, then change it.",
   "plan.refusal.noSeatsSold": "This plan is not paid by the person.",
   "plan.refusal.samePlan": "The workspace is on this plan already.",
-  "plan.refusal.notBuyer": "Only the person who pays for the plan can open its card and invoices."
+  "plan.refusal.notBuyer": "Only the person who pays for the plan can open its card and invoices.",
+  "plan.refusal.buyerGone": "The person who paid has left Tessera, so this plan cannot go on. When it ends, choose a plan again."
 }

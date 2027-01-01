@@ -141,16 +141,11 @@ export const PLAN_LIMIT = 402;
 export const isPlanLimit = (error: unknown): boolean =>
   error instanceof Refusal && error.status === PLAN_LIMIT;
 
-async function wordsRefused(db: Db, workspaceId: string): Promise<Refusal> {
-  const [row] = await db
-    .select({ words: workspacePlan.words, limit: workspacePlan.wordLimit })
-    .from(workspacePlan)
-    .where(eq(workspacePlan.workspaceId, workspaceId));
-  return new Refusal(PLAN_LIMIT, "plan.refusal.words", {
-    limit: row?.limit ?? 0,
-    used: row?.words ?? 0,
+export const wordsRefused = (held: { words: number; wordLimit: number | null } | undefined) =>
+  new Refusal(PLAN_LIMIT, "plan.refusal.words", {
+    limit: held?.wordLimit ?? 0,
+    used: held?.words ?? 0,
   });
-}
 
 async function runCounted(
   db: Db,
@@ -166,7 +161,11 @@ async function runCounted(
     ]);
   } catch (error) {
     if (!isOverPlan(error)) throw error;
-    throw await wordsRefused(db, place.workspaceId);
+    const [held] = await db
+      .select({ words: workspacePlan.words, wordLimit: workspacePlan.wordLimit })
+      .from(workspacePlan)
+      .where(eq(workspacePlan.workspaceId, place.workspaceId));
+    throw wordsRefused(held);
   }
 }
 
@@ -178,9 +177,13 @@ export const countKeys = (
 ): Statement[] =>
   countStatements(db, place, { texts, cells: cellsOfKeys(keyIds) }, { enforced: false });
 
+const ofProject = (projectId: string) =>
+  sql`exists (select 1 from string_key own
+    where own.id = word_count.key_id and own.project_id = ${projectId})`;
+
 export async function runTextBatch(
   db: Db,
-  place: Place,
+  place: Place & { id: string },
   statements: readonly Statement[],
   { texts = [], keyIds = [] }: Touched,
 ): Promise<void> {
@@ -193,8 +196,8 @@ export async function runTextBatch(
     "word_count.lang",
     texts.map(({ lang }) => lang),
   );
-  const cells =
-    keyIds.length === 0 ? sql`${cellsOfKeys(touched)} and ${written}` : cellsOfKeys(touched);
+  const own = sql`${cellsOfKeys(touched)} and ${ofProject(place.id)}`;
+  const cells = keyIds.length === 0 ? sql`${own} and ${written}` : own;
   await runCounted(db, place, statements, { texts, cells });
 }
 

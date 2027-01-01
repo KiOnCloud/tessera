@@ -2,6 +2,7 @@ import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/
 import { useState } from "react";
 import { ConnectionsSection } from "~/components/account/connections-section";
 import { HearingSection } from "~/components/account/hearing-section";
+import { PlansLeftBehind } from "~/components/account/plans-left-behind";
 import { readErrorParam } from "~/components/account/provider-error";
 import { WaysIn } from "~/components/account/ways-in";
 import { Button } from "~/components/ui/button";
@@ -18,6 +19,7 @@ import {
 } from "~/server/functions/account";
 import { listConnectionsFn } from "~/server/functions/connections";
 import { getHearingFn } from "~/server/functions/notifications";
+import { listPlansLeftBehindFn } from "~/server/functions/plan";
 import type { AccountEnd } from "~/server/repo/deletion";
 
 const appRoute = getRouteApi("/_app");
@@ -25,13 +27,14 @@ const appRoute = getRouteApi("/_app");
 export const Route = createFileRoute("/_app/account")({
   validateSearch: readErrorParam,
   loader: async () => {
-    const [end, ways, hearing, connections] = await Promise.all([
+    const [end, ways, hearing, connections, plans] = await Promise.all([
       getAccountEndFn(),
       getWaysInFn(),
       getHearingFn(),
       listConnectionsFn(),
+      listPlansLeftBehindFn(),
     ]);
-    return { end, ways, hearing, connections };
+    return { end, ways, hearing, connections, plans };
   },
   component: AccountPage,
 });
@@ -46,7 +49,7 @@ function whatGoes(t: Translate, { alone }: AccountEnd): string {
 function AccountPage() {
   const t = useText();
   const { app } = appRoute.useRouteContext();
-  const { end, ways, hearing, connections } = Route.useLoaderData();
+  const { end, ways, hearing, connections, plans } = Route.useLoaderData();
   const { error: problem } = Route.useSearch();
   const router = useRouter();
   const navigate = useNavigate();
@@ -101,6 +104,8 @@ function AccountPage() {
       <HearingSection hearing={hearing} projects={app.projects} />
 
       <ConnectionsSection connections={connections} />
+
+      <PlansLeftBehind plans={plans} />
 
       {end.needOwner.length === 0 ? (
         <DeleteSection

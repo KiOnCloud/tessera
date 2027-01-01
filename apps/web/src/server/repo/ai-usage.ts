@@ -36,7 +36,7 @@ const usedTiles = (workspaceId: string, month: string) =>
 const beyondPlan = (tiles: SQL) =>
   sql`coalesce(max(${tiles} - ${workspacePlan.creditLimit}, 0), 0)`;
 
-export type Allowance = { used: number; left: number | null };
+export type Allowance = { usage: UsageCount; left: number | null };
 
 export async function readAllowance(
   db: Db,
@@ -45,13 +45,14 @@ export async function readAllowance(
   limit: number | null,
   now: Date,
 ): Promise<Allowance> {
-  const { tiles: used } = await readUsage(db, workspaceId, month);
+  const usage = await readUsage(db, workspaceId, month);
+  const used = usage.tiles;
   const byOperator = limit === null ? [] : [Math.max(limit - used, 0)];
-  if (plansFor(db) === null) return { used, left: byOperator[0] ?? null };
+  if (plansFor(db) === null) return { usage, left: byOperator[0] ?? null };
   const { creditLimit, creditsLeft } = await readWorkspacePlan(db, workspaceId, now);
   const byPlan = creditLimit === null ? [] : [Math.max(creditLimit - used, 0) + creditsLeft];
   const bounds = [...byOperator, ...byPlan];
-  return { used, left: bounds.length === 0 ? null : Math.min(...bounds) };
+  return { usage, left: bounds.length === 0 ? null : Math.min(...bounds) };
 }
 
 export type Reserved = "reserved" | "month-full" | "no-credits";

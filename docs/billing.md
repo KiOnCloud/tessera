@@ -79,8 +79,15 @@ the difference is charged at once; a smaller one starts when the paid period end
 owner can change or end the plan, but only the person who paid can open the page with the
 card and the invoices.
 
-**Deleting.** A workspace with a paid plan, and the account of the person who pays for it,
-can be deleted only after the plan is set to end, so nobody goes on paying for it.
+**Deleting and leaving.** A workspace with a paid plan can be deleted only after the plan
+is set to end, and so can the account of the person who pays for it or of its last member.
+A person who paid and then left the workspace ends the plan on the Your account page. When
+the account of the person who paid is gone, the plan runs out and has to be bought again.
+
+**Paying too much.** Two people can pay for one workspace at the same moment, and a payment
+page that is still open can be paid after the workspace is deleted. Tessera then sets the
+subscription that nobody needs to end, so it is charged once and not again. It does not give
+money back: the log names the subscription, and you refund its payment in Polar.
 
 **Changing the settings.** New limits apply to all workspaces within an hour. Do not
 take a product out of `BILLING_PLANS` while people pay for it: their plan then stays as it
