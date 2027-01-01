@@ -1,0 +1,20 @@
+# Checkout texts, owned by the payments team
+checkout:
+  title: Thanh toán   # shown in the tab
+  pay: "Trả {amount} ngay"
+  help: |
+    Cần giúp đỡ?
+    Gọi cho chúng tôi.
+  note: >-
+    Một dòng dài được
+    gấp lại.
+
+  steps:
+    - Địa chỉ
+    - 'Chọn cách trả'
+defaults: &defaults
+  ok: Đồng ý
+dialog:
+  <<: *defaults
+  cancel: Hủy
+'on': Bật

@@ -1,0 +1,15 @@
+{
+    "checkout": {
+        "title": "Kasa",
+        "greeting": "Cześć, {{name}}!",
+        "items_one": "{{count}} produkt w koszyku",
+        "items_few": "{{count}} produkty w koszyku",
+        "items_many": "{{count}} produktów w koszyku",
+        "items_other": "{{count}} produktu w koszyku",
+        "steps": [
+            "Adres",
+            "Płatność"
+        ]
+    },
+    "footer": { "terms": "Zobacz $t(checkout.title)", "year": 2026 }
+}

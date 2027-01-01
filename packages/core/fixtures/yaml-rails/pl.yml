@@ -1,0 +1,10 @@
+# Polish
+pl:
+  orders:
+    title: Zamówienia
+    found:
+      one: Znaleziono %{count} zamówienie
+      few: Znaleziono %{count} zamówienia
+      many: Znaleziono %{count} zamówień
+      other: Znaleziono %{count} zamówienia
+    hello: "Witaj, %{name}!"
