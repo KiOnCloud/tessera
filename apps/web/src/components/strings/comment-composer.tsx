@@ -1,5 +1,6 @@
 import { COMMENT_MAX_LENGTH } from "@tessera/core/comments";
 import { type KeyboardEvent, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "~/components/ui/button";
 import { matchesShortcut } from "~/hooks/use-shortcut";
 import { useSubmit } from "~/hooks/use-submit";
@@ -56,12 +57,12 @@ export function CommentComposer(props: CommentComposerProps) {
   const name = (person: Mentioned) => {
     if (naming === null) return;
     const next = withMention(draft.text, naming, person.name);
-    onDraft({ text: next.text, meant: [...draft.meant, person.id] });
-    setNaming(null);
-    requestAnimationFrame(() => {
-      input.current?.focus();
-      input.current?.setSelectionRange(next.caret, next.caret);
+    flushSync(() => {
+      onDraft({ text: next.text, meant: [...draft.meant, person.id] });
+      setNaming(null);
     });
+    input.current?.focus();
+    input.current?.setSelectionRange(next.caret, next.caret);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (matchesShortcut(event, "mod+Enter")) {

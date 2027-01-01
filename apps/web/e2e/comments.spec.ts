@@ -43,8 +43,12 @@ test("a question names a person, who finds it at the bell, answers and closes it
   await expect(people).toHaveCount(0);
   await expect(editor(owner.page)).toBeVisible();
   await input.press("Backspace");
-  await input.press("Enter");
-  await expect(input).toHaveValue(/@Linh.* $/);
+  const named = await input.evaluate((node: HTMLTextAreaElement) => {
+    const options = { key: "Enter", bubbles: true, cancelable: true };
+    node.dispatchEvent(new KeyboardEvent("keydown", options));
+    return { text: node.value, afterCaret: node.value.slice(node.selectionStart) };
+  });
+  expect(named).toEqual({ text: expect.stringMatching(/@Linh.* $/), afterCaret: "" });
   await input.pressSequentially("or a title?");
   await comments(owner.page).getByRole("button", { name: "Send comment" }).click();
   const asked = about(owner.page, "About Tiếng Việt");
