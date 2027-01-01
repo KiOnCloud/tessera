@@ -1,11 +1,16 @@
-import type { ApiInbox, ApiInboxRead, ApiProjects } from "@tessera/core/api";
+import type { ApiInbox, ApiInboxRead, ApiInboxReadRequest, ApiProjects } from "@tessera/core/api";
 import { SOMEONE } from "@tessera/core/comments";
 import { untranslated } from "~/i18n/text";
 import type { Caller, PersonCaller } from "./api-auth";
 import { AuthzError, EVERYTHING } from "./authz";
-import { fields, InputError, text } from "./input";
+import { fields, InputError, idList, text } from "./input";
 import type { Db } from "./platform";
-import { listNotifications, readEverything } from "./repo/notifications";
+import {
+  listNotifications,
+  readComments,
+  readEverything,
+  SHOWN_AT_ONCE,
+} from "./repo/notifications";
 import { listOpenProjects } from "./repo/projects";
 
 export async function readProjects(db: Db, caller: Caller): Promise<ApiProjects> {
@@ -36,24 +41,35 @@ export function requirePerson(caller: Caller): PersonCaller {
   );
 }
 
-export async function readInbox(db: Db, { userId, membership }: PersonCaller): Promise<ApiInbox> {
-  const notifications = await listNotifications(db, userId, membership.workspaceId);
+export async function readInbox(
+  db: Db,
+  { userId, membership }: PersonCaller,
+  { unread }: { unread: boolean },
+): Promise<ApiInbox> {
+  const found = await listNotifications(db, userId, {
+    workspaceId: membership.workspaceId,
+    unread,
+    limit: SHOWN_AT_ONCE + 1,
+  });
   return {
-    notifications: notifications.map(({ parts, by, commentId, slug, threadId, ...view }) => ({
-      project: slug,
-      thread: threadId,
-      comment: commentId,
-      kind: view.kind,
-      key: view.key,
-      namespace: view.namespace,
-      lang: view.lang,
-      author: by.kind === "key" ? { kind: "key", name: by.name } : { kind: "person" },
-      text: parts
-        .map((part) => (part.kind === "text" ? part.text : part.you ? "@you" : `@${SOMEONE}`))
-        .join(""),
-      createdAt: view.createdAt.toISOString(),
-      read: view.read,
-    })),
+    more: found.length > SHOWN_AT_ONCE,
+    notifications: found
+      .slice(0, SHOWN_AT_ONCE)
+      .map(({ parts, by, commentId, slug, threadId, ...view }) => ({
+        project: slug,
+        thread: threadId,
+        comment: commentId,
+        kind: view.kind,
+        key: view.key,
+        namespace: view.namespace,
+        lang: view.lang,
+        author: by.kind === "key" ? { kind: "key", name: by.name } : { kind: "person" },
+        text: parts
+          .map((part) => (part.kind === "text" ? part.text : part.you ? "@you" : `@${SOMEONE}`))
+          .join(""),
+        createdAt: view.createdAt.toISOString(),
+        read: view.read,
+      })),
   };
 }
 
@@ -71,7 +87,14 @@ export async function markInboxRead(
   body: unknown,
   now: Date,
 ): Promise<ApiInboxRead> {
-  const upTo = momentOf(fields(body).upTo);
-  await readEverything(db, userId, upTo, now, membership.workspaceId);
-  return { readUpTo: upTo.toISOString() };
+  const given: Partial<Record<keyof ApiInboxReadRequest, unknown>> = fields(body);
+  const { workspaceId } = membership;
+  if (given.comments !== undefined) {
+    const comments = idList(given.comments, "field.comments", SHOWN_AT_ONCE);
+    await readComments(db, userId, workspaceId, comments, now);
+  }
+  if (given.comments === undefined || given.upTo !== undefined) {
+    await readEverything(db, userId, momentOf(given.upTo), now, workspaceId);
+  }
+  return { read: true };
 }

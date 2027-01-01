@@ -177,13 +177,13 @@ describe("tessera inbox", () => {
   });
 
   test("marks as read what it showed", async () => {
-    server.notifications.push(notification);
+    server.notifications.push(notification, { ...notification, comment: "c2", read: true });
 
-    await workspace.tessera(["inbox", "--read"], env());
+    await workspace.tessera(["inbox", "--all", "--read"], env());
 
     expect(server.requests.at(-1)).toMatchObject({
       path: "/api/v1/inbox/read",
-      body: { upTo: notification.createdAt },
+      body: { comments: [notification.comment] },
     });
   });
 

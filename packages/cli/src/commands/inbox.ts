@@ -24,17 +24,14 @@ export async function inbox(
   client: Client,
   options: { all: boolean; read: boolean },
 ): Promise<number> {
-  const { notifications } = await client.inbox();
-  const shown = options.all ? notifications : notifications.filter(({ read }) => !read);
+  const { notifications: shown, more } = await client.inbox(!options.all);
   for (const [at, notification] of shown.entries()) {
     if (at > 0) context.out("");
     for (const line of describe(notification)) context.out(line);
   }
   if (shown.length === 0) context.out(options.all ? "Your inbox is empty." : "Nothing new.");
-  const latest = shown
-    .map(({ createdAt }) => createdAt)
-    .sort()
-    .at(-1);
-  if (options.read && latest !== undefined) await client.markInboxRead(latest);
+  if (more) context.out(`\nThere are older ones. This shows the latest ${shown.length}.`);
+  const unread = shown.filter(({ read }) => !read).map(({ comment }) => comment);
+  if (options.read && unread.length > 0) await client.markInboxRead(unread);
   return 0;
 }

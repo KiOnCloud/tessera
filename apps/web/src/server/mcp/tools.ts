@@ -320,9 +320,10 @@ export const TOOLS: readonly Tool[] = [
     action: "notification.list",
     personal: true,
     effect: "read",
-    input: record({}),
+    input: record({}, { unread: about("true leaves out what was read", yesNo) }),
     output: schemas.inbox,
-    run: ({ db, caller }) => readInbox(db, requirePerson(caller)),
+    run: ({ db, caller }, args) =>
+      readInbox(db, requirePerson(caller), { unread: args.unread === true }),
   }),
   tool({
     name: "export_file",
@@ -644,7 +645,7 @@ export const TOOLS: readonly Tool[] = [
   tool({
     name: "mark_notifications_read",
     title: "Mark the inbox as read",
-    description: "Mark every notification up to a moment as read.",
+    description: "Mark the notifications of these comments, or every one up to a moment, as read.",
     action: "notification.update",
     personal: true,
     effect: "change",

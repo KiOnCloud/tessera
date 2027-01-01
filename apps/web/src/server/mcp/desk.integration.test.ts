@@ -60,6 +60,9 @@ async function personOf(
   return { kind: "person", id: "c", name: "Helper", scopes, userId, membership };
 }
 
+const commentsIn = ({ notifications }: Args): unknown[] =>
+  Array.isArray(notifications) ? notifications.map(({ comment }) => comment) : [];
+
 async function withStrings() {
   const fixture = await createProjectFixture();
   const { db, project } = fixture;
@@ -388,6 +391,28 @@ test("a person's agent reads their inbox and marks it as read", async () => {
   });
   await mine.ask("mark_notifications_read", { upTo: later.toISOString() });
   expect(await mine.ask("list_notifications")).toMatchObject({ notifications: [{ read: true }] });
+  expect(await mine.ask("list_notifications", { unread: true })).toEqual({
+    more: false,
+    notifications: [],
+  });
+});
+
+test("an inbox with more than fits says so, and marking what it showed leaves the rest unread", async () => {
+  const { db, project, ask } = await withStrings();
+  const dao = await personOf(db, project, { role: "developer" });
+  for (let count = 0; count < 31; count++) {
+    await ask("write_comment", { key: "cart.empty", text: `Question ${count}` });
+  }
+  const mine = deskOf(db, dao, later);
+  const unread = async () => {
+    const inbox = await mine.ask("list_notifications", { unread: true });
+    return { more: inbox.more, comments: commentsIn(inbox) };
+  };
+
+  const shown = await unread();
+  expect(shown).toMatchObject({ more: true, comments: { length: 30 } });
+  await mine.ask("mark_notifications_read", { comments: shown.comments });
+  expect(await unread()).toMatchObject({ more: false, comments: { length: 1 } });
 });
 
 describe("arguments that do not fit", () => {

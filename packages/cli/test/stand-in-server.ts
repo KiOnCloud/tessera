@@ -228,6 +228,7 @@ function answerPersonal(
   response: ServerResponse,
   path: string,
   body: unknown,
+  query: URLSearchParams,
 ): boolean {
   const known = request.headers.authorization === `Bearer ${server.key}`;
   const personal: Record<string, () => void> = {
@@ -240,9 +241,14 @@ function answerPersonal(
         : send(response, 401, { error: "This connection has ended." }),
     "/api/v1/inbox": () =>
       known
-        ? send(response, 200, { notifications: server.notifications })
+        ? send(response, 200, {
+            more: false,
+            notifications: server.notifications.filter(
+              ({ read }) => query.get("unread") !== "true" || !read,
+            ),
+          })
         : send(response, 401, { error: "This connection has ended." }),
-    "/api/v1/inbox/read": () => send(response, 200, { readUpTo: "now" }),
+    "/api/v1/inbox/read": () => send(response, 200, { read: true }),
     "/mcp": () => {
       const { status = 200, body: answer, headers } = server.answerAgent(body, request.headers);
       if (answer === undefined) response.writeHead(status, headers).end();
@@ -318,7 +324,7 @@ export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<
         authorization: request.headers.authorization,
         body,
       });
-      if (answerPersonal(server, request, response, url.pathname, body)) return;
+      if (answerPersonal(server, request, response, url.pathname, body, url.searchParams)) return;
       const route = ROUTE.exec(url.pathname);
       if (route === null) {
         response.writeHead(404, { "content-type": "text/html" });

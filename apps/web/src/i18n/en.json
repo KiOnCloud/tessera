@@ -749,6 +749,7 @@
   "field.active": "On or off",
   "field.delivery": "Delivery",
   "field.connection": "connection",
+  "field.comments": "Comments",
   "input.notObject": "The request body must be an object.",
   "input.required": "{field} is required.",
   "input.tooLong": "{field} must be at most {max} characters.",

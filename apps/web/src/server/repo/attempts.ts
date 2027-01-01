@@ -34,11 +34,10 @@ export async function countAttempts(
   limits: readonly AttemptLimit[],
   now: Date,
 ): Promise<boolean> {
-  let allowed = true;
   for (const limit of limits) {
-    if (!(await countWithin(db, limit, now)).allowed) allowed = false;
+    if (!(await countWithin(db, limit, now)).allowed) return false;
   }
-  return allowed;
+  return true;
 }
 
 export async function takeBackAttempts(db: Db, limits: readonly AttemptLimit[]): Promise<void> {

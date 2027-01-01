@@ -205,9 +205,9 @@ export type ApiNotification = {
   read: boolean;
 };
 
-export type ApiInbox = { notifications: ApiNotification[] };
-export type ApiInboxReadRequest = { upTo: string };
-export type ApiInboxRead = { readUpTo: string };
+export type ApiInbox = { notifications: ApiNotification[]; more: boolean };
+export type ApiInboxReadRequest = { comments?: string[]; upTo?: string };
+export type ApiInboxRead = { read: boolean };
 
 export type ApiLoginRequest = { name: string };
 export type ApiLogin = {

@@ -88,8 +88,8 @@ session and no stream. It speaks the protocol revisions `2026-07-28`,
 It is an OAuth 2.1 server for itself. `/.well-known/oauth-protected-resource`
 and `/.well-known/oauth-authorization-server` describe it. PKCE with `S256` is
 required. A client names itself with the `https` address of its metadata
-document, or registers at the registration endpoint. There are no client
-secrets. An access token works for an hour and a refresh token once; using a
+document, or registers at the registration endpoint, which gives it a secret
+unless it asks for none. An access token works for an hour and a refresh token once; using a
 spent refresh token again after a minute ends the connection.
 
 Each message counts as one request against the limit of 120 a minute.

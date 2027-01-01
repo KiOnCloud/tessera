@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, gt, inArray, isNull, lt, not, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gt, inArray, isNull, lt, lte, not, or, sql } from "drizzle-orm";
 import { KEY_SCOPES, type KeyScope } from "../authz";
 import {
   CONNECTION_TOKEN_KINDS,
@@ -8,6 +8,7 @@ import {
   connectionRequest,
   connectionToken,
   deviceLogin,
+  member,
   workspace,
 } from "../db/schema";
 import type { Db } from "../platform";
@@ -57,6 +58,20 @@ export type Client = {
 
 const after = (now: Date, milliseconds: number) => new Date(now.getTime() + milliseconds);
 
+const madeAsMember = (db: Db) =>
+  exists(
+    db
+      .select({ one: sql`1` })
+      .from(member)
+      .where(
+        and(
+          eq(member.userId, connection.userId),
+          eq(member.organizationId, connection.workspaceId),
+          lte(member.createdAt, connection.createdAt),
+        ),
+      ),
+  );
+
 const mintToken = async (kind: ConnectionTokenKind) => {
   const token = `${MARKS[kind]}${randomToken()}`;
   return { token, hash: await hashToken(token) };
@@ -102,11 +117,17 @@ export async function saveRequest(
   now: Date,
 ): Promise<{ id: string }> {
   const id = randomToken();
-  await db.insert(connectionRequest).values({
-    ...request,
-    idHash: await hashToken(id),
-    expiresAt: after(now, REQUEST_LIFETIME_MS),
-  });
+  await db.batch([
+    db.insert(connectionRequest).values({
+      ...request,
+      idHash: await hashToken(id),
+      expiresAt: after(now, REQUEST_LIFETIME_MS),
+    }),
+    db
+      .update(connectedClient)
+      .set({ lastUsedAt: now })
+      .where(eq(connectedClient.id, request.clientId)),
+  ]);
   return { id };
 }
 
@@ -302,6 +323,7 @@ export async function findConnectionByToken(
         eq(connectionToken.hash, await hashToken(token)),
         inArray(connectionToken.kind, ["access", "command"]),
         gt(connectionToken.expiresAt, now),
+        madeAsMember(db),
       ),
     );
   return row ?? null;
@@ -316,6 +338,15 @@ export async function noteConnectionUse(db: Db, used: LiveConnection, now: Date)
       .update(connectionToken)
       .set({ expiresAt: after(now, LIFETIMES_MS.command) })
       .where(and(eq(connectionToken.hash, used.token.hash), eq(connectionToken.kind, "command"))),
+    db
+      .update(connectedClient)
+      .set({ lastUsedAt: now })
+      .where(
+        inArray(
+          connectedClient.id,
+          db.select({ id: connection.clientId }).from(connection).where(eq(connection.id, used.id)),
+        ),
+      ),
   ]);
 }
 
@@ -358,7 +389,7 @@ export async function listConnections(
     })
     .from(connection)
     .innerJoin(workspace, eq(workspace.id, connection.workspaceId))
-    .where(and(eq(connection.userId, userId), usable))
+    .where(and(eq(connection.userId, userId), usable, madeAsMember(db)))
     .orderBy(desc(connection.createdAt), connection.id);
   return rows.map(({ clientId, createdAt, lastUsedAt, ...row }) => ({
     ...row,
@@ -502,7 +533,7 @@ export async function forgetConnections(db: Db, now: Date): Promise<void> {
           lt(connectionToken.spentAt, after(now, -SPENT_KEPT_MS)),
         ),
       ),
-    db.delete(connection).where(not(exists(tokensOf))),
+    db.delete(connection).where(or(not(exists(tokensOf)), not(madeAsMember(db)))),
     db
       .delete(connectedClient)
       .where(

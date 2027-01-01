@@ -749,6 +749,7 @@
   "field.active": "Bật hay tắt",
   "field.delivery": "Lần gửi",
   "field.connection": "kết nối",
+  "field.comments": "Bình luận",
   "input.notObject": "Nội dung yêu cầu phải là một object.",
   "input.required": "{field} không được để trống.",
   "input.tooLong": "{field} chỉ được dài tối đa {max} ký tự.",

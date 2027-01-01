@@ -486,6 +486,13 @@ export const API_ENDPOINTS: readonly ApiEndpoint[] = [
     scopes: read,
     summary: "The latest notifications of the person who logged in",
     note: "An API key has no inbox.",
+    query: [
+      {
+        name: "unread",
+        description: "true leaves out what the person has read",
+        schema: oneOf(["true", "false"]),
+      },
+    ],
     answer: ok(schemas.inbox, "Up to 30, newest first"),
   },
   {
@@ -498,6 +505,6 @@ export const API_ENDPOINTS: readonly ApiEndpoint[] = [
     summary: "Mark notifications as read",
     note: "An API key has no inbox.",
     body: schemas.inboxReadRequest,
-    answer: ok(schemas.inboxRead, "Up to when everything is read"),
+    answer: ok(schemas.inboxRead, "They are read now"),
   },
 ];

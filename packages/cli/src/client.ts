@@ -44,8 +44,8 @@ export type Client = {
   comments(query: CommentsQuery): Promise<ApiComments>;
   comment(said: ApiCommentRequest): Promise<ApiThreadSaid>;
   openThread(threadId: string, open: boolean): Promise<ApiThread>;
-  inbox(): Promise<ApiInbox>;
-  markInboxRead(upTo: string): Promise<void>;
+  inbox(unread: boolean): Promise<ApiInbox>;
+  markInboxRead(comments: readonly string[]): Promise<void>;
   startLogin(name: string): Promise<ApiLogin>;
   collectLogin(device: string): Promise<ApiLoginState>;
   endLogin(): Promise<void>;
@@ -238,13 +238,14 @@ export function createClient(settings: ClientSettings): Client {
       if (!isRecord(body) || !Array.isArray(body.comments)) throw notTessera(200);
       return body as ApiThread;
     },
-    async inbox() {
-      const body = await json(await request("/api/v1/inbox", { method: "GET" }));
+    async inbox(unread) {
+      const path = unread ? "/api/v1/inbox?unread=true" : "/api/v1/inbox";
+      const body = await json(await request(path, { method: "GET" }));
       if (!isRecord(body) || !Array.isArray(body.notifications)) throw notTessera(200);
       return body as ApiInbox;
     },
-    async markInboxRead(upTo) {
-      await sendJson("POST", "/api/v1/inbox/read", { upTo });
+    async markInboxRead(comments) {
+      await sendJson("POST", "/api/v1/inbox/read", { comments });
     },
     async startLogin(name) {
       const body = await sendJson("POST", "/api/v1/login/start", { name });

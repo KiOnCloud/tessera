@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { addMember, addWorkspace, createProjectFixture, now } from "../../../test/project-fixture";
 import { identifyCaller, takeSeat } from "../api-auth";
-import { member } from "../db/schema";
+import { connectedClient, connection, member } from "../db/schema";
 import { endConnection, forgetConnections, listConnections } from "../repo/connections";
 import { hashToken, randomToken } from "../secret-token";
 import { decideAsking, decideLogin, readAsking, readLogin } from "./decide";
@@ -327,6 +327,21 @@ test("apps cannot be registered without end from one network", async () => {
   await expect(register()).rejects.toMatchObject({ status: 429 });
 });
 
+test("a network that is refused does not use up what the others share", async () => {
+  const { depsAt } = await visit();
+  const register = (network: string) =>
+    registerClient({ ...depsAt(now), network }, { redirect_uris: [callback] });
+  const flood = async () => {
+    for (let count = 0; count < 700; count++) {
+      await register("203.0.113.9").catch(() => null);
+    }
+  };
+
+  await flood();
+
+  await expect(register("198.51.100.7")).resolves.toHaveProperty("client_id");
+});
+
 test("a terminal logs in with a code that a person approves, once", async () => {
   const { db, userId, depsAt, deciding, choice } = await visit();
   const login = await startLogin(depsAt(now), { name: "tessera on laptop" });
@@ -414,4 +429,39 @@ test("a person ends their own connections and no one else's, and leaving the wor
   await expect(identifyCaller(db, bearer(token), now)).resolves.toBeDefined();
   await db.delete(member);
   await expect(identifyCaller(db, bearer(token), now)).rejects.toMatchObject({ status: 401 });
+});
+
+test("a person who comes back to a workspace starts without their old connections", async () => {
+  const { db, project, userId, token } = await loggedIn();
+  await db.delete(member);
+  await db.insert(member).values({
+    id: crypto.randomUUID(),
+    organizationId: project.workspaceId,
+    userId,
+    role: "owner",
+    createdAt: minutes(5),
+  });
+
+  await expect(identifyCaller(db, bearer(token), minutes(6))).rejects.toMatchObject({
+    status: 401,
+  });
+  expect(await listConnections(db, userId, minutes(6))).toEqual([]);
+  await forgetConnections(db, minutes(6));
+  expect(await db.select().from(connection)).toEqual([]);
+});
+
+test("an app that is used is not forgotten, however long ago it registered", async () => {
+  const { db, ask, approve, exchange, app } = await connected();
+  const days = (count: number) => minutes(count * 24 * 60);
+  const tokens = await exchange(codeIn(await approve()));
+  const held = async () =>
+    (await db.select().from(connectedClient)).map(({ id, lastUsedAt }) => ({ id, lastUsedAt }));
+  await db.update(connectedClient).set({ lastUsedAt: days(-100) });
+
+  await identifyCaller(db, bearer(tokens.access_token), minutes(1), "agent");
+  expect(await held()).toEqual([{ id: app.client_id, lastUsedAt: minutes(1) }]);
+
+  await db.update(connectedClient).set({ lastUsedAt: days(-100) });
+  await ask();
+  expect(await held()).toEqual([{ id: app.client_id, lastUsedAt: now }]);
 });

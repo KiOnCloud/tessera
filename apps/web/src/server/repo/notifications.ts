@@ -44,7 +44,7 @@ import { inJson } from "./string-filter";
 const DAY_MS = 24 * 60 * 60_000;
 export const NOTIFICATION_DAYS = 90;
 const EMAIL_GIVEN_UP_MS = DAY_MS;
-const SHOWN_AT_ONCE = 30;
+export const SHOWN_AT_ONCE = 30;
 const NOTIFICATION_COLUMNS = 6;
 
 export type EmailSettings = { mentions: boolean; answers: boolean };
@@ -209,6 +209,26 @@ export async function readEverything(
     );
 }
 
+export async function readComments(
+  db: Db,
+  userId: string,
+  workspaceId: string,
+  commentIds: readonly string[],
+  now: Date,
+): Promise<void> {
+  await db
+    .update(notification)
+    .set({ readAt: now })
+    .where(
+      and(
+        eq(notification.userId, userId),
+        isNull(notification.readAt),
+        inJson(notification.commentId, commentIds),
+        saidInWorkspace(db, workspaceId),
+      ),
+    );
+}
+
 export async function readThread(
   db: Db,
   userId: string,
@@ -294,13 +314,20 @@ async function readNotifications(
 export const listNotifications = (
   db: Db,
   userId: string,
-  workspaceId?: string,
+  {
+    workspaceId,
+    unread = false,
+    limit = SHOWN_AT_ONCE,
+  }: { workspaceId?: string; unread?: boolean; limit?: number } = {},
 ): Promise<NotificationView[]> =>
   readNotifications(
     db,
     userId,
-    workspaceId === undefined ? undefined : eq(project.workspaceId, workspaceId),
-    SHOWN_AT_ONCE,
+    and(
+      workspaceId === undefined ? undefined : eq(project.workspaceId, workspaceId),
+      unread ? isNull(notification.readAt) : undefined,
+    ),
+    limit,
   );
 
 export type CommentAddress = {

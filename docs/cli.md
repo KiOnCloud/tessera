@@ -272,8 +272,8 @@ npx tessera inbox
 ```
 
 Shows the comments that are new for you, in all projects of the workspace. `--all` shows
-those you have read too, and `--read` marks what it shows as read. It needs a
-login: an API key has no inbox.
+those you have read too, and `--read` marks what it shows as read. It shows the
+latest 30 and says when there are more. It needs a login: an API key has no inbox.
 
 ### mcp
 

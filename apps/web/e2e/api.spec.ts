@@ -209,7 +209,7 @@ test("a program does through the API what people do on the web, and every answer
   await done({
     method: "POST",
     path: "/inbox/read",
-    body: { upTo: told?.createdAt },
+    body: { comments: [told?.comment] },
     ...asPerson,
   });
   expect(await done({ path: "/inbox", ...asPerson })).toMatchObject({

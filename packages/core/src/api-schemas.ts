@@ -387,12 +387,17 @@ export const inbox: Schema<ApiInbox> = named(
         read: yesNo,
       }),
     ),
+    more: about("There are older ones that this answer leaves out", yesNo),
   }),
 );
-export const inboxReadRequest: Schema<ApiInboxReadRequest> = record({
-  upTo: about("Everything that arrived up to this moment counts as read", moment),
-});
-export const inboxRead: Schema<ApiInboxRead> = record({ readUpTo: moment });
+export const inboxReadRequest: Schema<ApiInboxReadRequest> = record(
+  {},
+  {
+    comments: about("Ids of the comments whose notifications were read, up to 30", list(text())),
+    upTo: about("Instead of comments: everything that arrived up to this moment", moment),
+  },
+);
+export const inboxRead: Schema<ApiInboxRead> = record({ read: yesNo });
 
 export const threadChange: Schema<ApiThreadChange> = record({ open: yesNo });
 
