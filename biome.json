@@ -170,7 +170,7 @@
       }
     },
     {
-      "includes": ["apps/web/src/hooks/**"],
+      "includes": ["apps/web/src/hooks/**", "packages/react/src/hooks.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -236,7 +236,33 @@
       }
     },
     {
-      "includes": ["packages/cli/**"],
+      "includes": ["packages/react/src/**", "!packages/react/src/hooks.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": {
+                    "importNames": ["useEffect", "useLayoutEffect", "*", "default"],
+                    "message": "Effects of the React package live in packages/react/src/hooks.ts, and React must be imported by name so this rule can see them. Use or add a named hook there."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["@tessera/*", "@tessera/**", "**/apps/**"],
+                    "message": "packages/react is under the MIT licence and goes into other people's apps, so it cannot carry code of the rest of this repository. Write what it needs in packages/react."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/cli/**", "packages/react/scripts/**"],
       "linter": {
         "rules": {
           "correctness": {
@@ -246,7 +272,7 @@
       }
     },
     {
-      "includes": ["packages/cli/src/index.ts"],
+      "includes": ["packages/cli/src/index.ts", "packages/react/examples/**"],
       "linter": {
         "rules": {
           "style": {

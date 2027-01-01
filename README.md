@@ -33,6 +33,7 @@ Importing a file shows every change before anything is applied.
 
 - On your own server, with Docker: [docs/self-hosting.md](docs/self-hosting.md).
 - Sync a repository with the `tessera` command: [docs/cli.md](docs/cli.md).
+- Show the texts in a React, Next.js or other web app, and edit them on the page: [docs/react.md](docs/react.md).
 - Connect other programs with the HTTP API and webhooks: [docs/api.md](docs/api.md).
 - How the hosted service is deployed to Cloudflare:
   [docs/deploy-cloudflare.md](docs/deploy-cloudflare.md).

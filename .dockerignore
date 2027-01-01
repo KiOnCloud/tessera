@@ -2,7 +2,8 @@
 .github
 .claude
 plans
-docs
+docs/*
+!docs/third-party-notices.md
 **/node_modules
 **/.output
 **/dist

@@ -1,5 +1,6 @@
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { PublicationsSection } from "~/components/publishing/publications-section";
+import { WebsitesSection } from "~/components/publishing/websites-section";
 import { useText } from "~/hooks/use-text";
 import { allows } from "~/server/authz";
 import { listNamespacesFn } from "~/server/functions/strings";
@@ -27,11 +28,11 @@ function PublishingPage() {
       </section>
     );
   }
+  const manages = allows(access, "manage");
   return (
-    <PublicationsSection
-      project={project}
-      namespaces={namespaces}
-      manages={allows(access, "manage")}
-    />
+    <>
+      <PublicationsSection project={project} namespaces={namespaces} manages={manages} />
+      <WebsitesSection slug={project.slug} manages={manages} />
+    </>
   );
 }

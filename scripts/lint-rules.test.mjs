@@ -24,6 +24,7 @@ const ai = "apps/web/src/server/ai";
 const core = "packages/core/src";
 const cli = "packages/cli/src/commands";
 const cliRoot = "packages/cli/src";
+const sdk = "packages/react/src";
 const appRoot = "apps/web";
 const appScript = "apps/web/scripts";
 
@@ -112,6 +113,15 @@ const cases = [
     hint: "packages/core",
     at: [core, cli],
   },
+  { fixture: "import-from-core.ts", rule: restrictedImports, hint: "MIT licence", at: [sdk] },
+  { fixture: "import-from-core.ts", rule: null, at: [cli, route] },
+  {
+    fixture: "use-effect.ts",
+    rule: restrictedImports,
+    hint: "packages/react/src/hooks.ts",
+    at: [sdk],
+  },
+  { fixture: "use-effect.ts", rule: null, at: [sdk], as: "hooks.ts" },
   { fixture: "explicit-any.ts", rule: "lint/suspicious/noExplicitAny", at: [route, core, appRoot] },
   {
     fixture: "non-null-assertion.ts",

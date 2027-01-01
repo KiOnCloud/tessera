@@ -14,7 +14,10 @@ links, spaces and words, what of an AI proofreading is believed, and many of the
 one that was asked for; and in
 `packages/core/src/formats`: the marks of Xcode texts, the apostrophes of
 Compose, reading zip archives, the parts of a workbook, the plural rules of PO
-files, and where each format keeps its languages.
+files, and where each format keeps its languages. `packages/react`, which is
+under the MIT licence, and the window that edits a text of a web page
+(`apps/web/src/components/on-page`) follow the React package of LocoDeck and its
+editing on the page.
 
 ```text
 MIT License

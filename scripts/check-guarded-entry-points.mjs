@@ -14,7 +14,7 @@ import { createParser } from "./check-comments.mjs";
 const scannedRoot = "apps/web/src";
 const scannedExtensions = /\.(?:ts|tsx)$/;
 const skippedFiles = /(?:\.test\.tsx?|routeTree\.gen\.ts)$/;
-const functionWrappers = new Set(["guarded", "guardedProject", "publicFn"]);
+const functionWrappers = new Set(["guarded", "guardedProject", "guardedAddress", "publicFn"]);
 const routeWrappers = new Set([
   "guardedProjectRoute",
   "guardedKeyRoute",

@@ -163,6 +163,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      name: "on-page",
+      testMatch: "on-page.spec.ts",
+      dependencies: ["project"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "automatic",
       testMatch: "automatic.spec.ts",
       dependencies: ["project"],

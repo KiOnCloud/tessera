@@ -1,0 +1,6 @@
+{
+  "shop.title": "Vé xe buýt",
+  "shop.pay": "Trả {amount, number, ::currency/EUR}",
+  "shop.seats": "{count, plural, other {Còn # chỗ}}",
+  "shop.terms": "Khi trả tiền, bạn đồng ý với <terms>điều khoản</terms>."
+}

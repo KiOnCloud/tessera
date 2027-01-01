@@ -102,6 +102,7 @@ with the permission to manage it; only an owner deletes a project.
 | Read with AI | On the Checks page, lets Claude read translations for spelling and grammar after saying how many |
 | Screenshots | An owner or developer adds pictures of the screens where a text appears; everyone sees them in the Editor. AI may look at them when the project allows it |
 | Publishing | A person who manages a project adds a public address that apps read its texts from. Who may edit the project publishes now and goes back to an earlier version |
+| Editing on the page | A person who may edit the project holds Alt on a listed website, clicks a text and changes it in a window of Tessera. A person who manages the project lists the websites |
 | AI draft | Asks Claude for a first draft of one tile from the Editor, or of every missing tile from the Strings board; each draft still needs a person to approve it. A project can draft its new texts by itself. Settings shows the model, this month's usage and the limit |
 | Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in with a password, a code by email, Google or GitHub, resets a forgotten password by email, chooses and removes their ways to sign in |
 | Theme | Sees the interface in the light or dark theme of their system, or picks the other one in the top bar; the browser remembers the pick |
@@ -294,6 +295,12 @@ this** shows an earlier one; changes then wait until someone publishes.
 An app that read a file asks again after 15 seconds at the earliest, and gets it
 again only when it changed. One network may ask 1,200 times a minute. A project
 has up to ten publications, each with up to 400 files.
+
+A **website** is the beginning of an address, such as `https://www.example.com`,
+from which texts of the project may be edited on the page. Only `https` counts,
+and `http` on your own computer. A project has up to 20. Texts can be read from
+any website; the list is about changing them. [react.md](react.md) says how an app
+shows the texts.
 
 ## Deleting
 

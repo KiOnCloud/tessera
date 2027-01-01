@@ -78,6 +78,8 @@ const leastPermission: Record<ProjectAction, Permission> = {
   "apiKey.revoke": "manage",
   "webhook.list": "manage",
   "webhook.update": "manage",
+  "website.list": "edit",
+  "website.update": "manage",
 };
 
 const keyActions: Partial<Record<ProjectAction, readonly KeyScope[]>> = {

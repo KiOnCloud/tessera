@@ -82,6 +82,8 @@ export const RULES = {
   "publication.list": { scope: "project", needs: "edit", keys: ["read"] },
   "publication.publish": { scope: "project", needs: "edit", keys: ["write"] },
   "publication.update": { scope: "project", needs: "manage" },
+  "website.list": { scope: "project", needs: "edit" },
+  "website.update": { scope: "project", needs: "manage" },
   "apiKey.list": { scope: "project", needs: "manage" },
   "apiKey.create": { scope: "project", needs: "manage" },
   "apiKey.revoke": { scope: "project", needs: "manage" },

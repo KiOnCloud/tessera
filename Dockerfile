@@ -5,9 +5,11 @@ RUN npm install --global "$(node --print "require('./package.json').packageManag
 COPY apps/web/package.json apps/web/
 COPY packages/core/package.json packages/core/
 COPY packages/cli/package.json packages/cli/
+COPY packages/react/package.json packages/react/
 RUN pnpm install --frozen-lockfile --filter "@tessera/web..."
 COPY tsconfig.base.json ./
 COPY packages/core packages/core
+COPY packages/react packages/react
 COPY apps/web apps/web
 RUN pnpm --filter @tessera/web run build:node
 
@@ -21,7 +23,7 @@ ENV NODE_ENV=production \
     DATABASE_URL=file:/data/tessera.db \
     STORAGE_DIR=/data/files
 WORKDIR /app
-COPY LICENSE ./
+COPY LICENSE docs/third-party-notices.md ./
 COPY --from=build /repo/apps/web/.output ./.output
 COPY --from=build /repo/apps/web/drizzle ./drizzle
 COPY --from=build /repo/apps/web/scripts/backup-sqlite.ts ./scripts/

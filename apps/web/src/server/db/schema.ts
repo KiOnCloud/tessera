@@ -676,6 +676,19 @@ export const webhook = sqliteTable(
   (table) => [index("webhook_project_idx").on(table.projectId)],
 );
 
+export const projectSite = sqliteTable(
+  "project_site",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    origin: text("origin").notNull(),
+    createdAt: timestamp("created_at").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.origin] })],
+);
+
 export const webhookDelivery = sqliteTable(
   "webhook_delivery",
   {

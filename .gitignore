@@ -18,3 +18,4 @@ backups/
 .claude/settings.local.json
 .claude/worktrees/
 plans/
+apps/web/public/sdk/

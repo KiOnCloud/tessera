@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as DeviceRouteImport } from './routes/device'
+import { Route as EditRouteImport } from './routes/edit'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as SignInRouteImport } from './routes/sign-in'
@@ -99,6 +100,11 @@ const ConnectRoute = ConnectRouteImport.update({
 const DeviceRoute = DeviceRouteImport.update({
   id: '/device',
   path: '/device',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EditRoute = EditRouteImport.update({
+  id: '/edit',
+  path: '/edit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -501,6 +507,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/connect': typeof ConnectRoute
   '/device': typeof DeviceRoute
+  '/edit': typeof EditRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/mcp': typeof McpRoute
   '/sign-in': typeof SignInRoute
@@ -578,6 +585,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/connect': typeof ConnectRoute
   '/device': typeof DeviceRoute
+  '/edit': typeof EditRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/mcp': typeof McpRoute
   '/sign-in': typeof SignInRoute
@@ -657,6 +665,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/connect': typeof ConnectRoute
   '/device': typeof DeviceRoute
+  '/edit': typeof EditRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/mcp': typeof McpRoute
   '/sign-in': typeof SignInRoute
@@ -738,6 +747,7 @@ export interface FileRouteTypes {
     | '/'
     | '/connect'
     | '/device'
+    | '/edit'
     | '/forgot-password'
     | '/mcp'
     | '/sign-in'
@@ -815,6 +825,7 @@ export interface FileRouteTypes {
   to:
     | '/connect'
     | '/device'
+    | '/edit'
     | '/forgot-password'
     | '/mcp'
     | '/sign-in'
@@ -893,6 +904,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/connect'
     | '/device'
+    | '/edit'
     | '/forgot-password'
     | '/mcp'
     | '/sign-in'
@@ -973,6 +985,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   ConnectRoute: typeof ConnectRoute
   DeviceRoute: typeof DeviceRoute
+  EditRoute: typeof EditRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   McpRoute: typeof McpRoute
   SignInRoute: typeof SignInRoute
@@ -1022,6 +1035,13 @@ declare module '@tanstack/react-router' {
       path: '/device'
       fullPath: '/device'
       preLoaderRoute: typeof DeviceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/edit': {
+      id: '/edit'
+      path: '/edit'
+      fullPath: '/edit'
+      preLoaderRoute: typeof EditRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -1819,6 +1839,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   ConnectRoute: ConnectRoute,
   DeviceRoute: DeviceRoute,
+  EditRoute: EditRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   McpRoute: McpRoute,
   SignInRoute: SignInRoute,

@@ -527,6 +527,36 @@ export async function listStrings(
   return { rows: page.map((key) => toStringRow(key, details)), nextCursor };
 }
 
+export async function listNamedStrings(
+  db: Db,
+  target: Project,
+  names: readonly { namespace: string; name: string }[],
+): Promise<StringRow[]> {
+  const wanted = JSON.stringify(names.map(({ namespace, name }) => [namespace, name]));
+  const keys = await db
+    .select(liveKeyColumns)
+    .from(stringKey)
+    .where(
+      and(
+        eq(stringKey.projectId, target.id),
+        isNull(stringKey.deletedAt),
+        sql`(${stringKey.namespace}, ${stringKey.name}) in
+          (select value ->> 0, value ->> 1 from json_each(${wanted}))`,
+      ),
+    );
+  if (keys.length === 0) return [];
+  const details = await readDetails(
+    db,
+    target,
+    keys.map(({ id }) => id),
+  );
+  const rows = keys.map((key) => toStringRow(key, details));
+  return names.flatMap(
+    ({ namespace, name }) =>
+      rows.find((row) => row.namespace === namespace && row.name === name) ?? [],
+  );
+}
+
 async function readTiles(
   db: Db,
   target: Project,

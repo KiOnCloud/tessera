@@ -29,6 +29,7 @@ import { publishSoon, runJobsSoon } from "./jobs/due";
 import { localeOf } from "./locale";
 import { messagesIn, unreadable } from "./mcp/protocol";
 import { platform } from "./platform";
+import { type AddressedPublication, openAtAddress } from "./repo/on-page";
 import { openProject, type Project } from "./repo/projects";
 import { auth, siteOrigin } from "./request";
 import { ShownError } from "./shown-error";
@@ -160,6 +161,24 @@ export function guardedProject<Input extends { slug: string }, Result>(
       const headers = getRequestHeaders();
       const actor = await enterProject(action, headers, data.slug);
       return announcing(action, actor.project, () => handler({ data, headers, ...actor }));
+    });
+}
+
+export function guardedAddress<Input extends { address: string }, Result>(
+  action: ProjectAction,
+  handler: (
+    request: Request<Input> & ProjectActor & { publication: AddressedPublication },
+  ) => Promise<Result>,
+): (context: { data: Input }) => Promise<Result> {
+  return ({ data }) =>
+    answering(async () => {
+      requireFeature(featureOf(action), platform.env.features);
+      const headers = getRequestHeaders();
+      const identity = await resolveIdentity({ auth, db: platform.db }, headers);
+      const { user } = authorize("project.list", identity);
+      const opened = await openAtAddress(platform.db, user.id, data.address);
+      authorizeInProject(action, opened.membership.role, opened.access);
+      return announcing(action, opened.project, () => handler({ data, headers, user, ...opened }));
     });
 }
 
