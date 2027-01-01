@@ -30,7 +30,7 @@ test("a developer imports files, sees each change before applying it, and export
   );
   const first = await preview(page, sample("en.json"), "en.json");
   const developerRequest = await firstPreview;
-  await expect(page.getByLabel("File format")).toHaveValue("json-flat");
+  await expect(page.getByLabel("File format").first()).toHaveValue("json-flat");
   await expect(first).toContainText("3 new keys");
   await first.getByText("New keys", { exact: true }).click();
   await expect(first.getByRole("listitem").filter({ hasText: "checkout.pay" })).toBeVisible();

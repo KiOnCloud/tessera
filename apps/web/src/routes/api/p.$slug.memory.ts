@@ -14,7 +14,10 @@ export const Route = createFileRoute("/api/p/$slug/memory")({
         for (let part = 2; part <= first.parts; part += 1) {
           files.push(await exportMemory(platform.db, project, part));
         }
-        return zipDownload(files, `${project.slug}-memory.zip`);
+        return zipDownload(
+          files.map(({ name, text }) => ({ name, data: text })),
+          `${project.slug}-memory.zip`,
+        );
       }),
     },
   },

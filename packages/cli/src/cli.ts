@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { FORMAT_IDS } from "@tessera/core/formats/types";
 import { createClient } from "./client";
 import { check, failOnOf } from "./commands/check";
 import { init } from "./commands/init";
@@ -9,12 +10,24 @@ import { status } from "./commands/status";
 import { checkUrl, readConfig, requireKey } from "./config";
 import { type Context, Failure, UsageError } from "./context";
 
+const WIDTH = 78;
+
+function formatLines(): string {
+  const lines: string[] = [];
+  for (const id of FORMAT_IDS) {
+    const last = lines.at(-1);
+    if (last === undefined || last.length + id.length + 2 > WIDTH) lines.push(`  ${id}`);
+    else lines[lines.length - 1] = `${last}, ${id}`;
+  }
+  return lines.join("\n");
+}
+
 export const USAGE = `Usage: tessera <command> [options]
 
 Commands:
   init      Write tessera.config.json for this repository
               --url <address> --project <slug> --source <file>
-              [--translations <pattern with {lang}>] [--format <json-flat|json-nested|arb>] [--force]
+              [--translations <pattern with {lang}>] [--format <format>] [--force]
   push      Send the source file to the project
               [--dry-run] [--delete-removed]
   pull      Write the translations of every language to their files
@@ -29,6 +42,9 @@ Commands:
 
 Options for push, pull, status, check and memory:
   --url <address>   Use this server instead of "url" in tessera.config.json
+
+Formats:
+${formatLines()}
 
 The API key is read from the TESSERA_API_KEY environment variable.`;
 
@@ -54,6 +70,9 @@ async function connect(context: Context, url: string | undefined) {
     project: config.project,
     apiKey,
     fetch: context.fetch,
+    sleep: context.sleep,
+    onWait: (seconds) =>
+      context.err(`Too many requests with this API key. Trying again in ${seconds} seconds.`),
   });
   return { config, client };
 }

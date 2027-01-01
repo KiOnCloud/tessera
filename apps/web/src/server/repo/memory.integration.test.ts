@@ -74,7 +74,7 @@ async function approved(
 const sourceFile = (strings: Record<string, string>) => ({
   filename: "en.json",
   format: "json-flat" as const,
-  text: JSON.stringify(strings),
+  data: JSON.stringify(strings),
 });
 
 const push = (db: Db, project: Project, strings: Record<string, string>, actorId: string | null) =>

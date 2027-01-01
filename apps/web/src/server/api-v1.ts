@@ -1,5 +1,11 @@
-import type { ApiChecks, ApiImport, ApiMemoryImportRequest, ApiStatus } from "@tessera/core/api";
-import { MAX_FILE_BYTES } from "@tessera/core/formats/types";
+import type {
+  ApiChecks,
+  ApiEntries,
+  ApiImport,
+  ApiMemoryImportRequest,
+  ApiStatus,
+} from "@tessera/core/api";
+import { FORMAT_IDS, MAX_FILE_BYTES } from "@tessera/core/formats/types";
 import { untranslated } from "~/i18n/text";
 import { type KeyScope, requireScope } from "./authz";
 import { importOf } from "./import-input";
@@ -15,17 +21,11 @@ import {
 } from "./input";
 import type { Db } from "./platform";
 import { listFindings } from "./repo/checks";
-import {
-  applySourceImport,
-  applyTranslationImport,
-  type ExportedFile,
-  exportProject,
-  previewSourceImport,
-  previewTranslationImport,
-} from "./repo/files";
+import { type ExportedFile, exportProject, readEntries } from "./repo/file-export";
 import { listNamespaces } from "./repo/namespaces";
 import type { Project } from "./repo/projects";
 import { getCoverage, requireTargetLanguage } from "./repo/strings";
+import { applyImport, previewImport } from "./run-import";
 
 const isOn = (value: string | null) => value === "1" || value === "true";
 
@@ -57,21 +57,21 @@ export async function importFile(
   scopes: readonly KeyScope[],
   now: Date,
 ): Promise<ApiImport> {
-  const data = importOf(fields(body), project.fileFormat);
-  requireScope(scopes, data.kind === "source" ? ["write"] : ["write", "translate"]);
-  if (isOn(query.get("dryRun"))) {
-    const preview =
-      data.kind === "source"
-        ? await previewSourceImport(db, project, data.file)
-        : await previewTranslationImport(db, project, data.file, data);
-    return { dryRun: true, preview };
+  const wanted = importOf(fields(body), project.fileFormat);
+  requireScope(scopes, wanted.kind === "translation" ? ["write", "translate"] : ["write"]);
+  return isOn(query.get("dryRun"))
+    ? { dryRun: true, preview: await previewImport(db, project, wanted) }
+    : { dryRun: false, result: await applyImport(db, project, wanted, null, now) };
+}
+
+function languageAsked(query: URLSearchParams): string {
+  const lang = query.get("lang");
+  if (lang === null || lang === "") {
+    throw new InputError(
+      untranslated("Say which language to export with ?lang=, for example ?lang=vi."),
+    );
   }
-  if (data.kind === "source") {
-    const result = await applySourceImport(db, project, data.file, data, null, now);
-    return { dryRun: false, result: { kind: "source", ...result } };
-  }
-  const result = await applyTranslationImport(db, project, data.file, data, null, now);
-  return { dryRun: false, result: { kind: "translation", ...result } };
+  return language(lang, "field.language");
 }
 
 export async function exportFile(
@@ -79,20 +79,30 @@ export async function exportFile(
   project: Project,
   query: URLSearchParams,
 ): Promise<ExportedFile> {
-  const lang = query.get("lang");
-  if (lang === null || lang === "") {
-    throw new InputError(
-      untranslated("Say which language to export with ?lang=, for example ?lang=vi."),
-    );
-  }
+  const format = query.get("format");
   const [file] = await exportProject(db, project, {
-    languages: [language(lang, "field.language")],
+    languages: [languageAsked(query)],
     onlyApproved: isOn(query.get("approvedOnly")),
     missing: oneOf(query.get("missing") ?? "omit", ["empty", "omit"], "field.missingTranslations"),
     namespace: namespaceOf(query.get("namespace")),
+    ...(format === null ? {} : { format: oneOf(format, FORMAT_IDS, "field.fileFormat") }),
   });
   if (file === undefined) throw new Error("the export produced no file");
   return file;
+}
+
+export async function readEntriesOf(
+  db: Db,
+  project: Project,
+  query: URLSearchParams,
+): Promise<ApiEntries> {
+  const lang = languageAsked(query);
+  const entries = await readEntries(db, project, {
+    lang,
+    onlyApproved: isOn(query.get("approvedOnly")),
+    namespace: namespaceOf(query.get("namespace")),
+  });
+  return { lang, entries };
 }
 
 export function memoryImportOf(body: unknown): ApiMemoryImportRequest {

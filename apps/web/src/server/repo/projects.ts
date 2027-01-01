@@ -1,4 +1,4 @@
-import { type FileFormatId, isFileFormatId } from "@tessera/core/formats/types";
+import { type FormatId, isFormatId } from "@tessera/core/formats/types";
 import { type CheckSettings, keepCheckSettings } from "@tessera/core/qa/index";
 import { and, eq, isNull, max } from "drizzle-orm";
 import { type Access, accessTo, type Membership } from "../authz";
@@ -16,7 +16,7 @@ export type Project = {
   name: string;
   slug: string;
   sourceLang: string;
-  fileFormat: FileFormatId;
+  fileFormat: FormatId;
   languages: string[];
   memoryFill: boolean;
   sharesMemory: boolean;
@@ -29,12 +29,12 @@ export type NewProject = {
   workspaceId: string;
   name: string;
   sourceLang: string;
-  fileFormat: FileFormatId;
+  fileFormat: FormatId;
   languages: readonly string[];
 };
 
-const formatOf = (value: string): FileFormatId => {
-  if (!isFileFormatId(value)) {
+const formatOf = (value: string): FormatId => {
+  if (!isFormatId(value)) {
     throw new Error(`stored file format "${value}" is not one of the known formats`);
   }
   return value;

@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { FILE_FORMAT_IDS } from "@tessera/core/formats/types";
+import { FORMAT_IDS } from "@tessera/core/formats/types";
 import { type Access, canInProject } from "../authz";
 import { guarded, guardedProject } from "../guard";
 import { fields, language, languageList, oneOf, type ProjectInput, slugOf, text } from "../input";
@@ -46,7 +46,7 @@ export const createProjectFn = createServerFn({ method: "POST" })
     return {
       name: text(body.name, "field.projectName", PROJECT_NAME_LENGTH),
       sourceLang: language(body.sourceLang, "field.sourceLanguage"),
-      fileFormat: oneOf(body.fileFormat, FILE_FORMAT_IDS, "field.fileFormat"),
+      fileFormat: oneOf(body.fileFormat, FORMAT_IDS, "field.fileFormat"),
       languages: languageList(body.languages, "field.targetLanguages"),
     };
   })

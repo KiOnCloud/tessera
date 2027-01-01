@@ -1038,6 +1038,14 @@ code {
   font-size: 1.05rem;
 }
 
+.preview-language {
+  margin-block: 1rem;
+}
+
+.preview-language h4 {
+  margin-block: 0 0.5rem;
+}
+
 .preview-counts {
   display: flex;
   flex-wrap: wrap;

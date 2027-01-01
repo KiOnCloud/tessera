@@ -111,7 +111,7 @@ describe("tessera init", () => {
       "locales/en.json",
     ]);
     expect(noFile.code).toBe(2);
-    expect(noFile.err).toContain("Pass --format json-flat, json-nested or arb.");
+    expect(noFile.err).toContain("Pass --format with one of: json-flat, json-nested, arb");
     expect(await workspace.read("tessera.config.json")).toBeNull();
   });
 });
@@ -169,6 +169,7 @@ describe("tessera push", () => {
           filename: "en.json",
           text: source,
           format: "json-flat",
+          namespace: "default",
           deleteRemoved: false,
         },
       },
@@ -265,8 +266,8 @@ describe("tessera pull", () => {
     );
     expect(server.requests.map((request) => request.path)).toEqual([
       "/api/v1/projects/demo/status",
-      "/api/v1/projects/demo/export?lang=vi&approvedOnly=1",
-      "/api/v1/projects/demo/export?lang=ja&approvedOnly=1",
+      "/api/v1/projects/demo/export?lang=vi&namespace=default&approvedOnly=1&format=json-flat",
+      "/api/v1/projects/demo/export?lang=ja&namespace=default&approvedOnly=1&format=json-flat",
     ]);
   });
 
@@ -374,10 +375,10 @@ describe("what the server refuses", () => {
 
     server.limited = true;
     const limited = await workspace.tessera(["pull"], env);
-    expect(limited).toMatchObject({
-      code: 1,
-      err: "error: Too many requests with this API key. Try again in 30 seconds.",
-    });
+    expect(limited.code).toBe(1);
+    expect(limited.err).toContain(
+      "error: Too many requests with this API key. Try again in 30 seconds.",
+    );
     expect(server.keys.size).toBe(0);
   });
 

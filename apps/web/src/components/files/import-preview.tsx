@@ -1,12 +1,20 @@
+import type {
+  ImportPreview as Preview,
+  Sample,
+  SourcePreview,
+  TranslationPreview,
+} from "@tessera/core/api";
 import type { TextChange } from "@tessera/core/formats/diff";
+import { isFileFormatId } from "@tessera/core/formats/types";
 import { type ReactNode, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { FormError } from "~/components/ui/field";
 import { RichText } from "~/components/ui/rich-text";
 import { useText } from "~/hooks/use-text";
 import type { Message, TextKey } from "~/i18n/text";
-import type { ImportPreview as Preview } from "~/server/functions/files";
-import type { Sample } from "~/server/repo/files";
+import { LossList } from "./loss-list";
+
+type FilePreview = SourcePreview | TranslationPreview;
 
 type ImportPreviewProps = {
   preview: Preview;
@@ -56,7 +64,7 @@ const change = (value: TextChange) => ({
   ),
 });
 
-function countsOf(preview: Preview): { count: number; label: TextKey }[] {
+function countsOf(preview: FilePreview): { count: number; label: TextKey }[] {
   if (preview.kind === "source") {
     return [
       { count: preview.added.total, label: "preview.newKeys" },
@@ -72,24 +80,22 @@ function countsOf(preview: Preview): { count: number; label: TextKey }[] {
   ];
 }
 
-const statusOf = (preview: Preview): Message => ({
+const statusOf = (preview: FilePreview): Message => ({
   key: `status.${preview.kind === "source" ? "review" : preview.status}`,
 });
 
-function hasWork(preview: Preview): boolean {
+function hasWork(preview: FilePreview): boolean {
   const listed = countsOf(preview).some((entry) => entry.count > 0);
   return preview.kind === "source" ? listed || preview.layoutChanged : listed;
 }
 
-export function ImportPreview({ preview, pending, error, onApply, onCancel }: ImportPreviewProps) {
+function FileChanges({ preview }: { preview: FilePreview }) {
   const t = useText();
-  const [deleteRemoved, setDeleteRemoved] = useState(false);
   const counts = countsOf(preview).filter((entry) => entry.count > 0);
   const work = hasWork(preview);
 
   return (
-    <section className="preview" aria-labelledby="preview-heading">
-      <h3 id="preview-heading">{t("preview.heading", { filename: preview.filename })}</h3>
+    <>
       {work ? (
         <ul className="preview-counts">
           {counts.map((entry) => (
@@ -117,17 +123,6 @@ export function ImportPreview({ preview, pending, error, onApply, onCancel }: Im
           ) : null}
           {preview.layoutChanged && counts.length === 0 ? (
             <p className="note">{t("preview.layoutNote")}</p>
-          ) : null}
-          {preview.removed.total > 0 ? (
-            <label className="check">
-              <input
-                type="checkbox"
-                className="check-box"
-                checked={deleteRemoved}
-                onChange={(event) => setDeleteRemoved(event.target.checked)}
-              />
-              {t("preview.deleteRemoved", { count: preview.removed.total })}
-            </label>
           ) : null}
         </>
       ) : (
@@ -163,15 +158,75 @@ export function ImportPreview({ preview, pending, error, onApply, onCancel }: Im
         </>
       )}
 
-      {preview.format !== preview.exportsAs ? (
+      {preview.reformatted ? <p className="note">{t("preview.reformattedNote")}</p> : null}
+      <LossList
+        title={t("preview.listLosses", { count: preview.losses.total })}
+        losses={preview.losses}
+      />
+    </>
+  );
+}
+
+function previewsIn(preview: Preview): FilePreview[] {
+  return preview.kind === "every-language" ? [preview.source, ...preview.translations] : [preview];
+}
+
+export function ImportPreview({ preview, pending, error, onApply, onCancel }: ImportPreviewProps) {
+  const t = useText();
+  const [deleteRemoved, setDeleteRemoved] = useState(false);
+  const previews = previewsIn(preview);
+  const [first] = previews;
+  const work = previews.some(hasWork);
+  const removed = previews.reduce(
+    (total, each) => total + (each.kind === "source" ? each.removed.total : 0),
+    0,
+  );
+
+  return (
+    <section className="preview" aria-labelledby="preview-heading">
+      <h3 id="preview-heading">{t("preview.heading", { filename: preview.filename })}</h3>
+      {preview.kind === "every-language" ? (
+        <>
+          {previews.map((each) => (
+            <section
+              key={each.kind === "source" ? "source" : each.lang}
+              className="preview-language"
+              aria-label={each.kind === "source" ? t("preview.sourceTexts") : each.lang}
+            >
+              <h4>{each.kind === "source" ? t("preview.sourceTexts") : each.lang}</h4>
+              <FileChanges preview={each} />
+            </section>
+          ))}
+          {preview.otherLanguages.length > 0 ? (
+            <p className="note">
+              {t("preview.otherLanguages", { languages: preview.otherLanguages.join(", ") })}
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <FileChanges preview={preview} />
+      )}
+      {first !== undefined &&
+      first.format !== first.exportsAs &&
+      isFileFormatId(first.exportsAs) ? (
         <p className="note">
           {t("preview.formatNote", {
-            format: { key: `fileFormat.${preview.format}` },
-            exportsAs: { key: `fileFormat.${preview.exportsAs}` },
+            format: { key: `fileFormat.${first.format}` },
+            exportsAs: { key: `fileFormat.${first.exportsAs}` },
           })}
         </p>
       ) : null}
-      {preview.reformatted ? <p className="note">{t("preview.reformattedNote")}</p> : null}
+      {removed > 0 ? (
+        <label className="check">
+          <input
+            type="checkbox"
+            className="check-box"
+            checked={deleteRemoved}
+            onChange={(event) => setDeleteRemoved(event.target.checked)}
+          />
+          {t("preview.deleteRemoved", { count: removed })}
+        </label>
+      ) : null}
 
       <FormError message={error} />
       <div className="dialog-actions">

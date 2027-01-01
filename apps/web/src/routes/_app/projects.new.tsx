@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
-import { FILE_FORMAT_IDS } from "@tessera/core/formats/types";
+import { FORMAT_IDS } from "@tessera/core/formats/types";
 import { splitLanguages } from "~/components/team/language-chips";
 import { Button } from "~/components/ui/button";
 import { Field, FormError, SelectField } from "~/components/ui/field";
@@ -64,7 +64,7 @@ function NewProjectPage() {
           label={t("projects.fileFormat")}
           name="fileFormat"
           defaultValue="json-flat"
-          options={FILE_FORMAT_IDS.map((id) => ({ value: id, label: t(`fileFormat.${id}`) }))}
+          options={FORMAT_IDS.map((id) => ({ value: id, label: t(`fileFormat.${id}`) }))}
         />
         <FormError message={error} />
         <Button type="submit" variant="primary" disabled={pending}>

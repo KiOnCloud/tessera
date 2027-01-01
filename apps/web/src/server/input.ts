@@ -125,14 +125,19 @@ export function language(value: unknown, field: Field): string {
   return tag;
 }
 
-export function wholeText(value: unknown, field: Field, maxBytes: number): string {
+export function wholeText(
+  value: unknown,
+  field: Field,
+  maxBytes: number,
+  namedLimit = maxBytes,
+): string {
   if (typeof value !== "string" || value === "") {
     throw new InputError("input.empty", { field: named(field) });
   }
   if (value.length > maxBytes || new TextEncoder().encode(value).length > maxBytes) {
     throw new InputError("input.tooLarge", {
       field: named(field),
-      megabytes: Math.floor(maxBytes / (1024 * 1024)),
+      megabytes: Math.floor(namedLimit / (1024 * 1024)),
     });
   }
   return value;

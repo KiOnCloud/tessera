@@ -58,11 +58,58 @@ npx tessera init --url http://localhost:3000 --project my-app --source locales/e
 |---|---|
 | `url` | Address of the Tessera server |
 | `project` | The project's name in its address: `/p/my-app` |
-| `format` | `json-flat`, `json-nested` or `arb`. Read from the source file; pass `--format` when the file does not exist yet |
+| `format` | One of the [file formats](#file-formats). Read from the source file; pass `--format` when the file does not exist yet or is read as another format |
 | `source` | The source file, from the directory of the config file |
-| `translations` | Where each language is written. `{lang}` becomes the language code. Pass `--translations` to choose it; the default sits beside the source file, and is `app_{lang}.arb` for ARB |
+| `translations` | Where each language is written. `{lang}` becomes the language code, spelled as the format spells it: `pt_BR` in ARB and `.properties`, `pt-rBR` in an Android folder. Pass `--translations` to choose it; the default sits beside the source file. A file that holds every language needs no `{lang}` |
 
 `init` does not overwrite an existing config file unless you pass `--force`.
+
+### Several files
+
+A repository with more than one source file lists them under `files` instead of
+`source` and `translations`. Each goes to its own
+[namespace](feature-map.md#file-formats) of the project, `default` when it
+names none, and may have its own format:
+
+```json
+{
+  "url": "http://localhost:3000",
+  "project": "my-app",
+  "files": [
+    {
+      "format": "json-flat",
+      "source": "locales/en.json",
+      "translations": "locales/{lang}.json"
+    },
+    {
+      "namespace": "android",
+      "format": "android-xml",
+      "source": "app/src/main/res/values/strings.xml",
+      "translations": "app/src/main/res/values-{lang}/strings.xml"
+    }
+  ]
+}
+```
+
+A `format` beside `files` is the format of every file that names none.
+
+### File formats
+
+| `format` | Files | Languages |
+|---|---|---|
+| `json-flat`, `json-nested`, `i18next` | `locales/{lang}.json` | One each |
+| `yaml`, `yaml-flat` | `locales/{lang}.yaml` | One each |
+| `yaml-rails` | `config/locales/{lang}.yml` | One or several |
+| `arb` | `lib/l10n/app_{lang}.arb` | One each |
+| `properties` | `messages.properties`, `messages_{lang}.properties` | One each |
+| `resx` | `Strings.resx`, `Strings.{lang}.resx` | One each |
+| `po` | `messages.pot`, `po/{lang}.po` | One each |
+| `xliff` | `messages.xlf`, `messages.{lang}.xlf` | The source and one |
+| `xliff-apple` | `{lang}.xliff`, as Xcode exports it | The source and one |
+| `android-xml`, `compose-xml` | `values/strings.xml`, `values-{lang}/strings.xml` | One each |
+| `ios-strings`, `ios-stringsdict` | `{lang}.lproj/Localizable.strings` or `.stringsdict` | One each |
+| `xcstrings` | `Localizable.xcstrings` | All in one file |
+| `csv`, `xlsx` | `translations.csv`, `translations.xlsx` | All in one file, a column for each |
 
 ## Commands
 
@@ -83,9 +130,9 @@ npx tessera push
 
 Sends the source file. New keys are added. A changed source text sends the
 approved translations of that key back to review. Before sending, the file is
-read locally: a file that is not valid for the project's format stops the push,
-and a source string whose plural or select syntax cannot be read is reported as
-a warning.
+read locally: a file that is not valid for its format stops the push. A source
+string whose plural or select syntax cannot be read, and a string of the file
+that Tessera leaves out, are reported as warnings.
 
 ```sh
 npx tessera push --delete-removed
@@ -104,6 +151,12 @@ Writes one file for each target language to the path in `translations`,
 creating directories as needed. A file is left alone when nothing in it
 changed, and a key without a translation is left out, so the diff shows only
 the strings that changed.
+
+A JSON or ARB file is written in the layout of the source file that was pushed
+last. A file of any other format is changed in place: comments, order and
+indentation stay, and only the strings that differ are rewritten. A
+translation the format cannot hold is left out of the file and named in a
+warning.
 
 ```sh
 npx tessera pull --approved-only
@@ -166,6 +219,12 @@ keys that are added later.
 
 `push`, `pull` and `status` take `--url <address>` to use a server other than
 the one in the config file, for example a staging server.
+
+### Too many requests
+
+A server takes 120 requests a minute from one key. When a command reaches that,
+it says so, waits as long as the server asks and goes on. It gives up after
+waiting three times.
 
 ### Exit codes
 
@@ -261,15 +320,16 @@ To keep a release from shipping untranslated, add
 
 ## The HTTP API
 
-The command is a thin client of five endpoints, which other tools may call
+The command is a thin client of these endpoints, which other tools may call
 directly. Send the key as `Authorization: Bearer <key>`. `<project>` is the
 project's name in its address.
 
 | Request | Does |
 |---|---|
 | `GET /api/v1/projects/<project>/status` | Returns the project, its languages and the coverage of each language |
-| `POST /api/v1/projects/<project>/import` | Imports a file. The JSON body has `kind` (`source` or `translation`), `filename`, `text`, and for a translation `lang` and `status` (`review` or `approved`); a source file may set `deleteRemoved`. `namespace` names the file of the project, `default` when left out. With `?dryRun=1` it returns the preview and writes nothing |
-| `GET /api/v1/projects/<project>/export?lang=<code>` | Returns the file of one language. `approvedOnly=1` leaves out translations in review, and `namespace=<name>` picks another file of the project than `default` |
+| `POST /api/v1/projects/<project>/import` | Imports a file. The JSON body has `kind`, `filename`, and the file as `text` or, when it is not UTF-8 text, as `base64`. `kind` is `source`, `translation` with a `lang` and a `status` (`review` or `approved`), or `every-language` with a `status`, for a file that holds the source and its translations. `format` is the format of the file when it is not that of the project. A file with the source may set `deleteRemoved`. `namespace` names the file of the project, `default` when left out. With `?dryRun=1` it returns the preview and writes nothing |
+| `GET /api/v1/projects/<project>/export?lang=<code>` | Returns the file of one language. `approvedOnly=1` leaves out translations in review, `namespace=<name>` picks another file of the project than `default`, and `format=<format>` writes another format than that of the project. The header `x-tessera-losses` counts the texts that do not fit the format |
+| `GET /api/v1/projects/<project>/entries?lang=<code>` | Returns `entries`, each with `name`, `text` and, in the source language, `context`. Takes `approvedOnly` and `namespace` too |
 | `GET /api/v1/projects/<project>/checks` | Returns `findings`, how many translations were `checked`, and `nextCursor`. `?lang=<code>` looks at one language; pass `?cursor=` with `nextCursor` until it is null |
 | `GET /api/v1/projects/<project>/memory?part=<n>` | Returns one part of the translation memory as TMX. The header `x-tessera-parts` says how many parts there are |
 | `POST /api/v1/projects/<project>/memory` | Adds a TMX file to the memory. The JSON body has `filename` and `text`. Returns how many translations were `saved` and how many were `skipped` for each reason |

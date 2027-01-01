@@ -243,9 +243,9 @@ created it leaves. A key may make 120 requests a minute.
 
 | Command | What it does |
 |---|---|
-| `tessera init` | Writes `tessera.config.json`: the server, the project, the source file, the format and where each language's file goes |
+| `tessera init` | Writes `tessera.config.json`: the server, the project, the source file, the format and where each language's file goes. It can list several files, each with its namespace |
 | `tessera push` | Sends the source file. `--dry-run` lists new, changed and removed keys and writes nothing; `--delete-removed` deletes keys that left the file |
-| `tessera pull` | Writes the file of every target language. `--approved-only` leaves out translations in review |
+| `tessera pull` | Writes the file of every target language, changing only the texts that differ. `--approved-only` leaves out translations in review |
 | `tessera check` | Lists the findings of the checks. Exits with 1 on an error; `--fail-on warning` and `--fail-on never` change that |
 | `tessera memory` | `export` writes the translation memory as TMX, `import <file>` adds a TMX file to it |
 | `tessera status` | Shows coverage per language. `--fail-under <percent>` exits with 1 below that share of approved keys |
@@ -285,21 +285,41 @@ page lists the approved translations it finds.
 | Ignore | Anyone, in their languages; an error only an owner or a developer | Leaves out this finding of this translation. A different finding of the same check is still reported. Report again takes it back |
 
 A project's file format decides what counts as a placeholder. Flutter ARB
-reads `{name}`. The JSON formats read `{{name}}`, `{name}` and printf
-(`%s`, `%1$s`). A term matches whole words, except in scripts written without
+reads `{name}`. The other formats read `{{name}}`, `{name}`, `{0}` and printf
+(`%s`, `%1$s`, `%lld`). A term matches whole words, except in scripts written without
 spaces, such as Japanese, Chinese and Thai, where it matches anywhere.
 
 ## File formats
 
-Flat JSON, nested JSON, and Flutter ARB, up to 5 MB a file. The format is read
-from the file and can be corrected before the preview. A broken file is refused
-with the line and column of the mistake.
+Tessera reads and writes 19 formats, up to 5 MB a file:
 
-An exported file keeps the key order, indentation, line endings and metadata of
+| For | Formats |
+|---|---|
+| Web | Flat JSON, nested JSON, i18next JSON, YAML, flat YAML, Rails YAML |
+| Apps | Flutter ARB, Android and Compose `strings.xml`, iOS `.strings` and `.stringsdict`, Xcode String Catalog, Xcode XLIFF export |
+| Servers and desktop | .NET `.resx`, Java `.properties`, gettext PO |
+| Translators and everyone else | XLIFF 1.2, CSV, Excel workbook |
+
+The format is read from the file and can be corrected before the preview. A
+broken file is refused with the line and column of the mistake. A text that a
+format cannot hold, or that reads back differently, is named with the reason:
+before an import in the preview, before an export on the page, and as a
+warning of the CLI. The plurals of a format, such as `<plurals>` in Android,
+become one text with plural forms, `{count, plural, …}`, and go back as the
+format writes them.
+
+CSV, Excel, String Catalog, XLIFF and Rails files can hold several languages.
+An import of "every language in this file" takes the source and the
+translations of each language the project has, and names the others. Any
+project can export any format; its own is the one chosen first.
+
+An exported JSON or ARB file keeps the key order, indentation, line endings and metadata of
 the last source file that was imported, so exporting what was imported gives
 the same bytes. A key added on the web goes after the keys of that file. In
 nested JSON a dot in a key name separates groups. In ARB the `description` of
 `@key` is the Context; the other attributes of `@key` are kept as they are.
+The other formats are exported as a new file; `tessera pull` changes the file
+in the repository in place and keeps its comments and order.
 
 | Import of | What happens |
 |---|---|
@@ -313,5 +333,6 @@ each namespace keeps its own layout. An export of every namespace is a zip with
 a folder for each.
 
 An export can hold only approved translations. A key without a translation
-either stays in the file with an empty text, or is left out. File names are
-`<language>.json` and `app_<language>.arb`.
+either stays in the file with an empty text, or is left out; only JSON and ARB
+can keep it. Files are named as the format expects, such as `vi.json`,
+`app_vi.arb`, `Strings.vi.resx` or `values-vi/strings.xml`.

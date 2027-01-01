@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import {
   type ApiChecks,
+  type ApiEntries,
   type ApiImport,
   type ApiImportRequest,
   type ApiMemoryImportRequest,
@@ -11,7 +12,15 @@ import {
 } from "@tessera/core/api";
 import { adapterFor } from "@tessera/core/formats/detect";
 import { diffSource } from "@tessera/core/formats/diff";
-import { DEFAULT_LAYOUT, type FileFormatId, FormatError } from "@tessera/core/formats/types";
+import { fileAdapterFor } from "@tessera/core/formats/file-adapters";
+import { fileOfBody } from "@tessera/core/formats/file-body";
+import {
+  DEFAULT_LAYOUT,
+  type Entry,
+  FormatError,
+  type FormatId,
+  isFileFormatId,
+} from "@tessera/core/formats/types";
 import { readTmx } from "@tessera/core/memory/tmx";
 
 export type Tile = { text: string; status: "review" | "approved" };
@@ -37,7 +46,7 @@ export type StandIn = {
   close(): Promise<void>;
 };
 
-const ROUTE = /^\/api\/v1\/projects\/([^/]+)\/(status|import|export|memory|checks)$/;
+const ROUTE = /^\/api\/v1\/projects\/([^/]+)\/(status|import|export|entries|memory|checks)$/;
 
 async function bodyOf(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
@@ -76,8 +85,12 @@ function statusOf(server: StandIn): ApiStatus {
 }
 
 function importInto(server: StandIn, file: ApiImportRequest, dryRun: boolean): ApiImport {
-  const format: FileFormatId = file.format ?? server.project.fileFormat;
-  const { entries } = adapterFor(format).parse(file.text);
+  const format: FormatId = file.format ?? server.project.fileFormat;
+  const { sourceLang } = server.project;
+  const { entries } = fileAdapterFor(format).read(fileOfBody(file), {
+    lang: sourceLang,
+    sourceLang,
+  });
   const known = [...server.keys].map(([name, sourceText]) => ({
     name,
     sourceText,
@@ -100,6 +113,7 @@ function importInto(server: StandIn, file: ApiImportRequest, dryRun: boolean): A
       contextChanged: 0,
       unchanged: diff.unchanged,
       layoutChanged: false,
+      losses: { total: 0, items: [] },
     };
     return { dryRun: true, preview };
   }
@@ -138,27 +152,29 @@ function importInto(server: StandIn, file: ApiImportRequest, dryRun: boolean): A
   };
 }
 
-function exportFrom(server: StandIn, query: URLSearchParams): string | null {
+function entriesFrom(server: StandIn, query: URLSearchParams): Entry[] | null {
   const lang = query.get("lang") ?? "";
-  const approvedOnly = query.get("approvedOnly") === "1";
-  const adapter = adapterFor(server.project.fileFormat);
   if (lang === server.project.sourceLang) {
-    return adapter.serialize(
-      [...server.keys].map(([name, text]) => ({ name, text })),
-      DEFAULT_LAYOUT,
-    );
+    return [...server.keys].map(([name, text]) => ({ name, text }));
   }
   if (!server.project.languages.includes(lang)) return null;
   const tiles = server.tiles.get(lang) ?? new Map<string, Tile>();
-  const entries = [...server.keys.keys()].flatMap((name) => {
+  const approvedOnly = query.get("approvedOnly") === "1";
+  return [...server.keys.keys()].flatMap((name) => {
     const tile = tiles.get(name);
     if (tile === undefined || (approvedOnly && tile.status !== "approved")) return [];
     return [{ name, text: tile.text }];
   });
-  return adapter.serialize(entries, DEFAULT_LAYOUT);
 }
 
-export async function startStandIn(fileFormat: FileFormatId = "json-flat"): Promise<StandIn> {
+function exportFrom(server: StandIn, query: URLSearchParams): string | null {
+  const entries = entriesFrom(server, query);
+  const format = query.get("format");
+  if (entries === null || !isFileFormatId(format)) return null;
+  return adapterFor(format).serialize(entries, DEFAULT_LAYOUT);
+}
+
+export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<StandIn> {
   const server: StandIn = {
     url: "",
     key: "tsr_stand-in-key",
@@ -239,6 +255,12 @@ export async function startStandIn(fileFormat: FileFormatId = "json-flat"): Prom
         send(response, 200, server.memory[part - 1] ?? "", {
           [MEMORY_PARTS_HEADER]: String(Math.max(1, server.memory.length)),
         });
+        return;
+      }
+      if (route[2] === "entries") {
+        const lang = url.searchParams.get("lang") ?? "";
+        const entries = entriesFrom(server, url.searchParams) ?? [];
+        send(response, 200, { lang, entries } satisfies ApiEntries);
         return;
       }
       if (route[2] === "export") {

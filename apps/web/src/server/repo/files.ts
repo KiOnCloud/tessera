@@ -1,29 +1,18 @@
 import type {
+  EveryLanguagePreview,
   FileNotes,
-  Sample,
+  ImportResult,
   SourcePreview,
   SourceResult,
   TranslationPreview,
   TranslationResult,
 } from "@tessera/core/api";
-import { LOCALE, localeOf } from "@tessera/core/formats/arb";
-import { adapterFor, fileNameFor, keepsItsBytes } from "@tessera/core/formats/detect";
 import {
   diffSource,
   diffTranslations,
   type SourceDiff,
   type TranslationDiff,
 } from "@tessera/core/formats/diff";
-import { type JsonMember, textNode } from "@tessera/core/formats/json-text";
-import {
-  DEFAULT_LAYOUT,
-  type Entry,
-  type FileFormatId,
-  FormatError,
-  type Layout,
-  type ParsedFile,
-} from "@tessera/core/formats/types";
-import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
 import {
   type HistoryEntry,
   sourceChanged,
@@ -31,7 +20,6 @@ import {
   type TranslationStatus,
 } from "@tessera/core/status";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { untranslated } from "~/i18n/text";
 import { runBatch, type Statement } from "../db/batch";
 import { chunkRows, chunkValues } from "../db/chunk";
 import { fileLayout, stringKey, translation, translationEvent } from "../db/schema";
@@ -39,37 +27,23 @@ import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { hashSource } from "../source-hash";
 import { readChecker } from "./checks";
-import { listNamespaces } from "./namespaces";
+import { storedLayouts } from "./file-layouts";
 import { fillFromMemory } from "./operations";
 import type { Project } from "./projects";
+import {
+  languagesInUpload,
+  namespaceOf,
+  notesOf,
+  readUpload,
+  sample,
+  type UploadedFile,
+} from "./uploaded-file";
 
-const SAMPLE_SIZE = 100;
 const STRING_KEY_COLUMNS = 11;
 const TRANSLATION_COLUMNS = 9;
 const EVENT_COLUMNS = 8;
 
-export type UploadedFile = {
-  filename: string;
-  text: string;
-  format: FileFormatId;
-  namespace?: string;
-};
-export type {
-  Sample,
-  SourcePreview,
-  SourceResult,
-  TranslationPreview,
-  TranslationResult,
-} from "@tessera/core/api";
-
-export type ExportOptions = {
-  languages: readonly string[];
-  onlyApproved: boolean;
-  missing: "empty" | "omit";
-  namespace?: string;
-};
-
-export type ExportedFile = { name: string; text: string };
+type EveryLanguageResult = Omit<Extract<ImportResult, { kind: "every-language" }>, "kind">;
 
 type CellWrite = {
   keyId: string;
@@ -81,59 +55,8 @@ type CellWrite = {
   previousSourceText: string | null;
 };
 
-const sample = <Item>(items: readonly Item[]): Sample<Item> => ({
-  total: items.length,
-  items: items.slice(0, SAMPLE_SIZE),
-});
-
-function read(file: UploadedFile): ParsedFile & { reformatted: boolean } {
-  try {
-    const adapter = adapterFor(file.format);
-    const parsed = adapter.parse(file.text);
-    return { ...parsed, reformatted: !keepsItsBytes(adapter, file.text, parsed) };
-  } catch (error) {
-    if (error instanceof FormatError) {
-      throw new Refusal(400, "refusal.fileUnreadable", {
-        filename: file.filename,
-        problem: error.message,
-      });
-    }
-    throw error;
-  }
-}
-
-function notesOf(target: Project, file: UploadedFile, parsed: ReturnType<typeof read>): FileNotes {
-  return {
-    filename: file.filename,
-    namespace: namespaceOf(file),
-    format: file.format,
-    exportsAs: target.fileFormat,
-    reformatted: parsed.reformatted,
-    locale: localeOf(parsed.layout.head) ?? null,
-  };
-}
-
-const namespaceOf = (file: UploadedFile) => file.namespace ?? DEFAULT_NAMESPACE;
-
-async function storedLayouts(db: Db, target: Project): Promise<Map<string, string>> {
-  const rows = await db
-    .select({ namespace: fileLayout.namespace, layout: fileLayout.layout })
-    .from(fileLayout)
-    .where(and(eq(fileLayout.projectId, target.id), eq(fileLayout.format, target.fileFormat)));
-  return new Map(rows.map((row) => [row.namespace, row.layout]));
-}
-
-const arbLocale = (lang: string) => textNode(lang.replaceAll("-", "_"));
-
-function layoutOf(target: Project, stored: string | undefined): Layout {
-  if (stored !== undefined) return JSON.parse(stored) as Layout;
-  return target.fileFormat === "arb"
-    ? { ...DEFAULT_LAYOUT, head: [[LOCALE, arbLocale(target.sourceLang)]] }
-    : DEFAULT_LAYOUT;
-}
-
 async function planSource(db: Db, target: Project, file: UploadedFile) {
-  const parsed = read(file);
+  const parsed = readUpload(target, file, target.sourceLang);
   const namespace = namespaceOf(file);
   const known = await db
     .select({
@@ -199,13 +122,17 @@ async function planSource(db: Db, target: Project, file: UploadedFile) {
   const pushedBack = outside.some((key) => (key.position ?? 0) < parsed.entries.length)
     ? outside.map((key) => key.id)
     : [];
-  const layout = file.format === target.fileFormat ? JSON.stringify(parsed.layout) : null;
+  const layout =
+    file.format === target.fileFormat && parsed.layout !== null
+      ? JSON.stringify(parsed.layout)
+      : null;
   const writes = rows.filter((planned) => planned.write).map((planned) => planned.row);
   const listed = diff.added.length + diff.changed.length + diff.contextChanged.length;
   return {
     parsed,
     diff,
     writes,
+    rows: rows.map((planned) => planned.row),
     retranslate: new Map(
       rows.flatMap(({ row, previousSourceText }) =>
         previousSourceText === null ? [] : [[row.id, previousSourceText] as const],
@@ -219,7 +146,8 @@ async function planSource(db: Db, target: Project, file: UploadedFile) {
     layoutChanged:
       writes.length > listed ||
       pushedBack.length > 0 ||
-      (layout !== null && layout !== (await storedLayouts(db, target)).get(namespace)),
+      (layout !== null &&
+        layout !== (await storedLayouts(db, target, target.fileFormat)).get(namespace)),
   };
 }
 
@@ -387,22 +315,34 @@ export async function applySourceImport(
   };
 }
 
+type TranslationOptions = { lang: string; status: TranslationStatus };
+
+type IncomingSource = Pick<Awaited<ReturnType<typeof planSource>>, "rows" | "retranslate">;
+
+const NOTHING_INCOMING: IncomingSource = { rows: [], retranslate: new Map() };
+
+function afterSourceChange(cell: Translation): Translation {
+  const result = sourceChanged(cell);
+  return result.ok && result.cell !== null ? result.cell : cell;
+}
+
 async function planTranslations(
   db: Db,
   target: Project,
   file: UploadedFile,
-  options: { lang: string; status: TranslationStatus },
+  options: TranslationOptions,
+  incoming: IncomingSource = NOTHING_INCOMING,
 ) {
   if (!target.languages.includes(options.lang)) {
     throw new Refusal(400, "refusal.notTargetOf", { lang: options.lang, project: target.name });
   }
-  const parsed = read(file);
+  const parsed = readUpload(target, file, options.lang);
   const liveKeys = and(
     eq(stringKey.projectId, target.id),
     eq(stringKey.namespace, namespaceOf(file)),
     isNull(stringKey.deletedAt),
   );
-  const keys = await db
+  const present = await db
     .select({
       id: stringKey.id,
       name: stringKey.name,
@@ -411,6 +351,16 @@ async function planTranslations(
     })
     .from(stringKey)
     .where(liveKeys);
+  const arriving = new Set(incoming.rows.map((row) => row.name));
+  const keys = [
+    ...present.filter((key) => !arriving.has(key.name)),
+    ...incoming.rows.map(({ id, name, sourceText, maxLength }) => ({
+      id,
+      name,
+      source: sourceText,
+      maxLength,
+    })),
+  ];
   const cells = await db
     .select({
       keyId: translation.keyId,
@@ -422,7 +372,12 @@ async function planTranslations(
     .from(translation)
     .innerJoin(stringKey, eq(stringKey.id, translation.keyId))
     .where(and(liveKeys, eq(translation.lang, options.lang)));
-  const cellByKey = new Map(cells.map(({ keyId, ...cell }) => [keyId, cell]));
+  const cellByKey = new Map(
+    cells.map(({ keyId, ...cell }) => [
+      keyId,
+      incoming.retranslate.has(keyId) ? afterSourceChange(cell) : cell,
+    ]),
+  );
   const idByName = new Map(keys.map((key) => [key.name, key.id]));
   const keyByName = new Map(keys.map((key) => [key.name, key]));
   const checker = await readChecker(
@@ -449,7 +404,7 @@ async function planTranslations(
 function translationPreview(
   notes: FileNotes,
   diff: TranslationDiff,
-  options: { lang: string; status: TranslationStatus },
+  options: TranslationOptions,
 ): TranslationPreview {
   return {
     ...notes,
@@ -469,7 +424,7 @@ export async function previewTranslationImport(
   db: Db,
   target: Project,
   file: UploadedFile,
-  options: { lang: string; status: TranslationStatus },
+  options: TranslationOptions,
 ): Promise<TranslationPreview> {
   const plan = await planTranslations(db, target, file, options);
   return translationPreview(notesOf(target, file, plan.parsed), plan.diff, options);
@@ -479,7 +434,7 @@ export async function applyTranslationImport(
   db: Db,
   target: Project,
   file: UploadedFile,
-  options: { lang: string; status: TranslationStatus },
+  options: TranslationOptions,
   actorId: string | null,
   now: Date,
 ): Promise<TranslationResult> {
@@ -509,109 +464,44 @@ export async function applyTranslationImport(
   };
 }
 
-export async function exportProject(
+export async function previewEveryLanguage(
   db: Db,
   target: Project,
-  options: ExportOptions,
-): Promise<ExportedFile[]> {
-  const unknown = options.languages.find(
-    (lang) => lang !== target.sourceLang && !target.languages.includes(lang),
-  );
-  if (unknown !== undefined) {
-    throw new Refusal(400, "refusal.notLanguageOf", { lang: unknown, project: target.name });
+  file: UploadedFile,
+  options: { status: TranslationStatus },
+): Promise<EveryLanguagePreview> {
+  const { known, other } = languagesInUpload(target, file);
+  const source = await planSource(db, target, file);
+  const translations: TranslationPreview[] = [];
+  for (const lang of known) {
+    const chosen = { lang, status: options.status };
+    const plan = await planTranslations(db, target, file, chosen, source);
+    translations.push(translationPreview(notesOf(target, file, plan.parsed), plan.diff, chosen));
   }
-  const present = (await listNamespaces(db, target)).map(({ namespace }) => namespace);
-  const wanted = options.namespace === undefined ? present : [options.namespace];
-  if (wanted.some((namespace) => !present.includes(namespace))) {
-    throw new Refusal(404, "refusal.noNamespace", {
-      project: target.name,
-      namespace: options.namespace ?? "",
-      present: present.join(", "),
-    });
-  }
-  const layouts = await storedLayouts(db, target);
-  const files: ExportedFile[] = [];
-  for (const namespace of wanted) {
-    const layout = layoutOf(target, layouts.get(namespace));
-    for (const file of await exportNamespace(db, target, { ...options, namespace }, layout)) {
-      files.push(wanted.length === 1 ? file : { ...file, name: `${namespace}/${file.name}` });
-    }
-  }
-  return files;
+  return {
+    kind: "every-language",
+    filename: file.filename,
+    source: sourcePreview(notesOf(target, file, source.parsed), source.diff, source.layoutChanged),
+    translations,
+    otherLanguages: other,
+  };
 }
 
-async function exportNamespace(
+export async function applyEveryLanguage(
   db: Db,
   target: Project,
-  options: ExportOptions & { namespace: string },
-  layout: Layout,
-): Promise<ExportedFile[]> {
-  const adapter = adapterFor(target.fileFormat);
-  const liveKeys = and(
-    eq(stringKey.projectId, target.id),
-    eq(stringKey.namespace, options.namespace),
-    isNull(stringKey.deletedAt),
-  );
-  const keys = await db
-    .select({
-      id: stringKey.id,
-      name: stringKey.name,
-      sourceText: stringKey.sourceText,
-      context: stringKey.context,
-      meta: stringKey.meta,
-    })
-    .from(stringKey)
-    .where(liveKeys)
-    .orderBy(sql`${stringKey.position} is null`, stringKey.position, stringKey.name);
-
-  const sourceEntries = (): Entry[] =>
-    keys.map((key) => ({
-      name: key.name,
-      text: key.sourceText,
-      ...(key.context === null ? {} : { context: key.context }),
-      ...(key.meta === null ? {} : { meta: JSON.parse(key.meta) as JsonMember[] }),
-    }));
-
-  const targetEntries = async (lang: string): Promise<Entry[]> => {
-    const cells = await db
-      .select({ keyId: translation.keyId, text: translation.text, status: translation.status })
-      .from(translation)
-      .innerJoin(stringKey, eq(stringKey.id, translation.keyId))
-      .where(and(liveKeys, eq(translation.lang, lang)));
-    const textByKey = new Map(
-      cells
-        .filter((cell) => !options.onlyApproved || cell.status === "approved")
-        .map((cell) => [cell.keyId, cell.text]),
-    );
-    return keys.flatMap((key) => {
-      const text = textByKey.get(key.id);
-      if (text !== undefined) return [{ name: key.name, text }];
-      return options.missing === "omit" ? [] : [{ name: key.name, text: "" }];
-    });
-  };
-
-  const files: ExportedFile[] = [];
-  for (const lang of options.languages) {
-    const isSource = lang === target.sourceLang;
-    const entries = isSource ? sourceEntries() : await targetEntries(lang);
-    const fileLayout: Layout = isSource
-      ? layout
-      : {
-          ...layout,
-          head: layout.head
-            .filter(([name]) => name === LOCALE)
-            .map(([name]): JsonMember => [name, arbLocale(lang)]),
-          tail: [],
-        };
-    try {
-      files.push({
-        name: fileNameFor(target.fileFormat, lang),
-        text: adapter.serialize(entries, fileLayout),
-      });
-    } catch (error) {
-      if (error instanceof FormatError) throw new Refusal(409, untranslated(error.message));
-      throw error;
-    }
+  file: UploadedFile,
+  options: { status: TranslationStatus; deleteRemoved: boolean },
+  actorId: string | null,
+  now: Date,
+): Promise<EveryLanguageResult> {
+  const { known, other } = languagesInUpload(target, file);
+  const source = await applySourceImport(db, target, file, options, actorId, now);
+  const translations: EveryLanguageResult["translations"] = [];
+  for (const lang of known) {
+    const chosen = { lang, status: options.status };
+    const result = await applyTranslationImport(db, target, file, chosen, actorId, now);
+    translations.push({ lang, ...result });
   }
-  return files;
+  return { source, translations, otherLanguages: other };
 }

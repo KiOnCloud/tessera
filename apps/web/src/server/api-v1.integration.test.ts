@@ -125,11 +125,11 @@ test("an export returns the file of one language as it was imported, and leaves 
   const exported = (query: Record<string, string>) =>
     exportFile(db, project, new URLSearchParams(query));
 
-  expect(await exported({ lang: "en" })).toEqual({ name: "en.json", text: source });
-  expect(await exported({ lang: "vi" })).toEqual({ name: "vi.json", text: vietnamese });
-  expect(await exported({ lang: "ja" })).toEqual({ name: "ja.json", text: onlyGreeting });
-  expect((await exported({ lang: "vi", approvedOnly: "1" })).text).toBe("{}\n");
-  expect((await exported({ lang: "ja", missing: "empty" })).text).toBe(
+  expect(await exported({ lang: "en" })).toMatchObject({ name: "en.json", data: source });
+  expect(await exported({ lang: "vi" })).toMatchObject({ name: "vi.json", data: vietnamese });
+  expect(await exported({ lang: "ja" })).toMatchObject({ name: "ja.json", data: onlyGreeting });
+  expect((await exported({ lang: "vi", approvedOnly: "1" })).data).toBe("{}\n");
+  expect((await exported({ lang: "ja", missing: "empty" })).data).toBe(
     '{\n  "cart.empty": "",\n  "home.greeting": "こんにちは、{{name}}"\n}\n',
   );
 });
@@ -145,7 +145,7 @@ test("a request the API cannot read is refused with a reason", async () => {
   );
   await refused(
     importFile(db, project, { ...sourceBody, kind: "glossary" }, none, full, now),
-    "Kind of file must be one of: source, translation.",
+    "Kind of file must be one of: source, translation, every-language.",
   );
   await refused(
     exportFile(db, project, none),

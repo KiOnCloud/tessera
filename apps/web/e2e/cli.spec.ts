@@ -13,18 +13,21 @@ const cliBundle = join(repositoryRoot, "packages", "cli", "dist", "tessera.mjs")
 
 type Ran = { code: number; out: string; err: string };
 
-function runTessera(cwd: string, args: string[], apiKey: string): Promise<Ran> {
+function runTessera(cwd: string, args: string[], apiKey: string, stopAt?: RegExp): Promise<Ran> {
   expect(existsSync(cliBundle), "build the CLI first: pnpm --filter @tessera/cli run build").toBe(
     true,
   );
   return new Promise((resolve) => {
-    execFile(
+    const running = execFile(
       process.execPath,
       [cliBundle, ...args],
       { cwd, env: { ...process.env, TESSERA_API_KEY: apiKey } },
       (error, out, err) =>
         resolve({ code: typeof error?.code === "number" ? error.code : 0, out, err }),
     );
+    running.stderr?.on("data", (text: string) => {
+      if (stopAt?.test(text)) running.kill();
+    });
   });
 }
 
@@ -202,9 +205,11 @@ test("a developer creates an API key and syncs a repository with the tessera com
   expect(Number(limited?.headers.get("retry-after"))).toBeGreaterThan(0);
   expect(Number(limited?.headers.get("retry-after"))).toBeLessThanOrEqual(60);
   expect(await limited?.text()).toMatch(/^\{"error":"Too many requests with this API key\./);
-  const throttled = await tessera(["status"], burst);
-  expect(throttled.code).toBe(1);
-  expect(throttled.err).toContain("Too many requests with this API key.");
+  const throttled = await runTessera(repository, ["status"], burst, /Trying again/);
+  expect(throttled.err).toMatch(
+    /^Too many requests with this API key\. Trying again in \d+ seconds\.\n$/,
+  );
+  expect(throttled.out).toBe("");
   expect((await api("status", key)).status).toBe(200);
 
   await page.reload({ waitUntil: "networkidle" });

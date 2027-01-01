@@ -7,9 +7,12 @@ of it are adapted from the work below, which keeps its own licence.
 
 Source: <https://github.com/dan-tech-academy/locodeck>, version 0.17.0. Used in
 `packages/core/src/memory`: how similar two texts are, which keys stand near
-one another, and reading TMX files; and in `packages/core/src/qa`: the tables and
+one another, and reading TMX files; in `packages/core/src/qa`: the tables and
 patterns behind the checks of tags, numbers, punctuation, brackets, signs,
-links, spaces and words, and many of their test samples.
+links, spaces and words, and many of their test samples; and in
+`packages/core/src/formats`: the marks of Xcode texts, the apostrophes of
+Compose, reading zip archives, the parts of a workbook, the plural rules of PO
+files, and where each format keeps its languages.
 
 ```text
 MIT License

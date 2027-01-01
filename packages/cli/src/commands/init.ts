@@ -1,14 +1,15 @@
 import { access, readFile, writeFile } from "node:fs/promises";
 import { posix, resolve } from "node:path";
-import { detectFormat } from "@tessera/core/formats/detect";
+import { detectFileFormat } from "@tessera/core/formats/detect";
+import { translationsBeside } from "@tessera/core/formats/file-names";
+import { FORMAT_IDS } from "@tessera/core/formats/types";
+import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
 import {
   CONFIG_FILE,
-  type Config,
   checkFormat,
   checkPattern,
   checkUrl,
   KEY_VARIABLE,
-  LANG_SLOT,
   serializeConfig,
 } from "../config";
 import { type Context, Failure, UsageError } from "../context";
@@ -37,25 +38,18 @@ function required(value: string | undefined, flag: string, example: string): str
   return value.trim();
 }
 
-function defaultPattern(source: string, format: Config["format"]): string {
-  const directory = posix.dirname(source);
-  const file =
-    format === "arb" ? `app_${LANG_SLOT}.arb` : `${LANG_SLOT}${posix.extname(source) || ".json"}`;
-  return directory === "." ? file : `${directory}/${file}`;
-}
-
 async function formatOf(context: Context, source: string, given: string | undefined) {
   if (given !== undefined) return checkFormat(given, "--format");
-  const text = await readFile(resolve(context.cwd, source), "utf8").catch(() => null);
-  if (text === null) {
+  const data = await readFile(resolve(context.cwd, source)).catch(() => null);
+  if (data === null) {
     throw new UsageError(
-      `${source} does not exist yet, so its format cannot be read from it. Pass --format json-flat, json-nested or arb.`,
+      `${source} does not exist yet, so its format cannot be read from it. Pass --format with one of: ${FORMAT_IDS.join(", ")}.`,
     );
   }
-  const detected = detectFormat(text, posix.basename(source));
+  const detected = detectFileFormat(data, posix.basename(source));
   if (detected === null) {
     throw new Failure(
-      `${source} is not a file Tessera can read. It must be JSON with text values, nested JSON, or ARB.`,
+      `${source} is not a file Tessera can read. Pass --format to say what it is: ${FORMAT_IDS.join(", ")}.`,
     );
   }
   return detected;
@@ -73,9 +67,11 @@ export async function init(context: Context, options: InitOptions): Promise<numb
   const source = slashes(required(options.source, "source", "locales/en.json"));
   const format = await formatOf(context, source, options.format);
   const translations = checkPattern(
-    slashes(options.translations?.trim() || defaultPattern(source, format)),
+    slashes(options.translations?.trim() || translationsBeside(source, format)),
+    format,
   );
-  await writeFile(target, serializeConfig({ url, project, format, source, translations }));
+  const file = { namespace: DEFAULT_NAMESPACE, format, source, translations };
+  await writeFile(target, serializeConfig({ url, project, files: [file] }));
   context.out(`Wrote ${CONFIG_FILE} for project ${project} on ${url}.`);
   context.out(`  source file     ${source} (${format})`);
   context.out(`  translations    ${translations}`);

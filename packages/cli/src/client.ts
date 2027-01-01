@@ -1,5 +1,6 @@
 import {
   type ApiChecks,
+  type ApiEntries,
   type ApiImport,
   type ApiImportRequest,
   type ApiMemoryImport,
@@ -8,6 +9,7 @@ import {
   apiPath,
   MEMORY_PARTS_HEADER,
 } from "@tessera/core/api";
+import type { FormatId } from "@tessera/core/formats/types";
 import { CONFIG_FILE, KEY_VARIABLE } from "./config";
 import { Failure } from "./context";
 
@@ -16,18 +18,26 @@ export type ClientSettings = {
   project: string;
   apiKey: string;
   fetch: typeof fetch;
+  sleep: (milliseconds: number) => Promise<void>;
+  onWait: (seconds: number) => void;
 };
+
+type ExportQuery = { approvedOnly: boolean; namespace: string };
 
 export type Client = {
   status(): Promise<ApiStatus>;
   importFile(file: ApiImportRequest, options: { dryRun: boolean }): Promise<ApiImport>;
-  exportLanguage(lang: string, options: { approvedOnly: boolean }): Promise<string>;
+  exportLanguage(lang: string, options: ExportQuery & { format: FormatId }): Promise<string>;
+  entries(lang: string, options: ExportQuery): Promise<ApiEntries["entries"]>;
   checks(lang: string | undefined, cursor: string | null): Promise<ApiChecks>;
   importMemory(file: ApiMemoryImportRequest): Promise<ApiMemoryImport>;
   exportMemory(part: number): Promise<{ text: string; parts: number }>;
 };
 
 const TIMEOUT_MS = 60_000;
+const TOO_MANY_REQUESTS = 429;
+const MOST_WAITS = 3;
+const LONGEST_WAIT_SECONDS = 60;
 
 const advice: Record<number, string> = {
   401: ` Create a key in the project's Settings and set ${KEY_VARIABLE} to it.`,
@@ -37,6 +47,9 @@ const advice: Record<number, string> = {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+
+const queryOf = (lang: string, { approvedOnly, namespace }: ExportQuery) =>
+  new URLSearchParams({ lang, namespace, ...(approvedOnly ? { approvedOnly: "1" } : {}) });
 
 function reasonOf(body: string): string | null {
   try {
@@ -53,10 +66,9 @@ export function createClient(settings: ClientSettings): Client {
       `${settings.url} answered ${status}, but not as a Tessera server. Check "url" in ${CONFIG_FILE} or pass --url.`,
     );
 
-  async function request(path: string, init: RequestInit): Promise<Response> {
-    let response: Response;
+  async function send(path: string, init: RequestInit): Promise<Response> {
     try {
-      response = await settings.fetch(`${settings.url}${path}`, {
+      return await settings.fetch(`${settings.url}${path}`, {
         ...init,
         headers: { ...init.headers, authorization: `Bearer ${settings.apiKey}` },
         signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -69,6 +81,17 @@ export function createClient(settings: ClientSettings): Client {
       throw new Failure(
         `Could not reach ${settings.url} (${cause}). Check "url" in ${CONFIG_FILE} or pass --url.`,
       );
+    }
+  }
+
+  async function request(path: string, init: RequestInit): Promise<Response> {
+    let response = await send(path, init);
+    for (let waits = 0; response.status === TOO_MANY_REQUESTS && waits < MOST_WAITS; waits++) {
+      const seconds = Number(response.headers.get("retry-after") ?? "");
+      if (!(seconds > 0 && seconds <= LONGEST_WAIT_SECONDS)) break;
+      settings.onWait(seconds);
+      await settings.sleep(seconds * 1000);
+      response = await send(path, init);
     }
     if (response.ok) return response;
     const reason = reasonOf(await response.text());
@@ -106,12 +129,20 @@ export function createClient(settings: ClientSettings): Client {
       return body as ApiImport;
     },
     async exportLanguage(lang, options) {
-      const query = new URLSearchParams({ lang });
-      if (options.approvedOnly) query.set("approvedOnly", "1");
+      const query = queryOf(lang, options);
+      query.set("format", options.format);
       const response = await request(`${apiPath(settings.project, "export")}?${query}`, {
         method: "GET",
       });
       return response.text();
+    },
+    async entries(lang, options) {
+      const query = queryOf(lang, options);
+      const body = await json(
+        await request(`${apiPath(settings.project, "entries")}?${query}`, { method: "GET" }),
+      );
+      if (!isRecord(body) || !Array.isArray(body.entries)) throw notTessera(200);
+      return (body as ApiEntries).entries;
     },
     async checks(lang, cursor) {
       const query = new URLSearchParams();

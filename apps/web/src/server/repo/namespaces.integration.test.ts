@@ -4,7 +4,7 @@ import { createProjectFixture, later, now } from "../../../test/project-fixture"
 import { exportFile, importFile, readStatus } from "../api-v1";
 import { stringKey } from "../db/schema";
 import type { Db } from "../platform";
-import { exportProject } from "./files";
+import { exportProject } from "./file-export";
 import { listNamespaces } from "./namespaces";
 import { changeKeys, undoOperation } from "./operations";
 import { findProjectById, type Project } from "./projects";
@@ -70,8 +70,8 @@ test("files of a project hold the same key name without touching each other", as
   );
   const exported = (query: Record<string, string>) =>
     exportFile(db, project, new URLSearchParams({ lang: "vi", ...query }));
-  expect((await exported({ namespace: "mobile" })).text).toBe('{\n  "title": "Trang chính"\n}\n');
-  expect((await exported({})).text).toBe("{}\n");
+  expect((await exported({ namespace: "mobile" })).data).toBe('{\n  "title": "Trang chính"\n}\n');
+  expect((await exported({})).data).toBe("{}\n");
   await expect(exported({ namespace: "desktop" })).rejects.toMatchObject({ status: 404 });
   await expect(exported({ namespace: "../etc" })).rejects.toMatchObject({ status: 400 });
 
@@ -95,8 +95,8 @@ test("each file keeps its own layout", async () => {
   await pushed(db, project, "tabs", {}, { text: tabs });
   const source = (namespace: string) =>
     exportFile(db, project, new URLSearchParams({ lang: "en", namespace }));
-  expect((await source("tabs")).text).toBe(tabs);
-  expect((await source("default")).text).toBe('{\n  "a": "A"\n}\n');
+  expect((await source("tabs")).data).toBe(tabs);
+  expect((await source("default")).data).toBe('{\n  "a": "A"\n}\n');
 });
 
 test("keys move with their translations, a taken name stays, and undo brings them back", async () => {
@@ -129,7 +129,7 @@ test("keys move with their translations, a taken name stays, and undo brings the
   expect(await undoOperation(db, project, ref.id, undo, later)).toEqual({ restored: 1, kept: 0 });
   expect((await getString(db, project, free)).namespace).toBe("default");
   const source = await exportFile(db, project, new URLSearchParams({ lang: "en" }));
-  expect(Object.keys(JSON.parse(source.text))).toEqual(["free", "taken", "trashed"]);
+  expect(Object.keys(JSON.parse(source.data.toString()))).toEqual(["free", "taken", "trashed"]);
 });
 
 test("undo leaves a moved key alone when its old name was given to another key", async () => {
@@ -185,7 +185,7 @@ test("a database from before namespaces keeps every key, translation and file la
     ["k2", "default"],
   ]);
   const text = async (lang: string) =>
-    (await exportFile(db, project, new URLSearchParams({ lang }))).text;
+    (await exportFile(db, project, new URLSearchParams({ lang }))).data;
   expect(await text("en")).toBe('{\n\t"b": "B",\n\t"a": "A"\n}');
   expect(await text("vi")).toBe('{\n\t"b": "Bê"\n}');
   expect(await pushed(db, project, undefined, { b: "B", a: "A" })).toMatchObject({
