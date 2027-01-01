@@ -55,6 +55,9 @@ from the Team page.
 | `SIGNUP_ALLOWLIST` | Comma-separated emails that may sign up without an invitation | empty |
 | `MAIL_FROM` | Sender address for invitations and password resets | none |
 | `SMTP_URL` | The SMTP server, for example `smtps://user:password@mail.example.org` | none |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | An OAuth client of Google. With both, people can sign in with Google. | none |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | An OAuth app of GitHub. With both, people can sign in with GitHub. | none |
+| `CLIENT_ADDRESS_HEADER` | The header in which your reverse proxy passes the address of the visitor, such as `x-forwarded-for`. The last address in it counts. | none |
 | `ANTHROPIC_API_KEY` | Claude API key. Without it AI draft is off and its buttons are hidden. | none |
 | `AI_MODEL` | Claude model that writes AI drafts | `claude-sonnet-5-6` |
 | `AI_MONTHLY_CELL_LIMIT` | AI drafts one workspace may request in a calendar month. `0` turns AI draft off. | no limit |
@@ -63,6 +66,25 @@ from the Team page.
 Without `MAIL_FROM` and `SMTP_URL` the server sends no email. Invitations are
 then shared as links that the owner copies from the Team page, and the password
 reset page says that email is not set up.
+
+### Signing in
+
+With email set up, the sign-in page also offers a code by email. Google and
+GitHub need an OAuth client of your own with this callback address:
+
+- Google: `<APP_URL>/api/auth/callback/google`
+- GitHub: `<APP_URL>/api/auth/callback/github`
+
+Tessera asks them for the name and the verified email address, and stores
+neither their tokens nor the picture.
+
+A wrong password is counted per email address: 100 an hour. Set
+`CLIENT_ADDRESS_HEADER` when a reverse proxy is in front of the server; then
+ten an address and network in 15 minutes count as well, and codes are limited
+per network. Set it only to a header that your proxy always writes itself: a
+visitor who can write it can get around these limits.
+
+### AI draft
 
 With `ANTHROPIC_API_KEY` set, a draft sends the source text, its context and
 what it said before it last changed, the project description, the note for the

@@ -4,6 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { CLAUDE_STUB_KEY, CLAUDE_STUB_PORT, MONTHLY_LIMIT } from "./e2e/claude-stub";
+import {
+  MAIL_STUB_PORT,
+  PROVIDERS_STUB_PORT,
+  SIGN_IN_PORT,
+  SIGN_IN_URL,
+} from "./e2e/sign-in-stubs";
+import { STAND_IN_CLIENT } from "./test/stand-in-providers";
 
 const onWorkers = process.env.E2E_TARGET === "workers";
 const port = Number(process.env.E2E_PORT ?? (onWorkers ? 3200 : 3100));
@@ -27,6 +34,25 @@ const nodeServer = {
     AI_MONTHLY_CELL_LIMIT: String(MONTHLY_LIMIT),
   },
 };
+const signInServer = {
+  command: nodeServer.command,
+  env: {
+    PORT: String(SIGN_IN_PORT),
+    APP_URL: SIGN_IN_URL,
+    DATABASE_URL: ":memory:",
+    STORAGE_DIR: mkdtempSync(join(tmpdir(), "tessera-e2e-")),
+    BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+    SIGNUP_MODE: "invite",
+    MAIL_FROM: "Tessera <tessera@tessera.test>",
+    SMTP_URL: `smtp://127.0.0.1:${MAIL_STUB_PORT}`,
+    GOOGLE_CLIENT_ID: STAND_IN_CLIENT.clientId,
+    GOOGLE_CLIENT_SECRET: STAND_IN_CLIENT.clientSecret,
+    GITHUB_CLIENT_ID: STAND_IN_CLIENT.clientId,
+    GITHUB_CLIENT_SECRET: STAND_IN_CLIENT.clientSecret,
+    PROVIDERS_URL: `http://127.0.0.1:${PROVIDERS_STUB_PORT}`,
+  },
+};
+const withSignInServer = deployedUrl === undefined && !onWorkers;
 const workersServer = {
   command: `vite preview --port ${port} --strictPort`,
   env: { TARGET: "workers" },
@@ -41,6 +67,15 @@ export default defineConfig({
   reporter: inCi ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: { baseURL, trace: "retain-on-failure" },
   projects: [
+    ...(withSignInServer
+      ? [
+          {
+            name: "sign-in",
+            testMatch: "sign-in.spec.ts",
+            use: { ...devices["Desktop Chrome"], baseURL: SIGN_IN_URL },
+          },
+        ]
+      : []),
     { name: "team", testMatch: "team.spec.ts", use: { ...devices["Desktop Chrome"] } },
     {
       name: "project",
@@ -135,11 +170,16 @@ export default defineConfig({
   ],
   ...(deployedUrl === undefined
     ? {
-        webServer: {
-          ...(onWorkers ? workersServer : nodeServer),
-          url: `${baseURL}/api/health`,
-          reuseExistingServer: false,
-        },
+        webServer: [
+          {
+            ...(onWorkers ? workersServer : nodeServer),
+            url: `${baseURL}/api/health`,
+            reuseExistingServer: false,
+          },
+          ...(withSignInServer
+            ? [{ ...signInServer, url: `${SIGN_IN_URL}/api/health`, reuseExistingServer: false }]
+            : []),
+        ],
       }
     : {}),
 });

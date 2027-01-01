@@ -8,6 +8,9 @@ apps/web/src/server/functions/account.ts getAppContext
 apps/web/src/server/functions/account.ts getSignInOptions
 apps/web/src/server/functions/account.ts signIn
 apps/web/src/server/functions/account.ts signUp
+apps/web/src/server/functions/account.ts requestCode
+apps/web/src/server/functions/account.ts signInWithCode
+apps/web/src/server/functions/account.ts startProvider
 apps/web/src/server/functions/account.ts requestPasswordReset
 apps/web/src/server/functions/account.ts resetPassword
 apps/web/src/server/functions/account.ts getInvite

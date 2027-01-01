@@ -6,8 +6,14 @@ const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 export const localeCookie = (locale: Locale): string =>
   `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=${ONE_YEAR_SECONDS}; SameSite=Lax`;
 
-function chosen(cookies: string): Locale | null {
-  for (const pair of cookies.split(";")) {
+export const localeCookieOptions = {
+  path: "/",
+  maxAge: ONE_YEAR_SECONDS,
+  sameSite: "lax",
+} as const;
+
+export function chosenLocale(headers: Headers): Locale | null {
+  for (const pair of (headers.get("cookie") ?? "").split(";")) {
     const [name, value] = pair.split("=", 2).map((part) => part.trim());
     if (name === LOCALE_COOKIE && isLocale(value)) return value;
   }
@@ -39,9 +45,5 @@ function preferred(acceptLanguage: string): Locale | null {
 }
 
 export function localeOf(headers: Headers): Locale {
-  return (
-    chosen(headers.get("cookie") ?? "") ??
-    preferred(headers.get("accept-language") ?? "") ??
-    LOCALES[0]
-  );
+  return chosenLocale(headers) ?? preferred(headers.get("accept-language") ?? "") ?? LOCALES[0];
 }

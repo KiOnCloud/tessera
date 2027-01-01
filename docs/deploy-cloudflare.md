@@ -30,7 +30,10 @@ The steps are the same for `staging` and `production`; they are shown for
    to the sender address. Keep `SIGNUP_MODE` at `invite`: open sign-up needs
    terms of use that the service does not have yet.
 5. Store the secrets. `BETTER_AUTH_SECRET` signs sessions and is required;
-   `ANTHROPIC_API_KEY` turns AI draft on.
+   `ANTHROPIC_API_KEY` turns AI draft on. `GOOGLE_CLIENT_ID` with
+   `GOOGLE_CLIENT_SECRET`, and `GITHUB_CLIENT_ID` with `GITHUB_CLIENT_SECRET`,
+   turn on signing in there; their callback address is
+   `<APP_URL>/api/auth/callback/google` or `.../github`.
 
    ```sh
    pnpm exec wrangler secret put BETTER_AUTH_SECRET --env staging

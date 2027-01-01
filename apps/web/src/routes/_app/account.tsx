@@ -1,18 +1,29 @@
 import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { readErrorParam } from "~/components/account/provider-error";
+import { WaysIn } from "~/components/account/ways-in";
 import { Button } from "~/components/ui/button";
 import { DeleteSection } from "~/components/ui/delete-section";
 import { Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
 import { useText } from "~/hooks/use-text";
 import type { Translate } from "~/i18n/text";
-import { deleteAccountFn, getAccountEndFn, renameAccountFn } from "~/server/functions/account";
+import {
+  deleteAccountFn,
+  getAccountEndFn,
+  getWaysInFn,
+  renameAccountFn,
+} from "~/server/functions/account";
 import type { AccountEnd } from "~/server/repo/deletion";
 
 const appRoute = getRouteApi("/_app");
 
 export const Route = createFileRoute("/_app/account")({
-  loader: () => getAccountEndFn(),
+  validateSearch: readErrorParam,
+  loader: async () => {
+    const [end, ways] = await Promise.all([getAccountEndFn(), getWaysInFn()]);
+    return { end, ways };
+  },
   component: AccountPage,
 });
 
@@ -26,7 +37,8 @@ function whatGoes(t: Translate, { alone }: AccountEnd): string {
 function AccountPage() {
   const t = useText();
   const { app } = appRoute.useRouteContext();
-  const end = Route.useLoaderData();
+  const { end, ways } = Route.useLoaderData();
+  const { error: problem } = Route.useSearch();
   const router = useRouter();
   const navigate = useNavigate();
   const [saved, setSaved] = useState(false);
@@ -75,13 +87,19 @@ function AccountPage() {
         </dl>
       </section>
 
+      <WaysIn ways={ways} email={app.user.email} problem={problem} />
+
       {end.needOwner.length === 0 ? (
         <DeleteSection
           title={t("profile.delete.title")}
           explanation={whatGoes(t, end)}
-          proof={{ label: t("common.password"), type: "password" }}
-          onDelete={async (password) => {
-            await deleteAccountFn({ data: { password } });
+          proof={
+            ways.password
+              ? { label: t("common.password"), type: "password" }
+              : { label: t("profile.delete.typeEmail", { email: app.user.email }) }
+          }
+          onDelete={async (proof) => {
+            await deleteAccountFn({ data: { proof } });
             await navigate({ to: "/sign-in" });
           }}
         />

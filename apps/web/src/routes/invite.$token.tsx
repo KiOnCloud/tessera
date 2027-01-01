@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { OtherWays } from "~/components/account/other-ways";
 import { AiDataNote } from "~/components/app/ai-data-note";
 import { AuthCard } from "~/components/app/auth-card";
 import { Button } from "~/components/ui/button";
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/invite/$token")({
 function InvitePage() {
   const t = useText();
   const { token } = Route.useParams();
-  const { invite, signedInEmail, aiDraft } = Route.useLoaderData();
+  const { invite, signedInEmail, aiDraft, options } = Route.useLoaderData();
   const navigate = useNavigate();
   const router = useRouter();
 
@@ -151,6 +152,7 @@ function InvitePage() {
           {register.pending ? t("invite.joining") : t("invite.register")}
         </Button>
       </form>
+      <OtherWays options={options} next={`/invite/${token}`} email={invite.email} asksName />
       <p className="auth-links">
         <Link to="/sign-in" search={{ next: `/invite/${token}` }}>
           {t("account.haveAccount")}

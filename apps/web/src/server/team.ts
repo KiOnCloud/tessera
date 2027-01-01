@@ -1,7 +1,8 @@
-import { type TextValues, textIn } from "~/i18n/text";
+import type { TextValues } from "~/i18n/text";
 import type { Auth } from "./auth";
 import { type Actor, type Role, type SignedInUser, takesLanguages } from "./authz";
 import { createInviteToken, hashInviteToken } from "./invite-token";
+import { inviteLetter } from "./letters";
 import type { Db, Mailer } from "./platform";
 import {
   acceptInvitation,
@@ -13,6 +14,7 @@ import {
   replaceMemberAccess,
   saveInviteLink,
 } from "./repo/members";
+import { findPerson, findPersonByEmail } from "./repo/people";
 import { listProjects } from "./repo/projects";
 import { type Shown, ShownError } from "./shown-error";
 
@@ -158,28 +160,23 @@ export async function inviteMember(
   if (deps.mailer === null) {
     return { link, emailed: false };
   }
-  const t = textIn("en");
-  const lead = t("email.invite.lead", {
-    name: actor.user.name,
-    workspace: input.workspaceName,
-    role: { key: `roleName.${input.role}` },
-  });
+  const [invited, inviter] = await Promise.all([
+    findPersonByEmail(deps.db, email),
+    findPerson(deps.db, actor.user.id),
+  ]);
   deps.afterResponse(
-    deps.mailer.send({
-      to: email,
-      subject: t("email.invite.subject", {
-        name: actor.user.name,
+    deps.mailer.send(
+      inviteLetter(invited?.locale ?? inviter?.locale ?? "en", {
+        to: email,
+        inviter: actor.user.name,
         workspace: input.workspaceName,
+        role: input.role,
+        url: link,
       }),
-      text: `${lead}\n\n${t("email.invite.open")}\n\n${link}`,
-      html: `<p>${escapeHtml(lead)}</p><p><a href="${link}">${escapeHtml(t("email.invite.accept"))}</a></p><p>${escapeHtml(t("email.invite.expires"))}</p>`,
-    }),
+    ),
   );
   return { link, emailed: true };
 }
-
-const escapeHtml = (value: string) =>
-  value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 export async function renewInviteLink(
   deps: TeamDeps,

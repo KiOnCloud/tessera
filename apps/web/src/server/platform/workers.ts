@@ -16,6 +16,11 @@ const settings = readSettings({
   AI_MODEL: bindings.AI_MODEL,
   AI_MONTHLY_CELL_LIMIT: bindings.AI_MONTHLY_CELL_LIMIT,
   FEATURES: bindings.FEATURES,
+  GOOGLE_CLIENT_ID: bindings.GOOGLE_CLIENT_ID,
+  GOOGLE_CLIENT_SECRET: bindings.GOOGLE_CLIENT_SECRET,
+  GITHUB_CLIENT_ID: bindings.GITHUB_CLIENT_ID,
+  GITHUB_CLIENT_SECRET: bindings.GITHUB_CLIENT_SECRET,
+  CLIENT_ADDRESS_HEADER: "cf-connecting-ip",
 });
 
 function createEmailSendingMailer(): Mailer | null {

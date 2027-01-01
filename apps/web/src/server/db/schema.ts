@@ -84,6 +84,37 @@ export const verification = sqliteTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
+export const loginCode = sqliteTable(
+  "login_code",
+  {
+    requestHash: text("request_hash").primaryKey(),
+    email: text("email").notNull(),
+    codeHash: text("code_hash").notNull(),
+    name: text("name"),
+    network: text("network"),
+    attempts: integer("attempts").notNull().default(0),
+    createdAt: timestamp("created_at").notNull(),
+    sentAt: timestamp("sent_at"),
+    expiresAt: timestamp("expires_at").notNull(),
+    usedAt: timestamp("used_at"),
+  },
+  (table) => [
+    index("login_code_email_idx").on(table.email, table.createdAt),
+    index("login_code_network_idx").on(table.network, table.createdAt),
+    index("login_code_created_at_idx").on(table.createdAt),
+  ],
+);
+
+export const attempt = sqliteTable(
+  "attempt",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull(),
+    endsAt: timestamp("ends_at").notNull(),
+  },
+  (table) => [index("attempt_ends_at_idx").on(table.endsAt)],
+);
+
 export const workspace = sqliteTable("workspace", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),

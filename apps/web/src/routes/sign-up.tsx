@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { OtherWays } from "~/components/account/other-ways";
 import { AuthCard } from "~/components/app/auth-card";
 import { Button } from "~/components/ui/button";
 import { Field, FormError } from "~/components/ui/field";
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/sign-up")({
 function SignUpPage() {
   const t = useText();
   const navigate = useNavigate();
-  const { openSignUp } = Route.useLoaderData();
+  const options = Route.useLoaderData();
   const { run, pending, error } = useSubmit(async (form: FormData) => {
     await signUp({
       data: {
@@ -28,7 +29,7 @@ function SignUpPage() {
 
   return (
     <AuthCard title={t("account.createTitle")}>
-      {openSignUp ? null : <p className="auth-note">{t("account.signUpByInvitation")}</p>}
+      {options.openSignUp ? null : <p className="auth-note">{t("account.signUpByInvitation")}</p>}
       <form
         method="post"
         onSubmit={(event) => {
@@ -52,6 +53,7 @@ function SignUpPage() {
           {pending ? t("common.creating") : t("account.create")}
         </Button>
       </form>
+      <OtherWays options={options} next="/" asksName />
       <p className="auth-links">
         <Link to="/sign-in">{t("account.haveAccount")}</Link>
       </p>

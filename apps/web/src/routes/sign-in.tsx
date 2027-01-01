@@ -1,30 +1,41 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { OtherWays } from "~/components/account/other-ways";
+import { providerErrorText, readErrorParam } from "~/components/account/provider-error";
 import { AuthCard } from "~/components/app/auth-card";
 import { Button } from "~/components/ui/button";
 import { Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
 import { useText } from "~/hooks/use-text";
-import { signIn } from "~/server/functions/account";
+import { getSignInOptions, signIn } from "~/server/functions/account";
 
 export const Route = createFileRoute("/sign-in")({
-  validateSearch: (search: Record<string, unknown>): { next?: string } =>
-    typeof search.next === "string" && /^\/(?!\/)/.test(search.next) ? { next: search.next } : {},
+  validateSearch: (search: Record<string, unknown>): { next?: string; error?: string } => ({
+    ...(typeof search.next === "string" && /^\/(?![\\/])/.test(search.next)
+      ? { next: search.next }
+      : {}),
+    ...readErrorParam(search),
+  }),
+  loader: () => getSignInOptions(),
   component: SignInPage,
 });
 
 function SignInPage() {
   const t = useText();
   const navigate = useNavigate();
-  const { next } = Route.useSearch();
+  const { next = "/", error: problem } = Route.useSearch();
+  const options = Route.useLoaderData();
+  const router = useRouter();
   const { run, pending, error } = useSubmit(async (form: FormData) => {
     await signIn({
       data: { email: String(form.get("email")), password: String(form.get("password")) },
     });
-    await navigate({ href: next ?? "/" });
+    await router.invalidate();
+    await navigate({ href: next });
   });
 
   return (
     <AuthCard title={t("account.signIn")}>
+      {problem === undefined ? null : <FormError message={t(providerErrorText(problem))} />}
       <form
         method="post"
         onSubmit={(event) => {
@@ -45,6 +56,7 @@ function SignInPage() {
           {pending ? t("account.signingIn") : t("account.signIn")}
         </Button>
       </form>
+      <OtherWays options={options} next={next} />
       <p className="auth-links">
         <Link to="/forgot-password">{t("account.forgot")}</Link>
         <Link to="/sign-up">{t("account.createTitle")}</Link>

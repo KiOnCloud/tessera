@@ -1,19 +1,25 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { LOCALES } from "~/i18n/text";
-import { INVITE_TOKEN_HEADER } from "../auth";
+import { INVITE_TOKEN_HEADER, maySignUp } from "../auth";
 import type { Access, Role } from "../authz";
+import { networkOf } from "../client-network";
 import type { Feature } from "../features";
 import { guarded, publicFn } from "../guard";
 import { resolveIdentity } from "../identity";
-import { fields, oneOf, text } from "../input";
+import { fields, oneOf, optionalText, text } from "../input";
 import { runJobsSoon } from "../jobs/due";
 import { localeCookie, localeOf } from "../locale";
+import { type CodeAnswer, OTHER_WAYS, requestLoginCode } from "../login-code";
 import { platform } from "../platform";
+import { PROVIDER_IDS, type ProviderId } from "../platform/settings";
+import { Refusal } from "../refusal";
 import { type AccountEnd, deleteAccount, readAccountEnd } from "../repo/deletion";
 import { listWorkspacesOf, type WorkspaceSummary } from "../repo/members";
+import { listWaysIn, PASSWORD, saveLocaleOf } from "../repo/people";
 import { listOpenProjects, type Project } from "../repo/projects";
 import { auth, team } from "../request";
+import { providersOn } from "../sign-in-providers";
 import { describeInvite, type InviteSummary, switchWorkspace } from "../team";
 
 export type AppContext = {
@@ -53,15 +59,100 @@ export const getAppContext = createServerFn({ method: "GET" }).handler(
   ),
 );
 
+export type SignInOptions = {
+  sendsEmail: boolean;
+  openSignUp: boolean;
+  providers: ProviderId[];
+};
+
+const signInOptions = (): SignInOptions => ({
+  sendsEmail: platform.mailer !== null,
+  openSignUp: platform.env.signupMode === "open",
+  providers: providersOn(platform.env.providers),
+});
+
 export const getSignInOptions = createServerFn({ method: "GET" }).handler(
-  publicFn(
-    "the sign-in pages say whether reset email and open sign-up are available",
-    async () => ({
-      resetEmailAvailable: platform.mailer !== null,
-      openSignUp: platform.env.signupMode === "open",
-    }),
-  ),
+  publicFn("the sign-in pages show the ways in that this server has", async () => signInOptions()),
 );
+
+export const requestCode = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const body = fields(input);
+    return {
+      email: text(body.email, "field.email"),
+      name: optionalText(body.name, "field.name", 80),
+    };
+  })
+  .handler(
+    publicFn(
+      "visitors ask for a sign-in code by email; the answer is the same for every address",
+      async ({ data, headers }) => {
+        const { db, mailer, afterResponse, env } = platform;
+        return requestLoginCode(
+          {
+            db,
+            mailer,
+            afterResponse,
+            maySignUp: (email) =>
+              maySignUp({ db, settings: env }, { email, proven: true, inviteToken: null }),
+          },
+          {
+            ...data,
+            network: networkOf(headers, env.clientAddressHeader),
+            locale: localeOf(headers),
+          },
+          new Date(),
+        );
+      },
+    ),
+  );
+
+export const signInWithCode = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const body = fields(input);
+    return {
+      request: text(body.request, "field.code"),
+      code: text(body.code, "field.code", 40),
+      otherWays:
+        body.otherWays === undefined
+          ? undefined
+          : oneOf(body.otherWays, OTHER_WAYS, "field.otherWays"),
+    };
+  })
+  .handler(
+    publicFn(
+      "visitors sign in with the code from the email",
+      ({ data, headers }): Promise<CodeAnswer> => auth.api.signInWithCode({ body: data, headers }),
+    ),
+  );
+
+const localPath = (value: unknown) => {
+  const path = optionalText(value, "field.nextPage", 400) ?? "/";
+  return /^\/(?![\\/])/.test(path) ? path : "/";
+};
+
+export const startProvider = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const body = fields(input);
+    return {
+      provider: oneOf(body.provider, PROVIDER_IDS, "field.provider"),
+      next: localPath(body.next),
+    };
+  })
+  .handler(
+    publicFn("visitors leave for Google or GitHub to sign in there", async ({ data, headers }) => {
+      const { url } = await auth.api.signInSocial({
+        body: {
+          provider: data.provider,
+          callbackURL: data.next,
+          errorCallbackURL: `/sign-in?next=${encodeURIComponent(data.next)}`,
+          disableRedirect: true,
+        },
+        headers,
+      });
+      return { url: url ?? null };
+    }),
+  );
 
 export const signIn = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
@@ -116,6 +207,61 @@ export const getAccountEndFn = createServerFn({ method: "GET" }).handler(
   ),
 );
 
+export type AccountWays = {
+  password: boolean;
+  providers: { id: ProviderId; connected: boolean }[];
+  sendsEmail: boolean;
+};
+
+export const getWaysInFn = createServerFn({ method: "GET" }).handler(
+  guarded("account.update", async ({ user }): Promise<AccountWays> => {
+    const ways = (await listWaysIn(platform.db, user.id)).map(({ providerId }) => providerId);
+    const { providers, sendsEmail } = signInOptions();
+    return {
+      password: ways.includes(PASSWORD),
+      providers: providers.map((id) => ({ id, connected: ways.includes(id) })),
+      sendsEmail,
+    };
+  }),
+);
+
+const readProvider = (input: unknown) => ({
+  provider: oneOf(fields(input).provider, PROVIDER_IDS, "field.provider"),
+});
+
+export const connectProviderFn = createServerFn({ method: "POST" })
+  .validator(readProvider)
+  .handler(
+    guarded("account.update", async ({ data, headers }) => {
+      const { url } = await auth.api.linkSocialAccount({
+        body: {
+          provider: data.provider,
+          callbackURL: "/account",
+          errorCallbackURL: "/account",
+          disableRedirect: true,
+        },
+        headers,
+      });
+      return { url };
+    }),
+  );
+
+export const disconnectProviderFn = createServerFn({ method: "POST" })
+  .validator(readProvider)
+  .handler(
+    guarded("account.update", async ({ data, headers, user }) => {
+      const ways = await listWaysIn(platform.db, user.id);
+      const gone = ways.find(({ providerId }) => providerId === data.provider);
+      if (gone === undefined) return;
+      const usable = new Set<string>([PASSWORD, ...signInOptions().providers]);
+      const keepsOne = ways.some(
+        ({ providerId }) => providerId !== data.provider && usable.has(providerId),
+      );
+      if (!keepsOne && platform.mailer === null) throw new Refusal(409, "refusal.lastWayIn");
+      await auth.api.unlinkAccount({ body: gone, headers });
+    }),
+  );
+
 export const renameAccountFn = createServerFn({ method: "POST" })
   .validator((input: unknown) => ({ name: text(fields(input).name, "field.name", 80).trim() }))
   .handler(
@@ -124,11 +270,24 @@ export const renameAccountFn = createServerFn({ method: "POST" })
     }),
   );
 
+const RECENT_MS = 15 * 60_000;
+
 export const deleteAccountFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => ({ password: text(fields(input).password, "field.password") }))
+  .validator((input: unknown) => ({ proof: text(fields(input).proof, "field.proof") }))
   .handler(
     guarded("account.delete", async ({ data, headers, user }) => {
-      await auth.api.verifyPassword({ body: data, headers });
+      const ways = await listWaysIn(platform.db, user.id);
+      if (ways.some(({ providerId }) => providerId === PASSWORD)) {
+        await auth.api.verifyPassword({ body: { password: data.proof }, headers });
+      } else {
+        const signedInAt = (await auth.api.getSession({ headers }))?.session.createdAt.getTime();
+        if ((signedInAt ?? 0) < Date.now() - RECENT_MS) {
+          throw new Refusal(403, "refusal.signInAgain");
+        }
+        if (data.proof.trim().toLowerCase() !== user.email.toLowerCase()) {
+          throw new Refusal(400, "refusal.typeEmail", { email: user.email });
+        }
+      }
       await deleteAccount(platform.db, user.id, new Date());
       runJobsSoon();
     }),
@@ -163,6 +322,7 @@ export type InvitePage = {
   invite: InviteSummary | null;
   signedInEmail: string | null;
   aiDraft: boolean;
+  options: SignInOptions;
 };
 
 export const getInvite = createServerFn({ method: "GET" })
@@ -176,6 +336,7 @@ export const getInvite = createServerFn({ method: "GET" })
           invite: await describeInvite(team, data.token, new Date()),
           signedInEmail: identity?.user.email ?? null,
           aiDraft: platform.env.ai.apiKey !== undefined,
+          options: signInOptions(),
         };
       },
     ),
@@ -193,7 +354,12 @@ export const chooseLocale = createServerFn({ method: "POST" })
     locale: oneOf(fields(input).locale, LOCALES, "field.interfaceLanguage"),
   }))
   .handler(
-    publicFn("visitors choose the language of the pages before they sign in", async ({ data }) => {
-      setResponseHeader("set-cookie", localeCookie(data.locale));
-    }),
+    publicFn(
+      "visitors choose the language of the pages before they sign in",
+      async ({ data, headers }) => {
+        setResponseHeader("set-cookie", localeCookie(data.locale));
+        const identity = await resolveIdentity({ auth, db: platform.db }, headers);
+        if (identity !== null) await saveLocaleOf(platform.db, identity.user.id, data.locale);
+      },
+    ),
   );

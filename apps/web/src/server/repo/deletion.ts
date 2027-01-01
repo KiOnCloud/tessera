@@ -5,6 +5,7 @@ import {
   apiKey,
   invitation,
   job,
+  loginCode,
   member,
   memoryEntry,
   operation,
@@ -198,6 +199,7 @@ export async function deleteAccount(db: Db, userId: string, now: Date): Promise<
   if (found === undefined) return;
   const gone = not(exists(db.select({ one: sql`1` }).from(user).where(eq(user.id, userId))));
   await db.batch([
+    db.update(loginCode).set({ usedAt: now, name: null }).where(eq(loginCode.email, found.email)),
     db
       .insert(job)
       .select(

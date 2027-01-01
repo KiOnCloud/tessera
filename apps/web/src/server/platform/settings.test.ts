@@ -52,3 +52,13 @@ test("blank values count as unset and the app URL loses its trailing slash", () 
     appUrl: "https://tms.example.com",
   });
 });
+
+test("a sign-in provider is on when both its id and its secret are set", () => {
+  expect(readSettings({}).providers).toEqual({ clients: {}, standInUrl: undefined });
+  expect(
+    readSettings({ GOOGLE_CLIENT_ID: " id ", GOOGLE_CLIENT_SECRET: "secret" }).providers.clients,
+  ).toEqual({ google: { clientId: "id", clientSecret: "secret" } });
+  expect(() => readSettings({ GITHUB_CLIENT_ID: "id" })).toThrow(
+    "GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET",
+  );
+});

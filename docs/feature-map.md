@@ -88,14 +88,37 @@ with the permission to manage it; only an owner deletes a project.
 | Glossary | An owner or developer adds, edits and deletes terms; everyone reads them. A term found in a source text is underlined on the board and in the Editor |
 | Translation memory | Sees what was approved for similar texts in the Editor and uses it with one click. New keys with the very same text are filled for review. An owner or developer imports and exports TMX files and lets projects share |
 | AI draft | Asks Claude for a first draft of one tile from the Editor, or of every missing tile from the Strings board; each draft still needs a person to approve it. Settings shows the model, this month's usage and the limit |
-| Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in, resets a forgotten password by email |
+| Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in with a password, a code by email, Google or GitHub, resets a forgotten password by email, chooses and removes their ways to sign in |
 | Theme | Sees the interface in the light or dark theme of their system, or picks the other one in the top bar; the browser remembers the pick |
-| Interface language | Reads the web app in the language of their browser, English or Vietnamese, or picks the other one in the top bar or on the sign-in page; the browser remembers the pick. The API and the CLI always answer in English |
+| Interface language | Reads the web app in the language of their browser, English or Vietnamese, or picks the other one in the top bar or on the sign-in page; the browser and the account remember the pick, and emails to the person use it. The API and the CLI always answer in English |
 | Workspaces | Creates a workspace and switches between the workspaces they belong to |
 | Projects | Creates a project with a source language and a file format, renames it, adds and removes target languages, sees coverage per language. Removing a language hides its translations; adding it again brings them back |
 | Team | Invites members by link or email, assigns roles and languages, limits a member to chosen projects, renews or cancels invitations, removes members |
 | API keys | A person who manages a project creates a named key for it in its Settings, chooses its scopes, sees it once, and revokes it |
 | CLI | Runs `tessera` in a repository to push the source file, pull translations, and check coverage in a pipeline |
+
+## Signing in
+
+| Way | When it is there | What it proves |
+|---|---|---|
+| Password | Always | Nothing about the address. A new account needs the invite link |
+| Code by email | The server sends email | The person reads the mail of the address |
+| Google, GitHub | The server has a client for them | The provider has verified the address |
+
+Who may have an account is one rule for every way: the first person, an
+allow-listed email, anyone when sign-up is open, and a person with an open
+invitation. A code or a provider proves the address, so an open invitation to it
+is enough without the link.
+
+A code has 6 digits, works once, in the browser that asked for it, for 10
+minutes and five tries. Asking answers the same for every address, whether it
+has an account or not.
+
+An account made with a password may use the address of someone else. So the
+first code into such an account asks whether its other ways in are yours, and
+can remove them. Google and GitHub open an existing account only after its
+address was proven, or after the person connected them under Your account. A
+password reset proves the address too, and removes accounts connected before.
 
 ## Strings board
 
@@ -168,7 +191,7 @@ leading hyphen leaves out the keys with that tag, as in `ios, -old`.
 |---|---|---|
 | A project | Owner, after typing its name | It disappears and its API keys stop at once. A job then deletes everything in it |
 | A workspace | Owner, after typing its name | Every member loses it at once. A job then deletes its projects |
-| An account | The person, with their password | They are signed out and removed everywhere. Workspaces where they are the only member are deleted. Translations stay, without their name. The only owner of a workspace with other members first makes another member an owner or deletes the workspace |
+| An account | The person, with their password, or within 15 minutes of signing in when they have none | They are signed out and removed everywhere. Workspaces where they are the only member are deleted. Translations stay, without their name. The only owner of a workspace with other members first makes another member an owner or deletes the workspace |
 
 Keys stay in the Trash for 30 days and are then deleted for good.
 

@@ -14,14 +14,14 @@ export const Route = createFileRoute("/forgot-password")({
 
 function ForgotPasswordPage() {
   const t = useText();
-  const { resetEmailAvailable } = Route.useLoaderData();
+  const { sendsEmail } = Route.useLoaderData();
   const [sent, setSent] = useState(false);
   const { run, pending, error } = useSubmit(async (form: FormData) => {
     await requestPasswordReset({ data: { email: String(form.get("email")) } });
     setSent(true);
   });
 
-  if (!resetEmailAvailable) {
+  if (!sendsEmail) {
     return (
       <AuthCard title={t("account.reset")}>
         <p className="auth-note">{t("account.noEmailNote")}</p>

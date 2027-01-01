@@ -117,6 +117,8 @@ secret (locally from `apps/web/.dev.vars`; copy `.dev.vars.example`). On the Wor
 | `SIGNUP_ALLOWLIST` | Comma-separated emails that may sign up without an invitation | empty |
 | `MAIL_FROM` | Sender address. Without it no email is sent and invitations are shared as links. | none |
 | `SMTP_URL` | Node only: the SMTP server, for example `smtps://user:pass@host` | none |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Sign-in with Google or GitHub, on when both values are set; secrets on the Worker | none |
+| `CLIENT_ADDRESS_HEADER` | Node only: the header in which a reverse proxy passes the visitor's address | none |
 | `DATABASE_URL` | Node only: the libSQL database | `file:./data/tessera.db` |
 | `ANTHROPIC_API_KEY` | Claude API key. Without it AI draft is off and its buttons are hidden. | none |
 | `AI_MODEL` | Claude model that writes AI drafts, for example `claude-haiku-5-5` for lower cost | `claude-sonnet-5-6` |

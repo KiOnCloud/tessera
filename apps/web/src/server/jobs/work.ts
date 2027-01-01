@@ -1,9 +1,11 @@
+import { forgetAttempts } from "../repo/attempts";
 import {
   deleteProjectPart,
   deleteWorkspacePart,
   forgetOldOperations,
   purgeOldTrash,
 } from "../repo/deletion";
+import { forgetLoginCodes } from "../repo/login-codes";
 import type { JobHandler, Work } from "./run";
 
 const handlers = {
@@ -13,9 +15,14 @@ const handlers = {
     deleteWorkspacePart(db, storage, workspaceId, clock()),
   "trash.purge": (_, { db, clock }) => purgeOldTrash(db, clock()),
   "operation.forget": (_, { db, clock }) => forgetOldOperations(db, clock()),
+  "sign-in.forget": async (_, { db, clock }) => {
+    await forgetLoginCodes(db, clock());
+    await forgetAttempts(db, clock());
+    return "done";
+  },
 } satisfies Record<string, JobHandler>;
 
 export const work: Work = {
   handlers,
-  repeating: { "trash.purge": 60, "operation.forget": 60 },
+  repeating: { "trash.purge": 60, "operation.forget": 60, "sign-in.forget": 60 },
 };
