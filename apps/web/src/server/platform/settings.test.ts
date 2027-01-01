@@ -94,3 +94,15 @@ test.each([
 ])("a second look that cannot work stops the server: %o", (source, reason) => {
   expect(() => readSettings({ ...source, FEATURES: "ai-vendors" })).toThrow(reason);
 });
+
+test("emails that help people start need an address for their links and a sender", () => {
+  const complete = {
+    FEATURES: "guide-emails",
+    APP_URL: "https://tessera.test",
+    MAIL_FROM: "tessera@tessera.test",
+  };
+  expect(readSettings(complete).features).toEqual(["guide-emails"]);
+  for (const missing of ["APP_URL", "MAIL_FROM"]) {
+    expect(() => readSettings({ ...complete, [missing]: "" })).toThrow("APP_URL and MAIL_FROM");
+  }
+});

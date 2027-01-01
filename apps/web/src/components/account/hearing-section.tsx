@@ -3,11 +3,16 @@ import { useState } from "react";
 import { CheckField, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
 import { useText } from "~/hooks/use-text";
-import { muteProjectFn, saveEmailSettingsFn } from "~/server/functions/notifications";
+import {
+  muteProjectFn,
+  saveEmailSettingsFn,
+  saveWantsGuideFn,
+} from "~/server/functions/notifications";
 import type { EmailSettings } from "~/server/repo/notifications";
 
 export type Hearing = {
   emails: EmailSettings;
+  guide: boolean | null;
   muted: string[];
   sendsEmail: boolean;
   verified: boolean;
@@ -24,7 +29,7 @@ export function HearingSection({ hearing, projects }: HearingSectionProps) {
   const { sendsEmail, verified } = hearing;
   const [saved, setSaved] = useState(false);
   const [picked, setPicked] = useState<Partial<Hearing>>({});
-  const { emails, muted } = { ...hearing, ...picked };
+  const { emails, guide, muted } = { ...hearing, ...picked };
   const save = useSubmit(async (next: Partial<Hearing>, change: () => Promise<unknown>) => {
     setSaved(false);
     setPicked(next);
@@ -59,6 +64,15 @@ export function HearingSection({ hearing, projects }: HearingSectionProps) {
             checked={emails.answers}
             onChange={(answers) => saveEmails({ ...emails, answers })}
           />
+          {guide === null ? null : (
+            <CheckField
+              label={t("hearing.guide")}
+              checked={guide}
+              onChange={(wants) =>
+                void save.run({ guide: wants }, () => saveWantsGuideFn({ data: { wants } }))
+              }
+            />
+          )}
           {verified ? null : <p className="note">{t("hearing.verified")}</p>}
         </fieldset>
       ) : (

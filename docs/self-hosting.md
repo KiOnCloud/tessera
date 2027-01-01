@@ -64,6 +64,8 @@ from the Team page.
 | `OPENAI_API_KEY`, `GEMINI_API_KEY` | The keys for the vendors that `AI_SECOND_MODELS` names. `OPENAI_BASE_URL` and `GEMINI_BASE_URL` change the address, for a gateway. | none |
 | `AI_MONTHLY_CELL_LIMIT` | Texts of one workspace that AI may draft or read in a calendar month. `0` turns both off. | no limit |
 | `WEBHOOK_PRIVATE_HOSTS` | Comma-separated hosts of your own network that webhooks may be sent to, such as `ci.internal` | none |
+| `GUIDE_MAIL_FROM` | With the feature `guide-emails`: the sender of these emails. An address of its own keeps a complaint about them away from sign-in codes. | `MAIL_FROM` |
+| `SUMMARY_TO` | With the feature `guide-emails`: the address of the operator, which gets one summary a day | none |
 | `FEATURES` | Comma-separated optional features to turn on: `ai-vendors`, `public-pages`, `guide-emails`, `billing`. An unknown name stops the server. | empty |
 
 Without `MAIL_FROM` and `SMTP_URL` the server sends no email. Invitations are
@@ -131,6 +133,16 @@ glossary terms it contains. Screenshots are sent only from a project that turned
 on Show screenshots to AI. Nothing is sent until someone asks for a draft or a
 reading, or a project drafts its new texts automatically, which is off at
 first. The bill is on the Claude Console account that owns the key.
+
+With `guide-emails` in `FEATURES`, the server writes to people who signed up and got
+stuck: once when they have no texts after a day, and once when their texts have no
+translation a day later. Only owners who started a workspace themselves in the last
+14 days and proved their address get them. An email that could not be sent is not
+tried again, so nobody gets one twice. Each has a link that stops them, and people
+can turn them off under Your account. `SUMMARY_TO` also gets an email each day after
+01:00 UTC with the number of people at each step and the addresses of the new ones. It
+never has a text in it. Say in your privacy policy that you send these emails before
+you turn them on.
 
 With `ai-vendors` in `FEATURES`, a model of another company can take a second
 look at each draft. Two people have to agree: you name the models in

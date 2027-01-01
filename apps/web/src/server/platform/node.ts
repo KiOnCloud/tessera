@@ -37,7 +37,7 @@ function createSmtpMailer(): Mailer | null {
   const transport = createTransport(smtpUrl);
   return {
     send: async (mail) => {
-      await transport.sendMail({ from, ...mail });
+      await transport.sendMail({ ...mail, from: mail.from ?? from });
     },
   };
 }

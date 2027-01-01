@@ -7,6 +7,8 @@ declare namespace Cloudflare {
     BETTER_AUTH_SECRET?: string;
     ANTHROPIC_API_KEY?: string;
     ANTHROPIC_BASE_URL?: string;
+    GUIDE_MAIL_FROM?: string;
+    SUMMARY_TO?: string;
     AI_SECOND_MODELS?: string;
     OPENAI_API_KEY?: string;
     OPENAI_BASE_URL?: string;

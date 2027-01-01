@@ -8,25 +8,29 @@ import { useText } from "~/hooks/use-text";
 import { stopEmailsFn } from "~/server/functions/notifications";
 
 export const Route = createFileRoute("/stop-emails")({
-  validateSearch: (search: Record<string, unknown>): { for: string } => ({
+  validateSearch: (search: Record<string, unknown>): { for: string; emails?: "guide" } => ({
     for: typeof search.for === "string" ? search.for : "",
+    ...(search.emails === "guide" ? { emails: "guide" } : {}),
   }),
   component: StopEmailsPage,
 });
 
 function StopEmailsPage() {
   const t = useText();
-  const { for: token } = Route.useSearch();
+  const { for: token, emails } = Route.useSearch();
+  const isGuide = emails === "guide";
   const [stopped, setStopped] = useState(false);
   const { run, pending, error } = useSubmit(async () => {
-    await stopEmailsFn({ data: { token } });
+    await stopEmailsFn({ data: { token, emails: emails ?? "comments" } });
     setStopped(true);
   });
 
   return (
-    <AuthCard title={t("stopEmails.title")}>
+    <AuthCard title={t(isGuide ? "stopEmails.guideTitle" : "stopEmails.title")}>
       <p className="auth-note" role="status">
-        {stopped ? t("stopEmails.done") : t("stopEmails.about")}
+        {stopped
+          ? t(isGuide ? "stopEmails.guideDone" : "stopEmails.done")
+          : t(isGuide ? "stopEmails.guideAbout" : "stopEmails.about")}
       </p>
       {stopped ? null : (
         <>

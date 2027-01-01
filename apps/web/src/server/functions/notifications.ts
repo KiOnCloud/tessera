@@ -2,9 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { readStopEmailsToken } from "../comment-emails";
 import { guarded, guardedProject, publicFn } from "../guard";
 import { resolveIdentity } from "../identity";
-import { fields, flag, type ProjectInput, slugOf, text, wholeNumber } from "../input";
+import { fields, flag, oneOf, type ProjectInput, slugOf, text, wholeNumber } from "../input";
 import { platform } from "../platform";
 import { Refusal } from "../refusal";
+import { readWantsGuide, saveWantsGuide } from "../repo/guide-emails";
 import {
   countUnread,
   countWaitingTexts,
@@ -22,6 +23,8 @@ import { findPerson } from "../repo/people";
 import { listOpenProjects } from "../repo/projects";
 import { auth, team } from "../request";
 import { switchWorkspace } from "../team";
+
+const guidesPeople = () => platform.env.features.includes("guide-emails");
 
 export const countUnreadFn = createServerFn({ method: "GET" }).handler(
   guarded("notification.list", async ({ user }) => countUnread(platform.db, user.id)),
@@ -69,13 +72,15 @@ export const openCommentFn = createServerFn({ method: "POST" })
 
 export const getHearingFn = createServerFn({ method: "GET" }).handler(
   guarded("notification.list", async ({ user }) => {
-    const [emails, muted, person] = await Promise.all([
+    const [emails, guide, muted, person] = await Promise.all([
       readEmailSettings(platform.db, user.id),
+      guidesPeople() ? readWantsGuide(platform.db, user.id) : null,
       listMuted(platform.db, user.id),
       findPerson(platform.db, user.id),
     ]);
     return {
       emails,
+      guide,
       muted,
       sendsEmail: platform.mailer !== null,
       verified: person?.emailVerified === true,
@@ -97,6 +102,14 @@ export const saveEmailSettingsFn = createServerFn({ method: "POST" })
     }),
   );
 
+export const saveWantsGuideFn = createServerFn({ method: "POST" })
+  .validator((input: unknown) => ({ wants: flag(fields(input).wants, "field.emailGuide") }))
+  .handler(
+    guarded("notification.update", async ({ data, user }) => {
+      await saveWantsGuide(platform.db, user.id, data.wants);
+    }),
+  );
+
 export const muteProjectFn = createServerFn({ method: "POST" })
   .validator((input: ProjectInput) => ({
     ...slugOf(input),
@@ -109,15 +122,22 @@ export const muteProjectFn = createServerFn({ method: "POST" })
   );
 
 export const stopEmailsFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => ({ token: text(fields(input).token, "field.link", 200) }))
+  .validator((input: unknown) => {
+    const body = fields(input);
+    return {
+      token: text(body.token, "field.link", 200),
+      emails: oneOf(body.emails, ["comments", "guide"], "field.link"),
+    };
+  })
   .handler(
     publicFn(
-      "the link in an email about a comment stops these emails for one person without signing in; the link is signed",
+      "the link in an email stops emails of its kind for one person without signing in; the link is signed",
       async ({ data }) => {
         const secret = platform.env.authSecret;
         const userId = secret === undefined ? null : await readStopEmailsToken(secret, data.token);
         if (userId === null) throw new Refusal(400, "refusal.stopLink");
-        await saveEmailSettings(platform.db, userId, { mentions: false, answers: false });
+        if (data.emails === "guide") await saveWantsGuide(platform.db, userId, false);
+        else await saveEmailSettings(platform.db, userId, { mentions: false, answers: false });
       },
     ),
   );

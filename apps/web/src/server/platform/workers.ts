@@ -14,6 +14,8 @@ const settings = readSettings({
   SIGNUP_MODE: bindings.SIGNUP_MODE,
   SIGNUP_ALLOWLIST: bindings.SIGNUP_ALLOWLIST,
   MAIL_FROM: bindings.MAIL_FROM,
+  GUIDE_MAIL_FROM: bindings.GUIDE_MAIL_FROM,
+  SUMMARY_TO: bindings.SUMMARY_TO,
   ANTHROPIC_API_KEY: bindings.ANTHROPIC_API_KEY,
   ANTHROPIC_BASE_URL: bindings.ANTHROPIC_BASE_URL,
   AI_MODEL: bindings.AI_MODEL,
@@ -37,7 +39,7 @@ function createEmailSendingMailer(): Mailer | null {
   if (from === undefined) return null;
   return {
     send: async (mail) => {
-      await bindings.EMAIL.send({ from, ...mail });
+      await bindings.EMAIL.send({ ...mail, from: mail.from ?? from });
     },
   };
 }

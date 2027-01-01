@@ -13,6 +13,11 @@ import {
   retryJob,
 } from "../repo/jobs";
 
+export type GuideSettings = {
+  origin: string;
+  from: string | undefined;
+  summaryTo: string | undefined;
+};
 export type JobDeps = {
   db: Db;
   storage: FileStorage;
@@ -20,6 +25,7 @@ export type JobDeps = {
   secret: string | undefined;
   sendOutbound: SendOutbound;
   ai: AiSettings;
+  guides?: GuideSettings | null;
   fetch?: typeof fetch;
   clock: () => Date;
 };

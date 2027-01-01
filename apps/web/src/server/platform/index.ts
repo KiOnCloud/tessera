@@ -20,6 +20,7 @@ export type Mail = {
   subject: string;
   text: string;
   html: string;
+  from?: string | undefined;
   headers?: Record<string, string>;
 };
 

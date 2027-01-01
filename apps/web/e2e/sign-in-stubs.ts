@@ -61,6 +61,18 @@ function talkSmtp(socket: Socket, received: ReceivedMail[]) {
   });
 }
 
+const closed = (server: { close: (done: () => void) => unknown }) =>
+  new Promise<void>((resolve) => {
+    server.close(() => resolve());
+  });
+
+export async function startMailStub(port: number) {
+  const mails: ReceivedMail[] = [];
+  const server = createSocketServer((socket) => talkSmtp(socket, mails));
+  await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
+  return { mails, stop: () => closed(server) };
+}
+
 export type SignInStubs = {
   mails: ReceivedMail[];
   become: (person: ProviderPerson | "cancels") => void;
@@ -68,10 +80,8 @@ export type SignInStubs = {
 };
 
 export async function startSignInStubs(): Promise<SignInStubs> {
-  const mails: ReceivedMail[] = [];
   let person: ProviderPerson | "cancels" = "cancels";
 
-  const mailServer = createSocketServer((socket) => talkSmtp(socket, mails));
   const providers = createHttpServer((request, response) => {
     const url = new URL(request.url ?? "/", `http://127.0.0.1:${PROVIDERS_STUB_PORT}`);
     if (url.pathname.endsWith("/authorize")) {
@@ -89,22 +99,19 @@ export async function startSignInStubs(): Promise<SignInStubs> {
     );
     response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
   });
-  await Promise.all([
-    new Promise<void>((resolve) => mailServer.listen(MAIL_STUB_PORT, "127.0.0.1", resolve)),
+  const [mail] = await Promise.all([
+    startMailStub(MAIL_STUB_PORT),
     new Promise<void>((resolve) => providers.listen(PROVIDERS_STUB_PORT, "127.0.0.1", resolve)),
   ]);
 
   return {
-    mails,
+    mails: mail.mails,
     become: (next) => {
       person = next;
     },
     stop: async () => {
       providers.closeAllConnections();
-      await Promise.all([
-        new Promise<void>((resolve) => mailServer.close(() => resolve())),
-        new Promise<void>((resolve) => providers.close(() => resolve())),
-      ]);
+      await Promise.all([mail.stop(), closed(providers)]);
     },
   };
 }

@@ -8,6 +8,8 @@ export type Settings = {
   signupAllowlist: readonly string[];
   webhookPrivateHosts: readonly string[];
   mailFrom: string | undefined;
+  guideMailFrom: string | undefined;
+  summaryTo: string | undefined;
   ai: AiSettings;
   providers: ProviderSettings;
   clientAddressHeader: string | undefined;
@@ -105,13 +107,20 @@ export function readSettings(source: Source): Settings {
   if (signupMode !== "invite" && signupMode !== "open") {
     throw new Error(`SIGNUP_MODE must be "invite" or "open", got "${signupMode}"`);
   }
+  const appUrl = addressOf(source.APP_URL);
+  const mailFrom = present(source.MAIL_FROM);
+  if (features.includes("guide-emails") && (appUrl === undefined || mailFrom === undefined)) {
+    throw new Error("the feature guide-emails needs APP_URL and MAIL_FROM");
+  }
   return {
     authSecret: present(source.BETTER_AUTH_SECRET),
-    appUrl: addressOf(source.APP_URL),
+    appUrl,
     signupMode,
     signupAllowlist: readList(source.SIGNUP_ALLOWLIST),
     webhookPrivateHosts: readList(source.WEBHOOK_PRIVATE_HOSTS),
-    mailFrom: present(source.MAIL_FROM),
+    mailFrom,
+    guideMailFrom: present(source.GUIDE_MAIL_FROM),
+    summaryTo: present(source.SUMMARY_TO),
     ai: readAi(source, features),
     providers: readProviders(source),
     clientAddressHeader: present(source.CLIENT_ADDRESS_HEADER)?.toLowerCase(),

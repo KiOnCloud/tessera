@@ -1,16 +1,24 @@
 import { platform } from "../platform";
 import type { Project } from "../repo/projects";
 import { noteChange, SETTLE_MS } from "../repo/publications";
-import { type JobDeps, runDueJobs, scheduleRepeating } from "./run";
-import { work } from "./work";
+import { type GuideSettings, type JobDeps, runDueJobs, scheduleRepeating } from "./run";
+import { workFor } from "./work";
+
+const { env } = platform;
+const guides: GuideSettings | null =
+  env.features.includes("guide-emails") && env.appUrl !== undefined
+    ? { origin: env.appUrl, from: env.guideMailFrom, summaryTo: env.summaryTo }
+    : null;
+const work = workFor(guides);
 
 const deps: JobDeps = {
   db: platform.db,
   storage: platform.storage,
   mailer: platform.mailer,
-  secret: platform.env.authSecret,
+  secret: env.authSecret,
   sendOutbound: platform.sendOutbound,
-  ai: platform.env.ai,
+  ai: env.ai,
+  guides,
   clock: () => new Date(),
 };
 

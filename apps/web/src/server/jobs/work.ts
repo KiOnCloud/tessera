@@ -1,4 +1,5 @@
 import { sendCommentEmails } from "../comment-emails";
+import { sendGuideEmails, sendSummary } from "../guide-emails";
 import { forgetAttempts } from "../repo/attempts";
 import { DRAFT_JOB, queueDraftsEverywhere } from "../repo/auto-draft";
 import { forgetConnections } from "../repo/connections";
@@ -17,7 +18,7 @@ import { forgetDeliveries } from "../repo/webhooks";
 import { describeScreenshots } from "./describe-screenshots";
 import { draftMissing } from "./draft-missing";
 import { forgetPublication, publish, publishOverdue, sweepOldVersions } from "./publish";
-import type { JobHandler, Work } from "./run";
+import type { GuideSettings, JobHandler, Work } from "./run";
 import { sendWebhook } from "./send-webhook";
 
 const handlers = {
@@ -33,6 +34,8 @@ const handlers = {
     return "done";
   },
   "comment.email": sendCommentEmails,
+  "guide.send": sendGuideEmails,
+  "summary.send": sendSummary,
   [DELIVERY_JOB]: sendWebhook,
   [DRAFT_JOB]: draftMissing,
   [DESCRIBE_JOB]: describeScreenshots,
@@ -80,3 +83,12 @@ export const work: Work = {
   },
   slow: [DRAFT_JOB, DESCRIBE_JOB],
 };
+
+export const workFor = (guides: GuideSettings | null): Work => ({
+  ...work,
+  repeating: {
+    ...work.repeating,
+    ...(guides === null ? {} : { "guide.send": 60 }),
+    ...(guides?.summaryTo === undefined ? {} : { "summary.send": 60 }),
+  },
+});

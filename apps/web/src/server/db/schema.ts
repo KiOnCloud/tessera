@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { AI_VENDORS } from "../ai-vendors";
 import { type Access, type KeyScope, PERMISSIONS } from "../authz";
+import type { Totals } from "../repo/guide-emails";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -539,6 +540,24 @@ export const notificationSetting = sqliteTable("notification_setting", {
     .references(() => user.id, { onDelete: "cascade" }),
   emailMentions: integer("email_mentions", { mode: "boolean" }).notNull().default(true),
   emailAnswers: integer("email_answers", { mode: "boolean" }).notNull().default(true),
+  emailGuide: integer("email_guide", { mode: "boolean" }).notNull().default(true),
+});
+
+export const guideStep = sqliteTable(
+  "guide_step",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    step: text("step", { enum: ["start-sent", "texts-seen", "language-sent"] }).notNull(),
+    reachedAt: timestamp("reached_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.step] })],
+);
+
+export const summaryEmail = sqliteTable("summary_email", {
+  day: text("day").primaryKey(),
+  totals: text("totals", { mode: "json" }).$type<Totals>(),
 });
 
 export const notificationMute = sqliteTable(
