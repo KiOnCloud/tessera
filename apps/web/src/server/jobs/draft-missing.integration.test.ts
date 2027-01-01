@@ -41,6 +41,7 @@ async function board({ languages = ["vi"], limit = null, recorded = [] }: Board 
       baseUrl: "https://claude.test",
       model: "claude-sonnet-5-6",
       monthlyTileLimit: limit,
+      secondReaders: [],
     },
     fetch,
   };

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { LOCALES } from "~/i18n/text";
+import { companiesOf } from "../ai-vendors";
 import { INVITE_TOKEN_HEADER, maySignUp } from "../auth";
 import type { Access, Role } from "../authz";
 import { networkOf } from "../client-network";
@@ -14,6 +15,7 @@ import { type CodeAnswer, OTHER_WAYS, requestLoginCode } from "../login-code";
 import { platform } from "../platform";
 import { PROVIDER_IDS, type ProviderId } from "../platform/settings";
 import { Refusal } from "../refusal";
+import { mayAskOtherVendors } from "../repo/ai-usage";
 import { type AccountEnd, deleteAccount, readAccountEnd } from "../repo/deletion";
 import { listWorkspacesOf, type WorkspaceSummary } from "../repo/members";
 import { listWaysIn, PASSWORD, saveLocaleOf } from "../repo/people";
@@ -326,6 +328,7 @@ export type InvitePage = {
   invite: InviteSummary | null;
   signedInEmail: string | null;
   aiDraft: boolean;
+  otherCompanies: string[];
   options: SignInOptions;
 };
 
@@ -336,8 +339,15 @@ export const getInvite = createServerFn({ method: "GET" })
       "the invite page shows the invitation before the visitor has an account",
       async ({ data, headers }): Promise<InvitePage> => {
         const identity = await resolveIdentity({ auth, db: platform.db }, headers);
+        const invite = await describeInvite(team, data.token, new Date());
+        const { secondReaders } = platform.env.ai;
+        const asksOthers =
+          secondReaders.length > 0 &&
+          invite !== null &&
+          (await mayAskOtherVendors(platform.db, invite.workspaceId));
         return {
-          invite: await describeInvite(team, data.token, new Date()),
+          invite,
+          otherCompanies: asksOthers ? companiesOf(secondReaders) : [],
           signedInEmail: identity?.user.email ?? null,
           aiDraft: platform.env.ai.apiKey !== undefined,
           options: signInOptions(),

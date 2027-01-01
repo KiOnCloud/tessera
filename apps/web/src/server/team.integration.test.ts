@@ -148,6 +148,7 @@ test("an invite link works without a mailer and is stored only as a hash", async
   const invitations = await harness.db.select().from(invitation);
   expect(JSON.stringify([links, invitations])).not.toContain(token);
   expect(await describeInvite(harness.deps, token, now())).toEqual({
+    workspaceId: owner.workspaceId,
     workspaceName: "Acme",
     email: "dev@acme.test",
     role: "developer",

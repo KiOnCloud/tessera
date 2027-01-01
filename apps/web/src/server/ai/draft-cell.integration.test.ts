@@ -21,6 +21,7 @@ const ai: AiSettings = {
   baseUrl: "https://claude.test",
   model: "claude-sonnet-5-6",
   monthlyTileLimit: null,
+  secondReaders: [],
 };
 const greeting = { name: "home.greeting", sourceText: "Good morning, {{name}}" };
 const month = "2026-03";
@@ -134,7 +135,7 @@ test("a draft that fails the checks twice leaves the tile missing and still coun
 test("past the monthly limit nothing is sent and the refusal says why", async () => {
   const { db, workspaceId, key, calls, draft } = await board(
     [translated("Một {{name}}"), translated("Hai {{name}}")],
-    { ...ai, monthlyTileLimit: 2 },
+    { ...ai, monthlyTileLimit: 2, secondReaders: [] },
   );
 
   await draft(key.id, "vi");
@@ -151,7 +152,7 @@ test("past the monthly limit nothing is sent and the refusal says why", async ()
 test("requests made at the same moment cannot pass the limit together", async () => {
   const { db, workspaceId, key, calls, draft } = await board(
     [translated("Một {{name}}"), translated("Hai {{name}}"), translated("Ba {{name}}")],
-    { ...ai, monthlyTileLimit: 1 },
+    { ...ai, monthlyTileLimit: 1, secondReaders: [] },
   );
 
   const results = await Promise.allSettled([draft(key.id, "vi"), draft(key.id, "ja")]);
@@ -164,7 +165,7 @@ test("requests made at the same moment cannot pass the limit together", async ()
 test("the count starts again in a new month", async () => {
   const { db, workspaceId, key, draft } = await board(
     [translated("Một {{name}}"), translated("Hai {{name}}")],
-    { ...ai, monthlyTileLimit: 1 },
+    { ...ai, monthlyTileLimit: 1, secondReaders: [] },
   );
 
   await draft(key.id, "vi", new Date("2026-03-31T23:00:00Z"));
@@ -175,7 +176,7 @@ test("the count starts again in a new month", async () => {
 });
 
 test("a limit of zero turns AI drafting off for the workspace", async () => {
-  const { calls, draft } = await board([], { ...ai, monthlyTileLimit: 0 });
+  const { calls, draft } = await board([], { ...ai, monthlyTileLimit: 0, secondReaders: [] });
   await expect(draft()).rejects.toMatchObject({ status: 429 });
   expect(calls).toHaveLength(0);
 });

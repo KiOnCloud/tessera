@@ -113,6 +113,12 @@ const cases = [
     hint: "packages/core",
     at: [core, cli],
   },
+  {
+    fixture: "import-openai.ts",
+    rule: restrictedImports,
+    hint: "ai/vendors",
+    at: [ai, repo, route],
+  },
   { fixture: "import-from-core.ts", rule: restrictedImports, hint: "MIT licence", at: [sdk] },
   { fixture: "import-from-core.ts", rule: null, at: [cli, route] },
   {

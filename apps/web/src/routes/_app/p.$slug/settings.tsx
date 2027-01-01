@@ -22,6 +22,7 @@ import {
   renameProjectFn,
 } from "~/server/functions/projects";
 
+const appRoute = getRouteApi("/_app");
 const projectRoute = getRouteApi("/_app/p/$slug");
 
 export const Route = createFileRoute("/_app/p/$slug/settings")({
@@ -42,6 +43,7 @@ function ProjectSettings() {
   const t = useText();
   const { project, access, canDelete } = projectRoute.useLoaderData();
   const canManage = allows(access, "manage");
+  const isOwner = appRoute.useRouteContext().app.active?.role === "owner";
   const { ai, memory, origin } = Route.useLoaderData();
   const router = useRouter();
   const navigate = useNavigate();
@@ -161,7 +163,7 @@ function ProjectSettings() {
         ) : null}
       </section>
 
-      <AiSection status={ai} project={project} maySetUp={canManage} />
+      <AiSection status={ai} project={project} maySetUp={canManage} isOwner={isOwner} />
       <AgentsSection origin={origin} project={project} maySetUp={allows(access, "edit")} />
       {memory === null ? null : (
         <>

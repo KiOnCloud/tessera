@@ -16,7 +16,12 @@ import {
 } from "../input";
 import { localeOf } from "../locale";
 import { platform } from "../platform";
-import { readUsage } from "../repo/ai-usage";
+import {
+  mayAskOtherVendors,
+  readModelUsage,
+  readUsage,
+  saveOtherVendorsAllowed,
+} from "../repo/ai-usage";
 import { countRejectedDrafts, queueDrafts } from "../repo/auto-draft";
 import { saveAutoDraft } from "../repo/projects";
 import { saveShowsScreensToAi } from "../repo/screenshots";
@@ -25,13 +30,23 @@ import { listMissingTiles } from "../repo/strings";
 export const getAiStatusFn = createServerFn({ method: "GET" }).handler(
   guarded("ai.status", async ({ membership }) => {
     const month = usageMonth(new Date());
-    return describeUsage(
-      platform.env.ai,
-      month,
-      await readUsage(platform.db, membership.workspaceId, month),
-    );
+    const { workspaceId } = membership;
+    const [used, models, allowed] = await Promise.all([
+      readUsage(platform.db, workspaceId, month),
+      readModelUsage(platform.db, workspaceId, month),
+      mayAskOtherVendors(platform.db, workspaceId),
+    ]);
+    return describeUsage(platform.env.ai, month, used, { models, allowed });
   }),
 );
+
+export const allowVendorsFn = createServerFn({ method: "POST" })
+  .validator((input: unknown) => ({ allowed: flag(fields(input).allowed, "field.allowVendors") }))
+  .handler(
+    guarded("ai.allowVendors", ({ data: { allowed }, membership }) =>
+      saveOtherVendorsAllowed(platform.db, membership.workspaceId, allowed),
+    ),
+  );
 
 export const countRejectedDraftsFn = createServerFn({ method: "GET" })
   .validator(slugOf)

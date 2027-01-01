@@ -18,7 +18,7 @@ export const Route = createFileRoute("/invite/$token")({
 function InvitePage() {
   const t = useText();
   const { token } = Route.useParams();
-  const { invite, signedInEmail, aiDraft, options } = Route.useLoaderData();
+  const { invite, signedInEmail, aiDraft, otherCompanies, options } = Route.useLoaderData();
   const navigate = useNavigate();
   const router = useRouter();
 
@@ -82,7 +82,7 @@ function InvitePage() {
   const aiNote = aiDraft ? (
     <>
       <p className="auth-note">{t("invite.aiNote")}</p>
-      <AiDataNote className="auth-note" />
+      <AiDataNote className="auth-note" otherCompanies={otherCompanies} />
     </>
   ) : null;
 

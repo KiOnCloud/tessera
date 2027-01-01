@@ -38,6 +38,7 @@ async function screen({ limit = null, recorded = [], shows = true }: Screen = {}
     baseUrl: "https://claude.test",
     model: "claude-sonnet-5-6",
     monthlyTileLimit: limit,
+    secondReaders: [],
   };
   const deps: JobDeps = {
     db,

@@ -64,6 +64,7 @@ export const RULES = {
   "translation.draft": { scope: "project", needs: "translate" },
   "translation.proofread": { scope: "project", needs: "translate", keys: ["write"] },
   "project.updateAi": { scope: "project", needs: "manage" },
+  "ai.allowVendors": { scope: "workspace", roles: ["owner"], feature: "ai-vendors" },
   "ai.status": { scope: "workspace", roles: ROLES },
   "screenshot.list": { scope: "project", needs: "view", keys: ["read"] },
   "screenshot.update": { scope: "project", needs: "edit", keys: ["write"] },

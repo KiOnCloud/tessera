@@ -50,7 +50,8 @@ request in a calendar month. While the service has no billing, this number is
 the only limit on what a workspace can spend on the Claude API key.
 
 `FEATURES` in `vars` turns optional features on, as in
-[self-hosting](self-hosting.md#settings). A cron trigger starts background work
+[self-hosting](self-hosting.md#settings). Their keys, such as `OPENAI_API_KEY`, are
+secrets, and `AI_SECOND_MODELS` goes into `vars`. A cron trigger starts background work
 every minute, such as deleting a project in parts and sending webhooks again.
 
 A Worker cannot look up where a host name leads, so a webhook address is checked

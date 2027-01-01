@@ -91,6 +91,7 @@ export type HistoryEvent = {
   status: TranslationStatus;
   origin: Origin;
   actor: string | null;
+  model: string | null;
   at: Date;
 };
 
@@ -357,6 +358,7 @@ async function applyTransition(
   result: Extract<Transition, { ok: true }>,
   actorId: string | null,
   now: Date,
+  model: string | null = null,
 ): Promise<Cell> {
   const { cell, history } = result;
   if (cell === null || history.length === 0) return cell;
@@ -373,7 +375,7 @@ async function applyTransition(
     ...history.map((entry) =>
       db
         .insert(translationEvent)
-        .values({ id: crypto.randomUUID(), ...at, ...entry, actorId, createdAt: now }),
+        .values({ id: crypto.randomUUID(), ...at, ...entry, actorId, createdAt: now, model }),
     ),
     ...announce(db, target, {
       event: {
@@ -396,7 +398,7 @@ export function requireTargetLanguage(target: Project, lang: string): void {
 export async function saveTranslation(
   db: Db,
   target: Project,
-  input: { keyId: string; lang: string; text: string; origin?: Origin },
+  input: { keyId: string; lang: string; text: string; origin?: Origin; model?: string | null },
   actorId: string | null,
   now: Date,
 ): Promise<Cell> {
@@ -404,7 +406,7 @@ export async function saveTranslation(
   const key = await findKey(db, target, input.keyId);
   const result = saveDraft(await readCell(db, key.id, input.lang), input.text, input.origin);
   if (!result.ok) throw new Refusal(400, untranslated(result.reason));
-  return applyTransition(db, target, key, input.lang, result, actorId, now);
+  return applyTransition(db, target, key, input.lang, result, actorId, now, input.model ?? null);
 }
 
 export type MissingText = {
@@ -412,13 +414,14 @@ export type MissingText = {
   lang: string;
   text: string;
   origin: "ai" | "memory";
+  model: string | null;
   sourceHash: string;
 };
 
 export async function addMissingTranslation(
   db: Db,
   target: Project,
-  { keyId, lang, text, origin, sourceHash }: MissingText,
+  { keyId, lang, text, origin, model, sourceHash }: MissingText,
   now: Date,
 ): Promise<boolean> {
   const key = await findKey(db, target, keyId);
@@ -432,7 +435,7 @@ export async function addMissingTranslation(
     db
       .insert(translationEvent)
       .select(
-        sql`select ${eventId}, live.id, ${lang}, ${text}, 'review', ${origin}, null, ${at}, 0 ${whileMissing}`,
+        sql`select ${eventId}, live.id, ${lang}, ${text}, 'review', ${origin}, null, ${at}, 0, ${model} ${whileMissing}`,
       ),
     ...announce(db, target, {
       event: {
@@ -799,6 +802,7 @@ export async function getHistory(
       status: translationEvent.status,
       origin: translationEvent.origin,
       actor: user.name,
+      model: translationEvent.model,
       at: translationEvent.createdAt,
     })
     .from(translationEvent)

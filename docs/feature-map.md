@@ -104,6 +104,7 @@ with the permission to manage it; only an owner deletes a project.
 | Publishing | A person who manages a project adds a public address that apps read its texts from. Who may edit the project publishes now and goes back to an earlier version |
 | Editing on the page | A person who may edit the project holds Alt on a listed website, clicks a text and changes it in a window of Tessera. A person who manages the project lists the websites |
 | AI draft | Asks Claude for a first draft of one tile from the Editor, or of every missing tile from the Strings board; each draft still needs a person to approve it. A project can draft its new texts by itself. Settings shows the model, this month's usage and the limit |
+| Second look | A model of another company, or a larger one of Claude, reads each AI draft and may change it before it is saved. Off until the operator names a model and an owner of the workspace allows it |
 | Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in with a password, a code by email, Google or GitHub, resets a forgotten password by email, chooses and removes their ways to sign in |
 | Theme | Sees the interface in the light or dark theme of their system, or picks the other one in the top bar; the browser remembers the pick |
 | Interface language | Reads the web app in the language of their browser, English or Vietnamese, or picks the other one in the top bar or on the sign-in page; the browser and the account remember the pick, and emails to the person use it. The API and the CLI always answer in English |
@@ -366,6 +367,19 @@ Each request for a draft counts as one AI draft for the workspace in that
 calendar month (UTC), whether or not the draft was saved; a request the Claude
 API refused or could not answer is not counted. At the monthly limit the
 buttons are off and say so until the 1st.
+
+### Second look
+
+With the optional feature `ai-vendors`, another model reads each AI draft that
+passed the checks, with everything that Claude received for it. It gives the draft
+back or changes it, and the checks run again. When it does not answer, refuses, or
+writes something that fails an Error check or is too long, the draft of Claude is
+saved. History names the model whose text was saved, also without this feature.
+
+The operator names the models, and an owner of the workspace allows them under AI
+drafts in Settings. The choice counts for every project of the workspace. Settings
+and the invite page name the companies. Reading with AI and screenshots stay with
+Claude.
 
 ### Automatic drafts
 

@@ -1,3 +1,4 @@
+import { readSecondReaders, type SecondReader } from "../ai-vendors";
 import { type Feature, readFeatures } from "../features";
 
 export type Settings = {
@@ -26,6 +27,7 @@ export type AiSettings = {
   baseUrl: string | undefined;
   model: string;
   monthlyTileLimit: number | null;
+  secondReaders: readonly SecondReader[];
 };
 
 export const DEFAULT_AI_MODEL = "claude-sonnet-5-6";
@@ -36,6 +38,8 @@ const present = (value: string | undefined) => {
   const trimmed = value?.trim();
   return trimmed === "" ? undefined : trimmed;
 };
+
+const addressOf = (value: string | undefined) => present(value)?.replace(/\/+$/, "");
 
 const readList = (value = "") =>
   value
@@ -66,29 +70,51 @@ function readProviders(source: Source): ProviderSettings {
       clients[id] = { clientId, clientSecret };
     }
   }
-  return { clients, standInUrl: present(source.PROVIDERS_URL)?.replace(/\/+$/, "") };
+  return { clients, standInUrl: addressOf(source.PROVIDERS_URL) };
+}
+
+function readAi(source: Source, features: readonly Feature[]): AiSettings {
+  const apiKey = present(source.ANTHROPIC_API_KEY);
+  const baseUrl = addressOf(source.ANTHROPIC_BASE_URL);
+  return {
+    apiKey,
+    baseUrl,
+    model: present(source.AI_MODEL) ?? DEFAULT_AI_MODEL,
+    monthlyTileLimit: readTileLimit(present(source.AI_MONTHLY_CELL_LIMIT)),
+    secondReaders: features.includes("ai-vendors")
+      ? readSecondReaders(source.AI_SECOND_MODELS, {
+          anthropic: { key: "ANTHROPIC_API_KEY", apiKey, baseUrl },
+          openai: {
+            key: "OPENAI_API_KEY",
+            apiKey: present(source.OPENAI_API_KEY),
+            baseUrl: addressOf(source.OPENAI_BASE_URL),
+          },
+          google: {
+            key: "GEMINI_API_KEY",
+            apiKey: present(source.GEMINI_API_KEY),
+            baseUrl: addressOf(source.GEMINI_BASE_URL),
+          },
+        })
+      : [],
+  };
 }
 
 export function readSettings(source: Source): Settings {
+  const features = readFeatures(source.FEATURES);
   const signupMode = present(source.SIGNUP_MODE) ?? "invite";
   if (signupMode !== "invite" && signupMode !== "open") {
     throw new Error(`SIGNUP_MODE must be "invite" or "open", got "${signupMode}"`);
   }
   return {
     authSecret: present(source.BETTER_AUTH_SECRET),
-    appUrl: present(source.APP_URL)?.replace(/\/+$/, ""),
+    appUrl: addressOf(source.APP_URL),
     signupMode,
     signupAllowlist: readList(source.SIGNUP_ALLOWLIST),
     webhookPrivateHosts: readList(source.WEBHOOK_PRIVATE_HOSTS),
     mailFrom: present(source.MAIL_FROM),
-    ai: {
-      apiKey: present(source.ANTHROPIC_API_KEY),
-      baseUrl: present(source.ANTHROPIC_BASE_URL)?.replace(/\/+$/, ""),
-      model: present(source.AI_MODEL) ?? DEFAULT_AI_MODEL,
-      monthlyTileLimit: readTileLimit(present(source.AI_MONTHLY_CELL_LIMIT)),
-    },
+    ai: readAi(source, features),
     providers: readProviders(source),
     clientAddressHeader: present(source.CLIENT_ADDRESS_HEADER)?.toLowerCase(),
-    features: readFeatures(source.FEATURES),
+    features,
   };
 }

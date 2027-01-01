@@ -16,6 +16,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import { AI_VENDORS } from "../ai-vendors";
 import { type Access, type KeyScope, PERMISSIONS } from "../authz";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
@@ -128,6 +129,7 @@ export const workspace = sqliteTable("workspace", {
   logo: text("logo"),
   createdAt: timestamp("created_at").notNull(),
   metadata: text("metadata"),
+  aiVendorsAllowed: integer("ai_vendors_allowed", { mode: "boolean" }).notNull().default(false),
 });
 
 export const member = sqliteTable(
@@ -474,6 +476,7 @@ export const translationEvent = sqliteTable(
     actorId: text("actor_id"),
     createdAt: timestamp("created_at").notNull(),
     stale: integer("stale", { mode: "boolean" }).notNull().default(false),
+    model: text("model"),
   },
   (table) => [index("translation_event_key_lang_idx").on(table.keyId, table.lang)],
 );
@@ -566,6 +569,21 @@ export const aiUsage = sqliteTable(
     outputTokens: integer("output_tokens").notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.workspaceId, table.month] })],
+);
+
+export const aiModelUsage = sqliteTable(
+  "ai_model_usage",
+  {
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    month: text("month").notNull(),
+    vendor: text("vendor", { enum: AI_VENDORS }).notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.workspaceId, table.month, table.vendor, table.model] })],
 );
 
 export const apiKey = sqliteTable(

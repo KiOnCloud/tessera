@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { CLAUDE_STUB_KEY, CLAUDE_STUB_PORT, MONTHLY_LIMIT } from "./e2e/claude-stub";
+import { OPTIONAL_PORT, OPTIONAL_URL, secondReaderSettings } from "./e2e/optional-features";
 import {
   MAIL_STUB_PORT,
   PROVIDERS_STUB_PORT,
@@ -54,7 +55,21 @@ const signInServer = {
     PROVIDERS_URL: `http://127.0.0.1:${PROVIDERS_STUB_PORT}`,
   },
 };
-const withSignInServer = deployedUrl === undefined && !onWorkers;
+const optionalServer = {
+  command: nodeServer.command,
+  env: {
+    PORT: String(OPTIONAL_PORT),
+    APP_URL: OPTIONAL_URL,
+    DATABASE_URL: ":memory:",
+    STORAGE_DIR: mkdtempSync(join(tmpdir(), "tessera-e2e-")),
+    BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+    SIGNUP_MODE: "invite",
+    ANTHROPIC_API_KEY: nodeServer.env.ANTHROPIC_API_KEY,
+    ANTHROPIC_BASE_URL: nodeServer.env.ANTHROPIC_BASE_URL,
+    ...secondReaderSettings,
+  },
+};
+const withOwnServers = deployedUrl === undefined && !onWorkers;
 const workersServer = {
   command: `vite preview --port ${port} --strictPort`,
   env: {
@@ -74,12 +89,17 @@ export default defineConfig({
   reporter: inCi ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: { baseURL, trace: "retain-on-failure" },
   projects: [
-    ...(withSignInServer
+    ...(withOwnServers
       ? [
           {
             name: "sign-in",
             testMatch: "sign-in.spec.ts",
             use: { ...devices["Desktop Chrome"], baseURL: SIGN_IN_URL },
+          },
+          {
+            name: "second-look",
+            testMatch: "second-look.spec.ts",
+            use: { ...devices["Desktop Chrome"], baseURL: OPTIONAL_URL },
           },
         ]
       : []),
@@ -231,8 +251,15 @@ export default defineConfig({
             url: `${baseURL}/api/health`,
             reuseExistingServer: false,
           },
-          ...(withSignInServer
-            ? [{ ...signInServer, url: `${SIGN_IN_URL}/api/health`, reuseExistingServer: false }]
+          ...(withOwnServers
+            ? [
+                { ...signInServer, url: `${SIGN_IN_URL}/api/health`, reuseExistingServer: false },
+                {
+                  ...optionalServer,
+                  url: `${OPTIONAL_URL}/api/health`,
+                  reuseExistingServer: false,
+                },
+              ]
             : []),
         ],
       }

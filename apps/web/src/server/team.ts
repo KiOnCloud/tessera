@@ -38,6 +38,7 @@ export class TeamError extends ShownError {
 
 export type InviteState = "pending" | "accepted" | "expired" | "canceled";
 export type InviteSummary = {
+  workspaceId: string;
   workspaceName: string;
   email: string;
   role: Role;
@@ -221,6 +222,7 @@ export async function describeInvite(
   const invite = await findInvite(deps.db, await hashInviteToken(token));
   if (invite === null) return null;
   return {
+    workspaceId: invite.workspaceId,
     workspaceName: invite.workspaceName,
     email: invite.email,
     role: invite.role,

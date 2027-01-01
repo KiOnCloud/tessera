@@ -71,6 +71,10 @@
                   {
                     "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
                     "message": "Only apps/web/src/server/ai may import the Claude SDK, so prompts, retries and usage counting stay in one place. Call draftCell from apps/web/src/server/ai/draft-cell, or add a function there."
+                  },
+                  {
+                    "group": ["openai", "openai/**", "@google/genai", "@google/generative-ai"],
+                    "message": "Other AI vendors are called over HTTPS, so that the Worker stays small and every call is counted. Add the call to apps/web/src/server/ai/vendors."
                   }
                 ]
               }
@@ -101,6 +105,10 @@
                   {
                     "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
                     "message": "Only apps/web/src/server/ai may import the Claude SDK, so prompts, retries and usage counting stay in one place. Call draftCell from apps/web/src/server/ai/draft-cell, or add a function there."
+                  },
+                  {
+                    "group": ["openai", "openai/**", "@google/genai", "@google/generative-ai"],
+                    "message": "Other AI vendors are called over HTTPS, so that the Worker stays small and every call is counted. Add the call to apps/web/src/server/ai/vendors."
                   }
                 ]
               }
@@ -131,6 +139,10 @@
                   {
                     "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
                     "message": "Only apps/web/src/server/ai may import the Claude SDK, so prompts, retries and usage counting stay in one place. Call draftCell from apps/web/src/server/ai/draft-cell, or add a function there."
+                  },
+                  {
+                    "group": ["openai", "openai/**", "@google/genai", "@google/generative-ai"],
+                    "message": "Other AI vendors are called over HTTPS, so that the Worker stays small and every call is counted. Add the call to apps/web/src/server/ai/vendors."
                   }
                 ]
               }
@@ -161,6 +173,10 @@
                   {
                     "group": ["cloudflare:*", "@libsql/*", "@libsql/**", "nodemailer"],
                     "message": "This module exists on one runtime only. Import platform from apps/web/src/server/platform and use its db, env or mailer."
+                  },
+                  {
+                    "group": ["openai", "openai/**", "@google/genai", "@google/generative-ai"],
+                    "message": "Other AI vendors are called over HTTPS, so that the Worker stays small and every call is counted. Add the call to apps/web/src/server/ai/vendors."
                   }
                 ]
               }
@@ -189,6 +205,10 @@
                   {
                     "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
                     "message": "Only apps/web/src/server/ai may import the Claude SDK, so prompts, retries and usage counting stay in one place. Call draftCell from apps/web/src/server/ai/draft-cell, or add a function there."
+                  },
+                  {
+                    "group": ["openai", "openai/**", "@google/genai", "@google/generative-ai"],
+                    "message": "Other AI vendors are called over HTTPS, so that the Worker stays small and every call is counted. Add the call to apps/web/src/server/ai/vendors."
                   }
                 ]
               }

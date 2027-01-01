@@ -1,5 +1,4 @@
 import { jsonSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/json-schema";
-import { blockingErrors, runChecks } from "@tessera/core/qa/index";
 import { type Message, type Untranslated, untranslated } from "~/i18n/text";
 import {
   askClaude,
@@ -9,12 +8,14 @@ import {
   openClaude,
   type TokenUsage,
 } from "./claude";
+import { judge } from "./judge";
 import {
   buildDraftDocument,
   type DraftRequest,
   type RejectedAttempt,
   SYSTEM_PROMPT,
 } from "./prompt";
+import { TRANSLATION_SCHEMA } from "./vendors/contract";
 
 export type DraftOutcome =
   | { ok: true; text: string; usage: TokenUsage }
@@ -22,12 +23,7 @@ export type DraftOutcome =
 
 const ATTEMPTS = 2;
 
-const translationFormat = jsonSchemaOutputFormat({
-  type: "object",
-  properties: { text: { type: "string" } },
-  required: ["text"],
-  additionalProperties: false,
-} as const);
+const translationFormat = jsonSchemaOutputFormat(TRANSLATION_SCHEMA);
 
 type Reply = { text: string } | { unusable: Message; retry: boolean };
 
@@ -89,20 +85,7 @@ export async function draftTranslation(
       if (!reply.retry) break;
       continue;
     }
-    const checks = runChecks({
-      source: request.source,
-      target: reply.text,
-      lang: request.targetLang,
-      sourceLang: request.sourceLang,
-      levels: request.levels,
-      maxLength: request.maxLength,
-      glossary: request.glossary,
-      syntax: request.syntax,
-    });
-    const blocking = blockingErrors(checks);
-    const tooLong = checks.flatMap((check) =>
-      check.id === "length" && !check.ok ? [check.message] : [],
-    );
+    const { blocking, tooLong } = judge(request, reply.text);
     if (blocking.length === 0) {
       if (tooLong.length === 0) return { ok: true, text: reply.text, usage };
       withinRules = reply.text;

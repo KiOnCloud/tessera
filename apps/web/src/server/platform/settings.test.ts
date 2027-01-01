@@ -22,6 +22,7 @@ test("AI drafting is off without a key and uses the default model with no limit"
     baseUrl: undefined,
     model: "claude-sonnet-5-6",
     monthlyTileLimit: null,
+    secondReaders: [],
   });
 });
 
@@ -38,6 +39,7 @@ test("the operator chooses the model, the monthly limit and the API address", ()
     baseUrl: "https://gateway.example.com",
     model: "claude-haiku-5-5",
     monthlyTileLimit: 2000,
+    secondReaders: [],
   });
 });
 
@@ -68,4 +70,27 @@ test("webhooks reach no private host unless the operator names it", () => {
   expect(readSettings({ WEBHOOK_PRIVATE_HOSTS: " CI.internal, ,10.0.0.8" })).toMatchObject({
     webhookPrivateHosts: ["ci.internal", "10.0.0.8"],
   });
+});
+
+test("other AI vendors are out of the settings until the operator turns them on", () => {
+  const asked = {
+    AI_SECOND_MODELS: "openai/a-model, google/b-model",
+    OPENAI_API_KEY: "one",
+    GEMINI_API_KEY: "two",
+    GEMINI_BASE_URL: "https://gemini.test/",
+  };
+  expect(readSettings(asked).ai.secondReaders).toEqual([]);
+  expect(readSettings({ ...asked, FEATURES: "ai-vendors" }).ai.secondReaders).toEqual([
+    { vendor: "openai", model: "a-model", apiKey: "one", baseUrl: undefined },
+    { vendor: "google", model: "b-model", apiKey: "two", baseUrl: "https://gemini.test" },
+  ]);
+});
+
+test.each([
+  [{}, "must name a model"],
+  [{ AI_SECOND_MODELS: "a-model" }, "vendor/model"],
+  [{ AI_SECOND_MODELS: "mistral/a-model" }, "vendor is anthropic, openai, google"],
+  [{ AI_SECOND_MODELS: "openai/a-model" }, "set OPENAI_API_KEY"],
+])("a second look that cannot work stops the server: %o", (source, reason) => {
+  expect(() => readSettings({ ...source, FEATURES: "ai-vendors" })).toThrow(reason);
 });

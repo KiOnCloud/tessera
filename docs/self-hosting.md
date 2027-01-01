@@ -60,6 +60,8 @@ from the Team page.
 | `CLIENT_ADDRESS_HEADER` | The header in which your reverse proxy passes the address of the visitor, such as `x-forwarded-for`. The last address in it counts. | none |
 | `ANTHROPIC_API_KEY` | Claude API key. Without it AI draft is off and its buttons are hidden. | none |
 | `AI_MODEL` | Claude model that writes AI drafts | `claude-sonnet-5-6` |
+| `AI_SECOND_MODELS` | With the feature `ai-vendors`: the models that take a second look at drafts, as `vendor/model`, separated by commas. The vendor is `openai`, `google` or `anthropic`. The next one is asked only when one gives no answer. | none |
+| `OPENAI_API_KEY`, `GEMINI_API_KEY` | The keys for the vendors that `AI_SECOND_MODELS` names. `OPENAI_BASE_URL` and `GEMINI_BASE_URL` change the address, for a gateway. | none |
 | `AI_MONTHLY_CELL_LIMIT` | Texts of one workspace that AI may draft or read in a calendar month. `0` turns both off. | no limit |
 | `WEBHOOK_PRIVATE_HOSTS` | Comma-separated hosts of your own network that webhooks may be sent to, such as `ci.internal` | none |
 | `FEATURES` | Comma-separated optional features to turn on: `ai-vendors`, `public-pages`, `guide-emails`, `billing`. An unknown name stops the server. | empty |
@@ -129,6 +131,16 @@ glossary terms it contains. Screenshots are sent only from a project that turned
 on Show screenshots to AI. Nothing is sent until someone asks for a draft or a
 reading, or a project drafts its new texts automatically, which is off at
 first. The bill is on the Claude Console account that owns the key.
+
+With `ai-vendors` in `FEATURES`, a model of another company can take a second
+look at each draft. Two people have to agree: you name the models in
+`AI_SECOND_MODELS`, and an owner of each workspace allows it in the project
+settings. Until both did, no request goes to another company. The same texts as
+for the draft are sent, with the draft. The draft of Claude stays when there is no
+answer within 45 seconds or when the change fails the checks. A draft with a second
+look counts once towards the monthly limit, and costs more; the settings show the
+tokens of each model. The server does not start when the feature is on and a model
+or its key is missing.
 
 To serve the app on your own domain, put a reverse proxy that terminates HTTPS
 in front of port 3000 and set `APP_URL` to the public `https://` address.

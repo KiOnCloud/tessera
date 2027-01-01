@@ -31,6 +31,49 @@ function answered(answer: object, tokens = { input: 400, output: 30 }): Recorded
   };
 }
 
+export const openAiSaid = (text: string, status = "completed"): Recorded => ({
+  status: 200,
+  body: {
+    object: "response",
+    status,
+    output: [
+      { type: "reasoning", summary: [] },
+      {
+        type: "message",
+        role: "assistant",
+        content: [{ type: "output_text", text: JSON.stringify({ text }) }],
+      },
+    ],
+    usage: { input_tokens: 500, output_tokens: 90 },
+  },
+});
+
+export const openAiRefused = (): Recorded => ({
+  status: 200,
+  body: {
+    object: "response",
+    status: "completed",
+    output: [{ type: "message", content: [{ type: "refusal", refusal: "No." }] }],
+    usage: { input_tokens: 500, output_tokens: 3 },
+  },
+});
+
+export const geminiSaid = (text: string, finishReason = "STOP"): Recorded => ({
+  status: 200,
+  body: {
+    candidates: [
+      {
+        finishReason,
+        content: {
+          role: "model",
+          parts: [{ text: "thinking", thought: true }, { text: JSON.stringify({ text }) }],
+        },
+      },
+    ],
+    usageMetadata: { promptTokenCount: 600, candidatesTokenCount: 20, thoughtsTokenCount: 50 },
+  },
+});
+
 export function stopped(reason: string): Recorded {
   return {
     status: 200,

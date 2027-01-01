@@ -4,6 +4,7 @@ import { type Message, type Translate, textIn, type Untranslated } from "~/i18n/
 import type { Db } from "../platform";
 import type { AiSettings } from "../platform/settings";
 import { Refusal } from "../refusal";
+import { mayAskOtherVendors } from "../repo/ai-usage";
 import { noteRejectedDraft } from "../repo/auto-draft";
 import { readChecker } from "../repo/checks";
 import { listGlossary } from "../repo/glossary";
@@ -24,6 +25,8 @@ import {
 } from "../repo/strings";
 import { hashSource } from "../source-hash";
 import { draftTranslation } from "./draft";
+import type { DraftRequest } from "./prompt";
+import { lookAgain } from "./second-look";
 import { spendOnAi } from "./spending";
 
 const SAMPLES = 3;
@@ -70,7 +73,7 @@ export type Drafting = {
 };
 
 type Proposal =
-  | { ok: true; text: string; origin: "ai" | "memory" }
+  | { ok: true; text: string; origin: "ai" | "memory"; model: string | null }
   | { ok: false; reason: Message | Untranslated };
 
 async function propose(
@@ -90,7 +93,7 @@ async function propose(
     maxLength: row.maxLength,
     current: row.tiles[lang] ?? null,
   });
-  if (remembered !== null) return { ok: true, text: remembered, origin: "memory" };
+  if (remembered !== null) return { ok: true, text: remembered, origin: "memory", model: null };
 
   const [glossary, similar, context, nearby, previous, screens] = await Promise.all([
     listGlossary(db, target),
@@ -110,29 +113,37 @@ async function propose(
       ? similar.map(({ source, text }) => ({ source, translation: text }))
       : await listApprovedSamples(db, target, at, SAMPLES);
 
-  const outcome = await spendOnAi({ db, ai }, target.workspaceId, { tiles: 1, now }, () =>
-    draftTranslation(
+  const request: DraftRequest = {
+    sourceLang: target.sourceLang,
+    targetLang: lang,
+    source: row.sourceText,
+    context: row.context,
+    maxLength: row.maxLength,
+    syntax: syntaxForFormat(target.fileFormat),
+    glossary,
+    samples,
+    about: context.about,
+    languageNote: context.notes[lang] ?? null,
+    nearby,
+    previous,
+    screens,
+    levels: levelsFor(target.checks, target.languageChecks[lang]),
+  };
+  const readers =
+    ai.secondReaders.length > 0 && (await mayAskOtherVendors(db, target.workspaceId))
+      ? ai.secondReaders
+      : [];
+  const outcome = await spendOnAi({ db, ai }, target.workspaceId, { tiles: 1, now }, async () => {
+    const draft = await draftTranslation(
       { apiKey: ai.apiKey ?? "", baseUrl: ai.baseUrl, model: ai.model, fetch, signal },
-      {
-        sourceLang: target.sourceLang,
-        targetLang: lang,
-        source: row.sourceText,
-        context: row.context,
-        maxLength: row.maxLength,
-        syntax: syntaxForFormat(target.fileFormat),
-        glossary,
-        samples,
-        about: context.about,
-        languageNote: context.notes[lang] ?? null,
-        nearby,
-        previous,
-        screens,
-        levels: levelsFor(target.checks, target.languageChecks[lang]),
-      },
-    ),
-  );
+      request,
+    );
+    if (!draft.ok) return draft;
+    const { last, spent } = await lookAgain({ readers, fetch, signal }, request, draft.text);
+    return { ...draft, model: ai.model, ...last, second: spent };
+  });
   return outcome.ok
-    ? { ok: true, text: outcome.text, origin: "ai" }
+    ? { ok: true, text: outcome.text, origin: "ai", model: outcome.model }
     : { ok: false, reason: outcome.reason };
 }
 
@@ -157,9 +168,9 @@ export async function draftCell(
   if (!proposal.ok) {
     return { outcome: "rejected", reason: t("ai.notSaved", { reason: proposal.reason }) };
   }
-  const { text, origin } = proposal;
+  const { text, origin, model } = proposal;
   const before = operationId === undefined ? null : await readStoredTile(db, at);
-  const saved = await saveTranslation(db, target, { ...at, text, origin }, actor.id, now);
+  const saved = await saveTranslation(db, target, { ...at, text, origin, model }, actor.id, now);
   if (saved === null) return { outcome: "rejected", reason: t("ai.emptyDraft") };
   const after = operationId === undefined ? null : await readStoredTile(db, at);
   if (operationId !== undefined && after !== null) {
@@ -188,11 +199,11 @@ export async function draftMissingTile(
     await noteRejectedDraft(db, { keyId, lang, sourceHash }, now);
     return "rejected";
   }
-  const { text, origin } = proposal;
+  const { text, origin, model } = proposal;
   const isSaved = await addMissingTranslation(
     db,
     target,
-    { keyId, lang, text, origin, sourceHash },
+    { keyId, lang, text, origin, model, sourceHash },
     now,
   );
   return isSaved ? "saved" : "overtaken";

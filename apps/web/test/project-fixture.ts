@@ -54,6 +54,7 @@ export const withoutAi: AiSettings = {
   baseUrl: undefined,
   model: "claude-sonnet-5-6",
   monthlyTileLimit: null,
+  secondReaders: [],
 };
 
 export const nothingLeaves: SendOutbound = () => Promise.reject(new OutboundFailure("unreachable"));

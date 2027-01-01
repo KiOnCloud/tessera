@@ -1,13 +1,20 @@
+import { Fragment } from "react";
 import { AiDataNote } from "~/components/app/ai-data-note";
 import { useFormats, useText } from "~/hooks/use-text";
 import type { AiStatus } from "~/server/ai/usage";
 import type { Project } from "~/server/repo/projects";
 import { AutoDraft } from "./auto-draft";
+import { OtherVendors } from "./other-vendors";
 import { ScreensToAi } from "./screens-to-ai";
 
-type AiSectionProps = { status: AiStatus; project: Project; maySetUp: boolean };
+type AiSectionProps = {
+  status: AiStatus;
+  project: Project;
+  maySetUp: boolean;
+  isOwner: boolean;
+};
 
-export function AiSection({ status, project, maySetUp }: AiSectionProps) {
+export function AiSection({ status, project, maySetUp, isOwner }: AiSectionProps) {
   const t = useText();
   const { month } = useFormats();
   return (
@@ -38,6 +45,18 @@ export function AiSection({ status, project, maySetUp }: AiSectionProps) {
             output: status.outputTokens,
           })}
         </dd>
+        {status.models.length > 1
+          ? status.models.map(({ vendor, model, inputTokens, outputTokens }) => (
+              <Fragment key={`${vendor}/${model}`}>
+                <dt>
+                  <code>{model}</code>
+                </dt>
+                <dd>
+                  {t("ai.settings.tokenCounts", { input: inputTokens, output: outputTokens })}
+                </dd>
+              </Fragment>
+            ))
+          : null}
       </dl>
       {status.limitReached ? (
         <p className="form-error" role="status">
@@ -50,7 +69,13 @@ export function AiSection({ status, project, maySetUp }: AiSectionProps) {
           <ScreensToAi project={project} available={status.available} />
         </>
       ) : null}
-      <AiDataNote className="note" />
+      {status.secondLook === null ? null : (
+        <OtherVendors secondLook={status.secondLook} isOwner={isOwner} />
+      )}
+      <AiDataNote
+        className="note"
+        otherCompanies={status.secondLook?.allowed ? status.secondLook.companies : []}
+      />
     </section>
   );
 }

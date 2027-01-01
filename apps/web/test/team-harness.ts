@@ -40,6 +40,7 @@ export async function createTeamHarness(overrides: Partial<Settings> = {}, withM
       baseUrl: undefined,
       model: "claude-sonnet-5-6",
       monthlyTileLimit: null,
+      secondReaders: [],
     },
     ...overrides,
   };

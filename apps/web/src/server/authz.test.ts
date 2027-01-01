@@ -32,6 +32,7 @@ const allowedRoles: Record<WorkspaceAction, readonly Role[]> = {
   "invitation.cancel": ["owner"],
   "project.create": ["owner", "developer"],
   "workspace.delete": ["owner"],
+  "ai.allowVendors": ["owner"],
   "ai.status": ["owner", "developer", "translator"],
 };
 

@@ -64,6 +64,7 @@ test.describe("with a Claude API key on the server", () => {
     await expect(aiSection(page)).toContainText("claude-sonnet-5-6");
     await expect(aiSection(page)).toContainText(`0 of ${MONTHLY_LIMIT} AI drafts`);
     await expect(aiSection(page)).toContainText("to the Claude API");
+    await expect(aiSection(page)).not.toContainText("second look");
 
     await page.getByRole("link", { name: "Strings" }).click();
     await expect(page.getByRole("button", { name: /with AI/ })).toHaveCount(0);
@@ -94,7 +95,9 @@ test.describe("with a Claude API key on the server", () => {
     await expect(editor.getByText("AI draft, waiting for a reviewer.")).toBeVisible();
     await expect(editor.getByRole("button", { name: "Draft with AI" })).toBeEnabled();
     await editor.getByText("History").click();
-    await expect(editor.getByText(/AI draft, by Dao Developer · To review/)).toBeVisible();
+    await expect(
+      editor.getByText(/AI draft, by Dao Developer \(claude-sonnet-5-6\) · To review/),
+    ).toBeVisible();
     await editor.getByRole("button", { name: /^Approve/ }).click();
     await expect(tile(page, "home.help")).toHaveAccessibleName(/Approved: /);
     await tile(page, "home.help").click();

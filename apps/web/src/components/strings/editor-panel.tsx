@@ -75,7 +75,8 @@ function History({ slug, at, lang }: { slug: string; at: TileRef; lang: string }
         {history.data?.map((event) => (
           <li key={event.id}>
             <span className="history-meta">
-              {whoOf(t, event)} · {t(outcomeOf(event))} ·{" "}
+              {whoOf(t, event)}
+              {event.model === null ? null : ` (${event.model})`} · {t(outcomeOf(event))} ·{" "}
               <time dateTime={new Date(event.at).toISOString()}>{moment(new Date(event.at))}</time>
             </span>
             <span lang={lang}>{event.text}</span>

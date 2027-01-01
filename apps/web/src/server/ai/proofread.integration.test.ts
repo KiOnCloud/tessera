@@ -40,6 +40,7 @@ async function library(
     baseUrl: "https://claude.test",
     model: "claude-sonnet-5-6",
     monthlyTileLimit: limit,
+    secondReaders: [],
   };
   const { fetch, calls } = replay(recorded);
   const write = (keyId: string, text: string, lang = "vi") =>
