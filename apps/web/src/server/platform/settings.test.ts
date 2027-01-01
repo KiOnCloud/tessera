@@ -118,3 +118,10 @@ test("the links of the public pages keep their label and refuse what is not an a
     expect(() => read(wrong)).toThrow("SITE_LINKS");
   }
 });
+
+test("the link to the status page must be a web address", () => {
+  const read = (STATUS_URL?: string) => readSettings({ STATUS_URL }).statusUrl;
+  expect(read("https://status.tessera.test/")).toBe("https://status.tessera.test");
+  expect(read()).toBeUndefined();
+  expect(() => read("javascript:alert(1)")).toThrow("STATUS_URL");
+});

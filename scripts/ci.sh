@@ -23,6 +23,7 @@ if ! (cd packages/cli && npm pack --dry-run --json) | grep -q '"path": "LICENSE"
   echo "     fix: keep \"LICENSE\" in \"files\" of packages/cli/package.json and the file in packages/cli" >&2
   exit 1
 fi
-pnpm exec vitest run --project integration-libsql --project integration-d1
+pnpm --filter @tessera/status exec wrangler deploy --dry-run
+pnpm exec vitest run --project integration-libsql --project integration-d1 --project status
 sh scripts/check-commits.sh "$@"
 echo "ci: pass"

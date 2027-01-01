@@ -7,6 +7,7 @@ const ORIGIN = "https://tessera.test";
 const SETTINGS: SiteSettings = {
   origin: ORIGIN,
   isOpenForSignUp: false,
+  statusUrl: undefined,
   links: [{ label: "Privacy & terms", url: "https://example.test/privacy" }],
 };
 const ROUTES = Object.keys(import.meta.glob("../../routes/**/*.{ts,tsx}"));

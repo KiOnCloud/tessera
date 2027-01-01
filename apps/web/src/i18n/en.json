@@ -81,6 +81,7 @@
   "nav.team": "Team",
   "nav.workspace": "Workspace",
   "nav.publishing": "Publishing",
+  "nav.status": "Status",
   "account.back": "Back to sign in",
   "account.checkEmail": "Check your email",
   "account.checkEmailNote": "If an account exists for that address, a reset link is on its way. The link works once and expires in one hour.",

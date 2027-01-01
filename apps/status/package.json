@@ -1,0 +1,15 @@
+{
+  "name": "@tessera/status",
+  "private": true,
+  "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "scripts": {
+    "db:migrate:local": "wrangler d1 migrations apply tessera-status --local",
+    "dev": "wrangler dev --local --test-scheduled",
+    "typecheck": "wrangler types && tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "wrangler": "4.177.0"
+  }
+}

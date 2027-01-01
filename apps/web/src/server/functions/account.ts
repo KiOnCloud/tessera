@@ -30,6 +30,7 @@ export type AppContext = {
   active: { workspaceId: string; role: Role } | null;
   projects: (Project & { access: Access })[];
   features: readonly Feature[];
+  statusUrl: string | null;
 };
 
 export const getAppContext = createServerFn({ method: "GET" }).handler(
@@ -50,6 +51,7 @@ export const getAppContext = createServerFn({ method: "GET" }).handler(
       return {
         user: identity.user,
         features: platform.env.features,
+        statusUrl: platform.env.statusUrl ?? null,
         workspaces,
         projects: open.map(({ project, access }) => ({ ...project, access })),
         active: membership && {
@@ -66,12 +68,14 @@ export const getSiteOriginFn = createServerFn({ method: "GET" }).handler(
 );
 
 export type SignInOptions = {
+  statusUrl: string | null;
   sendsEmail: boolean;
   openSignUp: boolean;
   providers: ProviderId[];
 };
 
 const signInOptions = (): SignInOptions => ({
+  statusUrl: platform.env.statusUrl ?? null,
   sendsEmail: platform.mailer !== null,
   openSignUp: platform.env.signupMode === "open",
   providers: providersOn(platform.env.providers),

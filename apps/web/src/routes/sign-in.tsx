@@ -60,6 +60,7 @@ function SignInPage() {
       <p className="auth-links">
         <Link to="/forgot-password">{t("account.forgot")}</Link>
         <Link to="/sign-up">{t("account.createTitle")}</Link>
+        {options.statusUrl === null ? null : <a href={options.statusUrl}>{t("nav.status")}</a>}
       </p>
     </AuthCard>
   );

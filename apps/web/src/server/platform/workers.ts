@@ -17,6 +17,7 @@ const settings = readSettings({
   GUIDE_MAIL_FROM: bindings.GUIDE_MAIL_FROM,
   SUMMARY_TO: bindings.SUMMARY_TO,
   SITE_LINKS: bindings.SITE_LINKS,
+  STATUS_URL: bindings.STATUS_URL,
   ANTHROPIC_API_KEY: bindings.ANTHROPIC_API_KEY,
   ANTHROPIC_BASE_URL: bindings.ANTHROPIC_BASE_URL,
   AI_MODEL: bindings.AI_MODEL,

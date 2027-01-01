@@ -107,6 +107,8 @@ with the permission to manage it; only an owner deletes a project.
 | Second look | A model of another company, or a larger one of Claude, reads each AI draft and may change it before it is saved. Off until the operator names a model and an owner of the workspace allows it |
 | Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in with a password, a code by email, Google or GitHub, resets a forgotten password by email, chooses and removes their ways to sign in |
 | Public pages | With the optional feature `public-pages`: a visitor reads what Tessera does, which files it takes and its documentation before signing in, in English or Vietnamese (the documentation is in English) |
+| Status page | A separate small service that checks Tessera from outside each minute and shows what works, the last 90 days, and past outages |
+| Outage | The time from the first failed check of a part to the next good one |
 | Guide email | With the optional feature `guide-emails`: a newcomer without texts, or without a translation, gets one email that shows the next step, at most two in all, and can stop them. The operator gets a summary each day |
 | Theme | Sees the interface in the light or dark theme of their system, or picks the other one in the top bar; the browser remembers the pick |
 | Interface language | Reads the web app in the language of their browser, English or Vietnamese, or picks the other one in the top bar or on the sign-in page; the browser and the account remember the pick, and emails to the person use it. The API and the CLI always answer in English |

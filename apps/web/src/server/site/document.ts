@@ -4,6 +4,7 @@ import siteCss from "~/styles/site.css?raw";
 import tokensCss from "~/styles/tokens.css?url";
 import { APPLY_THEME } from "~/theme-script";
 import { escapeHtml } from "../html";
+import { BRAND_MARK } from "./brand-mark";
 import { markdownPath, SOURCE_URL } from "./pages";
 
 export type SiteLink = { label: string; url: string };
@@ -11,6 +12,7 @@ export type SiteSettings = {
   origin: string;
   isOpenForSignUp: boolean;
   links: readonly SiteLink[];
+  statusUrl: string | undefined;
 };
 export type Head = {
   path: string;
@@ -21,8 +23,6 @@ export type Head = {
   alternates: readonly { path: string; locale: Locale }[];
   hasMarkdown: boolean;
 };
-
-const MARK = `<svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="4" fill="var(--color-language-1)"/><rect x="15" y="1" width="12" height="12" rx="4" fill="var(--color-language-2)"/><rect x="1" y="15" width="12" height="12" rx="4" fill="var(--color-language-3)"/><rect x="16" y="16" width="10" height="10" rx="3" fill="none" stroke="var(--color-language-4)" stroke-width="2" stroke-dasharray="3 3"/></svg>`;
 
 export const tagged = (strings: TemplateStringsArray, ...values: readonly string[]): string =>
   strings.reduce((html, part, index) => `${html}${escapeHtml(values[index - 1] ?? "")}${part}`);
@@ -59,6 +59,7 @@ function headOf(head: Head, { origin }: SiteSettings): string {
     meta("property", "og:url", url),
     meta("property", "og:image", image),
     meta("name", "twitter:card", "summary_large_image"),
+    '<link rel="icon" href="/icon.svg" type="image/svg+xml">',
     tagged`<link rel="stylesheet" href="${tokensCss}">`,
     tagged`<link rel="stylesheet" href="${appCss}">`,
     `<style>${siteCss}</style>`,
@@ -91,12 +92,13 @@ function topOf({ path, locale, alternates }: Head, settings: SiteSettings): stri
       (other) =>
         `<a href="${other.path}" hreflang="${other.locale}" lang="${other.locale}">${LOCALE_NAMES[other.locale]}</a>`,
     );
-  return `<header class="site-top"><a class="brand" href="${localPath("/", locale)}">${MARK}Tessera</a><nav aria-label="${escapeHtml(t("site.pages"))}">${[...links, ...languages].join("")}</nav><div class="site-actions">${signUpLinks(locale, settings)}</div></header>`;
+  return `<header class="site-top"><a class="brand" href="${localPath("/", locale)}">${BRAND_MARK}Tessera</a><nav aria-label="${escapeHtml(t("site.pages"))}">${[...links, ...languages].join("")}</nav><div class="site-actions">${signUpLinks(locale, settings)}</div></header>`;
 }
 
-function footOf(locale: Locale, { links }: SiteSettings): string {
+function footOf(locale: Locale, { links, statusUrl }: SiteSettings): string {
   const t = textIn(locale);
-  const all = [{ label: t("site.source"), url: SOURCE_URL }, ...links];
+  const status = statusUrl === undefined ? [] : [{ label: t("nav.status"), url: statusUrl }];
+  const all = [{ label: t("site.source"), url: SOURCE_URL }, ...status, ...links];
   return `<footer class="site-foot">${all
     .map(({ label, url }) => tagged`<a href="${url}">${label}</a>`)
     .join("")}</footer>`;

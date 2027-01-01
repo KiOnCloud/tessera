@@ -3,6 +3,7 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install --global "$(node --print "require('./package.json').packageManager")"
 COPY apps/web/package.json apps/web/
+COPY apps/status/package.json apps/status/
 COPY packages/core/package.json packages/core/
 COPY packages/cli/package.json packages/cli/
 COPY packages/react/package.json packages/react/
@@ -11,6 +12,7 @@ COPY tsconfig.base.json ./
 COPY packages/core packages/core
 COPY packages/react packages/react
 COPY apps/web apps/web
+COPY docs docs
 RUN pnpm --filter @tessera/web run build:node
 
 FROM node:24.15.0-bookworm-slim

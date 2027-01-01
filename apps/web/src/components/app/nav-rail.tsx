@@ -13,6 +13,7 @@ import {
   ProjectsIcon,
   PublishingIcon,
   SettingsIcon,
+  StatusIcon,
   StringsIcon,
   TeamIcon,
 } from "./nav-icons";
@@ -87,6 +88,11 @@ export function NavRail({ app }: { app: AppContext }) {
             <RailLabel icon={<TeamIcon />}>{t("nav.team")}</RailLabel>
           </Link>
         ) : null}
+        {app.statusUrl === null ? null : (
+          <a href={app.statusUrl} className="rail-link">
+            <RailLabel icon={<StatusIcon />}>{t("nav.status")}</RailLabel>
+          </a>
+        )}
       </nav>
     </div>
   );

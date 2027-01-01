@@ -11,6 +11,7 @@ export type Settings = {
   mailFrom: string | undefined;
   guideMailFrom: string | undefined;
   siteLinks: readonly SiteLink[];
+  statusUrl: string | undefined;
   summaryTo: string | undefined;
   ai: AiSettings;
   providers: ProviderSettings;
@@ -116,6 +117,14 @@ function readSiteLinks(value: string | undefined): SiteLink[] {
   });
 }
 
+function readStatusUrl(value: string | undefined): string | undefined {
+  const url = addressOf(value);
+  if (url !== undefined && !/^https?:\/\/\S+$/.test(url)) {
+    throw new Error(`STATUS_URL must be a web address, got "${url}"`);
+  }
+  return url;
+}
+
 export function readSettings(source: Source): Settings {
   const features = readFeatures(source.FEATURES);
   const signupMode = present(source.SIGNUP_MODE) ?? "invite";
@@ -136,6 +145,7 @@ export function readSettings(source: Source): Settings {
     mailFrom,
     guideMailFrom: present(source.GUIDE_MAIL_FROM),
     siteLinks: readSiteLinks(source.SITE_LINKS),
+    statusUrl: readStatusUrl(source.STATUS_URL),
     summaryTo: present(source.SUMMARY_TO),
     ai: readAi(source, features),
     providers: readProviders(source),

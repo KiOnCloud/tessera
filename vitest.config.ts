@@ -33,6 +33,7 @@ export default defineConfig({
       "apps/web/vitest.unit.config.ts",
       "apps/web/vitest.libsql.config.ts",
       "apps/web/vitest.d1.config.ts",
+      "apps/status/vitest.config.ts",
     ],
   },
 });

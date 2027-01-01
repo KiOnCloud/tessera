@@ -13,6 +13,7 @@ function publicPage(request: Request): Response | null {
     origin: env.appUrl ?? new URL(request.url).origin,
     isOpenForSignUp: env.signupMode === "open",
     links: env.siteLinks,
+    statusUrl: env.statusUrl,
   });
 }
 

@@ -17,7 +17,8 @@ Compose, reading zip archives, the parts of a workbook, the plural rules of PO
 files, and where each format keeps its languages. `packages/react`, which is
 under the MIT licence, and the window that edits a text of a web page
 (`apps/web/src/components/on-page`) follow the React package of LocoDeck and its
-editing on the page.
+editing on the page. `apps/status` follows its status page: what is checked, when an
+outage begins and ends, and the script that renews the figures.
 
 ```text
 MIT License

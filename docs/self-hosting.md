@@ -65,6 +65,7 @@ from the Team page.
 | `AI_MONTHLY_CELL_LIMIT` | Texts of one workspace that AI may draft or read in a calendar month. `0` turns both off. | no limit |
 | `WEBHOOK_PRIVATE_HOSTS` | Comma-separated hosts of your own network that webhooks may be sent to, such as `ci.internal` | none |
 | `SITE_LINKS` | With the feature `public-pages`: links at the foot of each page, such as `Privacy=https://example.com/privacy, Terms=https://example.com/terms` | none |
+| `STATUS_URL` | The address of your [status page](status-page.md). Tessera then links to it from the sign-in page and the navigation. | none |
 | `GUIDE_MAIL_FROM` | With the feature `guide-emails`: the sender of these emails. An address of its own keeps a complaint about them away from sign-in codes. | `MAIL_FROM` |
 | `SUMMARY_TO` | With the feature `guide-emails`: the address of the operator, which gets one summary a day | none |
 | `FEATURES` | Comma-separated optional features to turn on: `ai-vendors`, `public-pages`, `guide-emails`, `billing`. An unknown name stops the server. | empty |

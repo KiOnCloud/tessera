@@ -18,6 +18,7 @@ export const Route = createRootRoute({
       { title: "Tessera" },
     ],
     links: [
+      { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
       { rel: "stylesheet", href: tokensCss },
       { rel: "stylesheet", href: appCss },
       { rel: "stylesheet", href: motionCss },

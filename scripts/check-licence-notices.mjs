@@ -11,6 +11,7 @@ export const LICENCE = "PolyForm-Noncommercial-1.0.0";
 export const MANIFESTS = [
   "package.json",
   "apps/web/package.json",
+  "apps/status/package.json",
   "packages/core/package.json",
   "packages/cli/package.json",
   "packages/react/package.json",
