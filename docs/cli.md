@@ -196,6 +196,35 @@ npx tessera check --lang vi --fail-on warning
 Looks at one language and also fails on a warning. `--fail-on never` only
 reports.
 
+### comments
+
+```sh
+npx tessera comments
+```
+
+Lists the open [comments](feature-map.md#comments-and-notifications) on the
+strings of the project, the newest thread first, with the id of each thread.
+People appear as "someone": an API key does not see the names of members.
+
+```sh
+npx tessera comments --lang vi --all
+```
+
+Shows the threads about one language, closed ones too.
+
+```sh
+npx tessera comments add cart.empty --lang vi Is this about the basket or the order
+```
+
+Asks something about a string, in one language or, without `--lang`, about the
+string itself. `--namespace` picks another file of the project than `default`.
+The comment carries the name of the API key and notifies the people who can edit
+the project. An `@name` in it stays plain text.
+
+`tessera comments answer <thread> <text>` answers in a thread,
+`tessera comments close <thread>` closes it and `tessera comments reopen <thread>`
+opens it again. They need a key that may write or translate.
+
 ### memory
 
 ```sh
@@ -331,6 +360,9 @@ project's name in its address.
 | `GET /api/v1/projects/<project>/export?lang=<code>` | Returns the file of one language. `approvedOnly=1` leaves out translations in review, `namespace=<name>` picks another file of the project than `default`, and `format=<format>` writes another format than that of the project. The header `x-tessera-losses` counts the texts that do not fit the format |
 | `GET /api/v1/projects/<project>/entries?lang=<code>` | Returns `entries`, each with `name`, `text` and, in the source language, `context`. Takes `approvedOnly` and `namespace` too |
 | `GET /api/v1/projects/<project>/checks` | Returns `findings`, how many translations were `checked`, and `nextCursor`. `?lang=<code>` looks at one language; pass `?cursor=` with `nextCursor` until it is null |
+| `GET /api/v1/projects/<project>/comments` | Returns `threads`, each with its `key`, `lang` (null for the whole string), `open` and `comments`, and `nextCursor`. `?state=` takes `open` (the default), `closed` or `all`; `?lang=<code>` looks at one language and `?lang=` at whole strings |
+| `POST /api/v1/projects/<project>/comments` | Writes a comment. The JSON body has `text` and either `thread`, to answer, or `key` with an optional `namespace` and `lang`, to start a thread. Returns `commentId` and the `thread` |
+| `PATCH /api/v1/projects/<project>/comments/<thread>` | Closes a thread with `{"open": false}` or opens it again with `{"open": true}` |
 | `GET /api/v1/projects/<project>/memory?part=<n>` | Returns one part of the translation memory as TMX. The header `x-tessera-parts` says how many parts there are |
 | `POST /api/v1/projects/<project>/memory` | Adds a TMX file to the memory. The JSON body has `filename` and `text`. Returns how many translations were `saved` and how many were `skipped` for each reason |
 

@@ -11,11 +11,14 @@ import { LanguageBadge } from "~/components/ui/language-badge";
 import { matchesShortcut } from "~/hooks/use-shortcut";
 import { useFormats, useText } from "~/hooks/use-text";
 import type { TextKey, Translate } from "~/i18n/text";
+import { type Access, allows } from "~/server/authz";
 import type { Project } from "~/server/repo/projects";
 import type { HistoryEvent, StringRow } from "~/server/repo/strings";
 import { useHistory } from "./board-data";
 import { languageTone, statusLine, type TileRef, tileOf } from "./board-model";
 import { CheckList } from "./check-list";
+import { EMPTY_DRAFT } from "./comment-composer";
+import { type CommentDrafts, CommentThreads } from "./comment-threads";
 import { CloseIcon, SparkIcon } from "./icons";
 import { languageName } from "./language-name";
 import { MarkedText } from "./marked-text";
@@ -31,7 +34,8 @@ type EditorPanelProps = {
   terms: readonly GlossaryTerm[];
   mayTranslate: boolean;
   mayReview: boolean;
-  canManage: boolean;
+  access: Access;
+  linkedThread: string | null;
   hasNext: boolean;
   notice: string | null;
   typed: string | null;
@@ -90,9 +94,11 @@ const outcomeOf = (event: { text: string; status: string }): TextKey =>
 
 export function EditorPanel(props: EditorPanelProps) {
   const t = useText();
-  const { open, project, at, row, terms, mayTranslate, mayReview, canManage, hasNext, notice, ai } =
+  const { open, project, at, row, terms, mayTranslate, mayReview, access, hasNext, notice, ai } =
     props;
+  const canManage = allows(access, "edit");
   const fieldId = useId();
+  const [commentDrafts, setCommentDrafts] = useState<CommentDrafts>({});
 
   if (at === null || row === null) {
     return <aside className="editor" data-open="false" aria-label={t("editor.label")} inert />;
@@ -247,6 +253,19 @@ export function EditorPanel(props: EditorPanelProps) {
           <p className="form-error" role="alert">
             {notice ?? ai?.failure ?? null}
           </p>
+          <CommentThreads
+            slug={project.slug}
+            at={at}
+            access={access}
+            enabled={open}
+            linked={props.linkedThread}
+            drafts={commentDrafts}
+            onDraft={(name, draft) =>
+              setCommentDrafts(({ [name]: _replaced, ...others }) =>
+                draft === EMPTY_DRAFT ? others : { ...others, [name]: draft },
+              )
+            }
+          />
           <History slug={project.slug} at={at} lang={at.lang} />
         </div>
       </div>

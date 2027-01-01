@@ -47,7 +47,10 @@ async function setUp() {
   const fixture = await createProjectFixture();
   const storage = await createTestStorage();
   const run = (at = now) =>
-    runDueJobs({ db: fixture.db, storage, clock: () => new Date(at) }, work);
+    runDueJobs(
+      { db: fixture.db, storage, mailer: null, secret: undefined, clock: () => new Date(at) },
+      work,
+    );
   return { ...fixture, storage, run };
 }
 

@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import { FORMAT_IDS } from "@tessera/core/formats/types";
 import { createClient } from "./client";
 import { check, failOnOf } from "./commands/check";
+import { addComment, answerThread, listComments, openThread } from "./commands/comments";
 import { init } from "./commands/init";
 import { exportMemory, importMemory } from "./commands/memory";
 import { pull } from "./commands/pull";
@@ -36,11 +37,17 @@ Commands:
               [--fail-under <percent>]
   check    List what the checks found; exits with 1 when there is an error
               [--lang <code>] [--fail-on error|warning|never]
+  comments   List the open comments on the strings of the project
+              [--lang <code>] [--all]
+  comments add <key> <text>   Ask something about a string
+              [--lang <code>] [--namespace <name>]
+  comments answer <thread> <text>   Answer in a thread
+  comments close <thread>   Close a thread; comments reopen opens it again
   memory export   Save the approved translations as a TMX file
               [--out <file>]
   memory import <file>   Add the translations of a TMX file to the memory
 
-Options for push, pull, status, check and memory:
+Options for push, pull, status, check, comments and memory:
   --url <address>   Use this server instead of "url" in tessera.config.json
 
 Formats:
@@ -59,6 +66,64 @@ function parse<const Options extends NonNullable<Parameters<typeof parseArgs>[0]
     return parseArgs({ args, options, strict: true, allowPositionals: false }).values;
   } catch (error) {
     throw new UsageError(error instanceof Error ? error.message : "The options cannot be read.");
+  }
+}
+
+function parseWords<const Options extends NonNullable<Parameters<typeof parseArgs>[0]>["options"]>(
+  args: string[],
+  options: Options,
+) {
+  try {
+    const { values, positionals } = parseArgs({
+      args,
+      options,
+      strict: true,
+      allowPositionals: true,
+    });
+    const [first, ...others] = positionals;
+    return { values, first, words: others.join(" ") };
+  } catch (error) {
+    throw new UsageError(error instanceof Error ? error.message : "The options cannot be read.");
+  }
+}
+
+async function comments(context: Context, args: string[]): Promise<number> {
+  const [what, ...others] = args;
+  switch (what) {
+    case "add": {
+      const given = parseWords(others, { url: text, lang: text, namespace: text });
+      if (given.first === undefined || given.words === "") {
+        throw new UsageError("Say which key and what to ask: comments add <key> <text>.");
+      }
+      const { url, lang, namespace } = given.values;
+      const { client } = await connect(context, url);
+      const about = { key: given.first, lang, namespace, text: given.words };
+      return addComment(context, client, about);
+    }
+    case "answer": {
+      const given = parseWords(others, { url: text });
+      if (given.first === undefined || given.words === "") {
+        throw new UsageError(
+          "Say which thread and what to answer: comments answer <thread> <text>.",
+        );
+      }
+      const { client } = await connect(context, given.values.url);
+      return answerThread(context, client, { thread: given.first, text: given.words });
+    }
+    case "close":
+    case "reopen": {
+      const given = parseWords(others, { url: text });
+      if (given.first === undefined || given.words !== "") {
+        throw new UsageError(`Say which thread: comments ${what} <thread>.`);
+      }
+      const { client } = await connect(context, given.values.url);
+      return openThread(context, client, given.first, what === "reopen");
+    }
+    default: {
+      const options = parse(args, { url: text, lang: text, all: flag });
+      const { client } = await connect(context, options.url);
+      return listComments(context, client, { lang: options.lang, all: options.all });
+    }
   }
 }
 
@@ -114,6 +179,8 @@ async function dispatch(context: Context, command: string | undefined, args: str
       const { client } = await connect(context, options.url);
       return check(context, client, { lang: options.lang, failOn });
     }
+    case "comments":
+      return comments(context, args);
     case "memory": {
       const [what, ...others] = args;
       if (what === "export") {
@@ -130,7 +197,7 @@ async function dispatch(context: Context, command: string | undefined, args: str
       return importMemory(context, client, file);
     }
     case undefined:
-      throw new UsageError("Say what to do: init, push, pull, status, check or memory.");
+      throw new UsageError("Say what to do: init, push, pull, status, check, comments or memory.");
     default:
       throw new UsageError(`"${command}" is not a tessera command.`);
   }

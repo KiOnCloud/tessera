@@ -16,3 +16,4 @@ apps/web/src/server/functions/account.ts resetPassword
 apps/web/src/server/functions/account.ts getInvite
 apps/web/src/server/functions/account.ts getLocale
 apps/web/src/server/functions/account.ts chooseLocale
+apps/web/src/server/functions/notifications.ts stopEmailsFn

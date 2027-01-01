@@ -1,9 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { open, password } from "./helpers";
+import { createProject, importStrings, open, password } from "./helpers";
 import { type SignInStubs, startSignInStubs } from "./sign-in-stubs";
 
 test.describe.configure({ mode: "serial" });
 
+const LONG_SCENARIO_MS = 240_000;
+const EMAIL_WITHIN_MS = 150_000;
 const CODE = /\b\d{6}\b/;
 
 let stubs: SignInStubs;
@@ -164,6 +166,57 @@ test("the chosen language follows the person to another browser and into their e
   await open(other, "/account");
   await other.getByRole("button", { name: "Gửi email liên kết để đặt" }).click();
   await mailTo("mai@acme.test", /Mở liên kết này/);
+  await elsewhere.close();
+});
+
+test("a person named in a comment gets an email, opens it there and stops these emails", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(LONG_SCENARIO_MS);
+  await open(page, "/sign-in");
+  await page.getByLabel("Email", { exact: true }).fill("owner@acme.test");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(acme(page)).toBeVisible();
+  await createProject(page, "Letters", "vi");
+  await importStrings(page, "letters", { greeting: "Hello" });
+  await signOut(page);
+
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(acme(page)).toBeVisible();
+  await open(page, "/p/letters/strings");
+  await page.getByRole("button", { name: /^greeting, Tiếng Việt/ }).click();
+  await page.getByLabel("Viết bình luận").fill("@Olivia Owner, chào ai?");
+  await page.getByRole("button", { name: "Gửi bình luận" }).click();
+  await expect(page.locator(".comment-person")).toHaveText("@Olivia Owner");
+
+  const wanted = (mail: { to: string; text: string }) =>
+    mail.to === "owner@acme.test" && mail.text.includes("chào ai?");
+  await expect.poll(() => stubs.mails.filter(wanted).length, { timeout: EMAIL_WITHIN_MS }).toBe(1);
+  const text = stubs.mails.find(wanted)?.text ?? "";
+  expect(text).toContain("Mai Tran named you in a comment on greeting in Letters:");
+  const comment = /\/n\/\S+/.exec(text)?.[0] ?? "";
+  const stop = /\/stop-emails\?\S+/.exec(text)?.[0] ?? "";
+
+  const elsewhere = await browser.newContext({ locale: "en-US", baseURL });
+  const owner = await elsewhere.newPage();
+  await open(owner, stop);
+  await owner.getByRole("button", { name: "Stop these emails" }).click();
+  await expect(owner.getByText("You will get no more emails about comments.")).toBeVisible();
+  await open(owner, `${stop}x`);
+  await owner.getByRole("button", { name: "Stop these emails" }).click();
+  await expect(owner.getByRole("alert")).toContainText("This link cannot be read.");
+
+  await open(owner, comment);
+  await owner.getByLabel("Email", { exact: true }).fill("owner@acme.test");
+  await owner.getByLabel("Password").fill(password);
+  await owner.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(owner).toHaveURL(/\/p\/letters\/strings\?.*thread=/);
+  await expect(owner.getByText("chào ai?")).toBeVisible();
+  await open(owner, "/account");
+  await expect(owner.getByLabel("When a comment names me")).not.toBeChecked();
   await elsewhere.close();
 });
 

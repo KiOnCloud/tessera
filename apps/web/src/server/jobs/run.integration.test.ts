@@ -18,6 +18,8 @@ async function setUp() {
   const deps: JobDeps = {
     db: await createTestDb(),
     storage: await createTestStorage(),
+    mailer: null,
+    secret: "a secret for tests",
     clock: () => new Date(time),
   };
   return {

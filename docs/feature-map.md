@@ -3,7 +3,8 @@
 The product described from the user's side. These names are the shared
 vocabulary: use them for routes, components, tables, tests and commit scopes.
 Built so far: accounts, workspaces, Team, projects with their target languages,
-the Glossary, Files, the Strings board with its Editor and History, tags,
+the Glossary, Files, the Strings board with its Editor and History, comments and
+notifications, tags,
 actions on many keys with Undo, the Trash, AI draft,
 API keys and the CLI. [self-hosting.md](self-hosting.md) and
 [deploy-cloudflare.md](deploy-cloudflare.md) describe the two ways it runs.
@@ -154,6 +155,43 @@ An owner or a developer adds a key with New key, and edits the source text,
 the context and the length limit, or deletes the key, from Edit source in the
 Editor. Before saving a changed source text the dialog says how many approved
 translations go back to To review.
+
+## Comments and notifications
+
+| Term | Meaning |
+|---|---|
+| Comment | A text about a string, in one language or about the string itself |
+| Thread | A first comment and the answers to it. It is open or closed |
+| Mention | `@` and the name of a member in a comment |
+| Notification | One line at the bell: a mention, an answer, or a new thread |
+| Bell | The button that shows the notifications and the texts waiting for a person |
+
+Comments are in the Editor, below the checks. Everyone who may see a project
+reads and writes them. People change and delete their own; whoever manages the
+project deletes any. A thread is closed by the person who began it or by whoever
+may change the text it is about, and an answer opens it again. A tile and a
+source card count their open threads, and "Open comments" filters the board.
+
+| What happened | Who is told | Email |
+|---|---|---|
+| A comment names a person | That person | Yes |
+| An answer in a thread | Everyone who wrote in it | Yes |
+| A new thread | The people who can edit the project, and the last writer of that translation | No |
+
+Nobody hears of their own comments, of a project they muted, or of a project
+they may not open. The Editor says so when a comment names a member without
+access, or a name that two people share. A name is stored as the person, so a
+changed name shows everywhere, and a deleted account shows as "Former member".
+
+An email goes out after a minute, so that comments written together arrive
+together and what was read at the bell is left out. It needs a server that sends
+email and a proven address, and one person gets at most 30 a day. Under Your
+account a person turns these emails off and mutes projects; the link in each
+email turns them off without signing in. Notifications are kept for 90 days.
+
+An API key may read comments with `read`, and write, close and reopen with
+`write` or `translate`. Its comments carry its name. It sees people as "someone"
+and an `@name` it writes stays text.
 
 ## Actions on many keys
 

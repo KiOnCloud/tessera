@@ -120,6 +120,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      name: "comments",
+      testMatch: "comments.spec.ts",
+      dependencies: ["permissions"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "interface-language",
       testMatch: "interface-language.spec.ts",
       dependencies: ["project"],

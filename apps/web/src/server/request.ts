@@ -4,7 +4,7 @@ import { createAuth } from "./auth";
 import { platform } from "./platform";
 import type { TeamDeps } from "./team";
 
-const origin = () => platform.env.appUrl ?? new URL(getRequest().url).origin;
+export const siteOrigin = () => platform.env.appUrl ?? new URL(getRequest().url).origin;
 
 export const auth = createAuth(
   {
@@ -12,7 +12,7 @@ export const auth = createAuth(
     settings: platform.env,
     mailer: platform.mailer,
     afterResponse: platform.afterResponse,
-    resetPasswordUrl: (token) => `${origin()}/reset-password/${token}`,
+    resetPasswordUrl: (token) => `${siteOrigin()}/reset-password/${token}`,
   },
   [tanstackStartCookies()],
 );
@@ -22,5 +22,5 @@ export const team: TeamDeps = {
   auth,
   mailer: platform.mailer,
   afterResponse: platform.afterResponse,
-  inviteUrl: (token) => `${origin()}/invite/${token}`,
+  inviteUrl: (token) => `${siteOrigin()}/invite/${token}`,
 };

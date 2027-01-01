@@ -53,6 +53,10 @@ function selectionOf(value: unknown): Selection {
       search: optionalText(filter.search, "field.search", 200) ?? undefined,
       tags: tagFilter(filter.tags),
       namespace: optionalNamespace(filter.namespace),
+      comments:
+        filter.comments === undefined
+          ? undefined
+          : oneOf(filter.comments, ["open"], "field.comment"),
     },
     cursor: cursorOf(given.cursor),
   };

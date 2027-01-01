@@ -1,4 +1,4 @@
-import type { Db } from "../platform";
+import type { Db, Mailer } from "../platform";
 import type { FileStorage } from "../platform/storage";
 import {
   type ClaimedJob,
@@ -11,7 +11,13 @@ import {
   retryJob,
 } from "../repo/jobs";
 
-export type JobDeps = { db: Db; storage: FileStorage; clock: () => Date };
+export type JobDeps = {
+  db: Db;
+  storage: FileStorage;
+  mailer: Mailer | null;
+  secret: string | undefined;
+  clock: () => Date;
+};
 export type JobOutcome = "done" | "again";
 export type JobHandler = (
   payload: Readonly<Record<string, string>>,

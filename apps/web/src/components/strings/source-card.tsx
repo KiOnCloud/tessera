@@ -1,7 +1,9 @@
+import { WHOLE_STRING } from "@tessera/core/comments";
 import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
 import type { Mark } from "@tessera/core/qa/index";
 import { useText } from "~/hooks/use-text";
 import type { StringRow } from "~/server/repo/strings";
+import { CommentIcon } from "./icons";
 import { MarkedText } from "./marked-text";
 
 type SourceCardProps = {
@@ -37,6 +39,12 @@ export function SourceCard({ row, marks, picked, onToggle }: SourceCardProps) {
         </span>
       )}
       {row.context === null ? null : <span className="source-card-context">{row.context}</span>}
+      {row.openThreads[WHOLE_STRING] === undefined ? null : (
+        <span className="source-card-comments">
+          <CommentIcon />
+          {t("comments.open", { count: row.openThreads[WHOLE_STRING] })}
+        </span>
+      )}
       {row.tags.length === 0 ? null : (
         <ul className="tags" aria-label={t("strings.tagsOf", { key: row.name })}>
           {row.tags.map((tag) => (

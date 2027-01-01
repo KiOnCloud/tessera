@@ -1,11 +1,15 @@
 import {
   type ApiChecks,
+  type ApiCommentRequest,
+  type ApiComments,
   type ApiEntries,
   type ApiImport,
   type ApiImportRequest,
   type ApiMemoryImport,
   type ApiMemoryImportRequest,
   type ApiStatus,
+  type ApiThread,
+  type ApiThreadSaid,
   apiPath,
   MEMORY_PARTS_HEADER,
 } from "@tessera/core/api";
@@ -22,6 +26,7 @@ export type ClientSettings = {
   onWait: (seconds: number) => void;
 };
 
+type CommentsQuery = { lang: string | undefined; all: boolean; cursor: string | null };
 type ExportQuery = { approvedOnly: boolean; namespace: string };
 
 export type Client = {
@@ -32,6 +37,9 @@ export type Client = {
   checks(lang: string | undefined, cursor: string | null): Promise<ApiChecks>;
   importMemory(file: ApiMemoryImportRequest): Promise<ApiMemoryImport>;
   exportMemory(part: number): Promise<{ text: string; parts: number }>;
+  comments(query: CommentsQuery): Promise<ApiComments>;
+  comment(said: ApiCommentRequest): Promise<ApiThreadSaid>;
+  openThread(threadId: string, open: boolean): Promise<ApiThread>;
 };
 
 const TIMEOUT_MS = 60_000;
@@ -107,6 +115,15 @@ export function createClient(settings: ClientSettings): Client {
     }
   }
 
+  const sendJson = async (method: "POST" | "PATCH", path: string, body: unknown) =>
+    json(
+      await request(path, {
+        method,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+
   return {
     async status() {
       const body = await json(
@@ -176,6 +193,27 @@ export function createClient(settings: ClientSettings): Client {
       const parts = Number(response.headers.get(MEMORY_PARTS_HEADER));
       if (!Number.isInteger(parts) || parts < 1) throw notTessera(response.status);
       return { text: await response.text(), parts };
+    },
+    async comments({ lang, all, cursor }) {
+      const query = new URLSearchParams({ state: all ? "all" : "open" });
+      if (lang !== undefined) query.set("lang", lang);
+      if (cursor !== null) query.set("cursor", cursor);
+      const body = await json(
+        await request(`${apiPath(settings.project, "comments")}?${query}`, { method: "GET" }),
+      );
+      if (!isRecord(body) || !Array.isArray(body.threads)) throw notTessera(200);
+      return body as ApiComments;
+    },
+    async comment(said) {
+      const body = await sendJson("POST", apiPath(settings.project, "comments"), said);
+      if (!isRecord(body) || !isRecord(body.thread)) throw notTessera(200);
+      return body as ApiThreadSaid;
+    },
+    async openThread(threadId, open) {
+      const path = `${apiPath(settings.project, "comments")}/${encodeURIComponent(threadId)}`;
+      const body = await sendJson("PATCH", path, { open });
+      if (!isRecord(body) || !Array.isArray(body.comments)) throw notTessera(200);
+      return body as ApiThread;
     },
   };
 }

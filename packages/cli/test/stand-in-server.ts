@@ -2,11 +2,13 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import {
   type ApiChecks,
+  type ApiCommentRequest,
   type ApiEntries,
   type ApiImport,
   type ApiImportRequest,
   type ApiMemoryImportRequest,
   type ApiStatus,
+  type ApiThread,
   MEMORY_PARTS_HEADER,
   type SourcePreview,
 } from "@tessera/core/api";
@@ -42,11 +44,13 @@ export type StandIn = {
   limited: boolean;
   memory: string[];
   checks: ApiChecks[];
+  threads: ApiThread[];
   translate(lang: string, name: string, text: string, status: Tile["status"]): void;
   close(): Promise<void>;
 };
 
-const ROUTE = /^\/api\/v1\/projects\/([^/]+)\/(status|import|export|entries|memory|checks)$/;
+const ROUTE =
+  /^\/api\/v1\/projects\/([^/]+)\/(status|import|export|entries|memory|checks|comments)(?:\/([^/]+))?$/;
 
 async function bodyOf(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
@@ -152,6 +156,57 @@ function importInto(server: StandIn, file: ApiImportRequest, dryRun: boolean): A
   };
 }
 
+function answerComments(
+  server: StandIn,
+  response: ServerResponse,
+  method: string,
+  threadId: string | undefined,
+  query: URLSearchParams,
+  body: unknown,
+): void {
+  if (method === "GET") {
+    const at = Number(query.get("cursor") ?? "0");
+    const lang = query.get("lang");
+    const wanted = server.threads.filter(
+      (thread) =>
+        (query.get("state") === "all" || thread.open) && (lang === null || thread.lang === lang),
+    );
+    const nextCursor = at + 1 < wanted.length ? String(at + 1) : null;
+    send(response, 200, { threads: wanted.slice(at, at + 1), nextCursor });
+    return;
+  }
+  const said = body as ApiCommentRequest & { open?: boolean };
+  const wantedId = threadId ?? said.thread;
+  const found = server.threads.find(({ id }) => id === wantedId);
+  if (wantedId !== undefined && found === undefined) {
+    send(response, 404, { error: "This comment does not exist, or it was deleted." });
+    return;
+  }
+  if (method === "PATCH" && found !== undefined) {
+    found.open = said.open === true;
+    send(response, 200, found);
+    return;
+  }
+  const thread: ApiThread = found ?? {
+    id: `t${server.threads.length + 1}`,
+    key: said.key ?? "",
+    namespace: said.namespace ?? "default",
+    lang: said.lang ?? null,
+    open: true,
+    comments: [],
+  };
+  const commentId = `${thread.id}-${thread.comments.length + 1}`;
+  thread.comments.push({
+    id: commentId,
+    author: { kind: "key", name: "CI" },
+    text: said.text,
+    createdAt: "2026-03-01T09:00:00.000Z",
+    editedAt: null,
+  });
+  if (found === undefined) server.threads.push(thread);
+  send(response, 201, { commentId, thread });
+}
+
 function entriesFrom(server: StandIn, query: URLSearchParams): Entry[] | null {
   const lang = query.get("lang") ?? "";
   if (lang === server.project.sourceLang) {
@@ -192,6 +247,7 @@ export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<
     limited: false,
     memory: [],
     checks: [],
+    threads: [],
     translate(lang, name, text, status) {
       const tiles = server.tiles.get(lang) ?? new Map<string, Tile>();
       tiles.set(name, { text, status });
@@ -240,6 +296,10 @@ export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<
       if (route[2] === "checks") {
         const page = Number(url.searchParams.get("cursor") ?? "0");
         send(response, 200, server.checks[page] ?? { findings: [], checked: 0, nextCursor: null });
+        return;
+      }
+      if (route[2] === "comments") {
+        answerComments(server, response, request.method ?? "", route[3], url.searchParams, body);
         return;
       }
       if (route[2] === "memory") {

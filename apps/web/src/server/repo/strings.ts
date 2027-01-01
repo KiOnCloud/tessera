@@ -21,6 +21,7 @@ import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { hashSource } from "../source-hash";
 import { readChecker, readIgnored } from "./checks";
+import { countOpenThreads, type OpenThreads } from "./open-threads";
 import type { Project } from "./projects";
 import { afterCursor, type Cursor, matchingKeys, type StringFilter } from "./string-filter";
 import { readTags } from "./tags";
@@ -67,6 +68,7 @@ export type StringRow = {
   tags: string[];
   tiles: Record<string, Tile>;
   ignored: Record<string, IgnoredFinding[]>;
+  openThreads: OpenThreads;
 };
 
 export type { Cursor } from "./string-filter";
@@ -273,6 +275,38 @@ async function readCell(db: Db, keyId: string, lang: string): Promise<Cell> {
   return row ?? null;
 }
 
+export async function findKeyByName(
+  db: Db,
+  target: Project,
+  key: { name: string; namespace: string },
+): Promise<string> {
+  const [found] = await db
+    .select({ id: stringKey.id })
+    .from(stringKey)
+    .where(
+      and(
+        eq(stringKey.projectId, target.id),
+        eq(stringKey.namespace, key.namespace),
+        eq(stringKey.name, key.name),
+        isNull(stringKey.deletedAt),
+      ),
+    );
+  if (found === undefined) throw new Refusal(404, "refusal.keyGone");
+  return found.id;
+}
+
+export async function readLastWriter(
+  db: Db,
+  at: { keyId: string; lang: string | null },
+): Promise<string[]> {
+  if (at.lang === null) return [];
+  const [row] = await db
+    .select({ id: translation.updatedBy })
+    .from(translation)
+    .where(and(eq(translation.keyId, at.keyId), eq(translation.lang, at.lang)));
+  return row === undefined || row.id === null ? [] : [row.id];
+}
+
 async function applyTransition(
   db: Db,
   at: { keyId: string; lang: string },
@@ -411,17 +445,18 @@ async function readTiles(
 }
 
 async function readDetails(db: Db, target: Project, keyIds: readonly string[]) {
-  const [tiles, tags, ignored] = await Promise.all([
+  const [tiles, tags, ignored, openThreads] = await Promise.all([
     readTiles(db, target, keyIds),
     readTags(db, keyIds),
     readIgnored(db, keyIds),
+    countOpenThreads(db, keyIds),
   ]);
-  return { tiles, tags, ignored };
+  return { tiles, tags, ignored, openThreads };
 }
 
 function toStringRow(
   key: Key,
-  { tiles, tags, ignored }: Awaited<ReturnType<typeof readDetails>>,
+  { tiles, tags, ignored, openThreads }: Awaited<ReturnType<typeof readDetails>>,
 ): StringRow {
   return {
     id: key.id,
@@ -433,6 +468,7 @@ function toStringRow(
     tags: tags.get(key.id) ?? [],
     tiles: tiles.get(key.id) ?? {},
     ignored: ignored.get(key.id) ?? {},
+    openThreads: openThreads.get(key.id) ?? {},
   };
 }
 

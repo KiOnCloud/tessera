@@ -45,7 +45,7 @@ import {
 } from "~/components/strings/bulk-model";
 import { CoverageHeader } from "~/components/strings/coverage-header";
 import { EditorPanel } from "~/components/strings/editor-panel";
-import { SparkIcon } from "~/components/strings/icons";
+import { CommentIcon, SparkIcon } from "~/components/strings/icons";
 import { LanguageChips } from "~/components/strings/language-chips";
 import { languageName } from "~/components/strings/language-name";
 import { NewKeyDialog } from "~/components/strings/new-key-dialog";
@@ -201,7 +201,11 @@ function StringsPage() {
     setOpens((count) => count + 1);
     setNotice(null);
     void navigate({
-      search: (previous) => ({ ...previous, key: tile.keyId, lang: tile.lang }),
+      search: ({ thread: _left, ...previous }) => ({
+        ...previous,
+        key: tile.keyId,
+        lang: tile.lang,
+      }),
       resetScroll: false,
     });
   };
@@ -224,7 +228,14 @@ function StringsPage() {
     applyTags.cancel();
     if (tagInput.current !== null) tagInput.current.value = "";
     if (searchInput.current !== null) searchInput.current.value = "";
-    void show({ ...view, status: null, search: "", tags: "", namespace: null });
+    void show({
+      ...view,
+      status: null,
+      search: "",
+      tags: "",
+      namespace: null,
+      openComments: false,
+    });
   };
 
   useShortcut("Escape", () => void close(), view.selected !== null);
@@ -300,7 +311,11 @@ function StringsPage() {
   const keys = coverage[0]?.total ?? rows.length;
   const visible = rows.filter((row) => matchesStatus(row, view.status, shown)).length;
   const filtered =
-    view.status !== null || view.search !== "" || view.tags !== "" || view.namespace !== null;
+    view.status !== null ||
+    view.search !== "" ||
+    view.tags !== "" ||
+    view.namespace !== null ||
+    view.openComments;
   const hasNext =
     at !== null &&
     nextReviewTile(rows, shown, reviewable, at) !== null &&
@@ -406,6 +421,14 @@ function StringsPage() {
           counts={counts}
           onPick={(status: TileStatus | null) => void show({ ...view, status })}
         />
+        <Button
+          className="comments-filter"
+          aria-pressed={view.openComments}
+          onClick={() => void show({ ...view, openComments: !view.openComments })}
+        >
+          <CommentIcon />
+          {t("comments.filter")}
+        </Button>
         <span className="strings-toolbar-space" />
         {aiFill.running ? (
           <>
@@ -547,7 +570,8 @@ function StringsPage() {
           terms={terms}
           mayTranslate={at !== null && translatable.includes(at.lang)}
           mayReview={at !== null && reviewable.includes(at.lang)}
-          canManage={canManage}
+          access={access}
+          linkedThread={search.thread ?? null}
           hasNext={hasNext}
           notice={notice}
           typed={at === null ? null : (typed[tileElementId(at)] ?? null)}

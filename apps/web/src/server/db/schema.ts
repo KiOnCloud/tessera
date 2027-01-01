@@ -1,8 +1,10 @@
+import { NOTIFICATION_KINDS } from "@tessera/core/comments";
 import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
 import type { CheckId, CheckSettings } from "@tessera/core/qa/index";
 import { ORIGINS, type Origin } from "@tessera/core/status";
 import { sql } from "drizzle-orm";
 import {
+  type AnySQLiteColumn,
   index,
   integer,
   primaryKey,
@@ -415,6 +417,82 @@ export const translationEvent = sqliteTable(
     createdAt: timestamp("created_at").notNull(),
   },
   (table) => [index("translation_event_key_lang_idx").on(table.keyId, table.lang)],
+);
+
+export const comment = sqliteTable(
+  "comment",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    keyId: text("key_id")
+      .notNull()
+      .references(() => stringKey.id, { onDelete: "cascade" }),
+    lang: text("lang"),
+    threadId: text("thread_id").references((): AnySQLiteColumn => comment.id, {
+      onDelete: "cascade",
+    }),
+    text: text("text").notNull(),
+    authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
+    authorKey: text("author_key"),
+    createdAt: timestamp("created_at").notNull(),
+    editedAt: timestamp("edited_at"),
+    closedAt: timestamp("closed_at"),
+    closedById: text("closed_by_id").references(() => user.id, { onDelete: "set null" }),
+    closedByKey: text("closed_by_key"),
+  },
+  (table) => [
+    index("comment_key_idx").on(table.keyId, table.createdAt),
+    index("comment_project_idx").on(table.projectId, table.createdAt),
+    index("comment_thread_idx").on(table.threadId, table.createdAt),
+  ],
+);
+
+export const notification = sqliteTable(
+  "notification",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    commentId: text("comment_id")
+      .notNull()
+      .references(() => comment.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: NOTIFICATION_KINDS }).notNull(),
+    createdAt: timestamp("created_at").notNull(),
+    readAt: timestamp("read_at"),
+    emailAt: timestamp("email_at"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.commentId] }),
+    index("notification_user_idx").on(table.userId, table.createdAt),
+    index("notification_comment_idx").on(table.commentId),
+    index("notification_created_idx").on(table.createdAt),
+  ],
+);
+
+export const notificationSetting = sqliteTable("notification_setting", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  emailMentions: integer("email_mentions", { mode: "boolean" }).notNull().default(true),
+  emailAnswers: integer("email_answers", { mode: "boolean" }).notNull().default(true),
+});
+
+export const notificationMute = sqliteTable(
+  "notification_mute",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.projectId] }),
+    index("notification_mute_project_idx").on(table.projectId),
+  ],
 );
 
 export const aiUsage = sqliteTable(

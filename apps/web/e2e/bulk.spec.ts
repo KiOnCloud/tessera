@@ -86,7 +86,7 @@ test("undo gives back what the action changed and keeps what somebody wrote sinc
 
   await tile(page, "line.002").click();
   const editor = page.getByRole("complementary", { name: "Translation editor" });
-  await editor.getByRole("textbox").fill("Viết lại {{amount}}");
+  await editor.getByLabel("Translation", { exact: true }).fill("Viết lại {{amount}}");
   await editor.getByRole("button", { name: "Save" }).click();
   await expect(tile(page, "line.002")).toContainText("Viết lại");
   await page.keyboard.press("Escape");

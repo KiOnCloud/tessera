@@ -5,6 +5,8 @@ import { work } from "./work";
 const deps: JobDeps = {
   db: platform.db,
   storage: platform.storage,
+  mailer: platform.mailer,
+  secret: platform.env.authSecret,
   clock: () => new Date(),
 };
 

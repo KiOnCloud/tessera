@@ -14,6 +14,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { keyTag, stringKey, translation } from "../db/schema";
+import { hasOpenThread } from "./open-threads";
 import type { Project } from "./projects";
 
 export type Cursor = { name: string; id: string };
@@ -24,6 +25,7 @@ export type StringFilter = {
   search?: string;
   tags?: TagFilter | null;
   namespace?: string;
+  comments?: "open";
 };
 
 export const inJson = (column: Column, values: readonly string[]): SQL =>
@@ -93,6 +95,7 @@ export function matchingKeys(
           inTranslations,
         ),
     status === undefined ? undefined : statusCondition(status, languages),
+    filter.comments === undefined ? undefined : hasOpenThread(languages),
     ...(filter.tags ? tagConditions(filter.tags) : []),
   ];
 }

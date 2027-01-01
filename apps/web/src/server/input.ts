@@ -115,6 +115,13 @@ export function optionalWholeNumber(
   return value;
 }
 
+export function wholeNumber(value: unknown, field: Field): number {
+  const range = { min: 0, max: Number.MAX_SAFE_INTEGER };
+  const given = optionalWholeNumber(value, field, range);
+  if (given === null) throw new InputError("input.required", { field: named(field) });
+  return given;
+}
+
 export function languageList(value: unknown, field: Field, maxItems = 100): string[] {
   return parseLanguageTags(textList(value, field, maxItems));
 }

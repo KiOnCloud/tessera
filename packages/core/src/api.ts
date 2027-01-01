@@ -147,13 +147,42 @@ export type ApiChecks = {
   nextCursor: string | null;
 };
 
+export type ApiComment = {
+  id: string;
+  author: { kind: "person" } | { kind: "key"; name: string };
+  text: string;
+  createdAt: string;
+  editedAt: string | null;
+};
+
+export type ApiThread = {
+  id: string;
+  key: string;
+  namespace: string;
+  lang: string | null;
+  open: boolean;
+  comments: ApiComment[];
+};
+
+export type ApiComments = { threads: ApiThread[]; nextCursor: string | null };
+
+export type ApiCommentRequest = {
+  text: string;
+  thread?: string;
+  key?: string;
+  namespace?: string;
+  lang?: string | null;
+};
+
+export type ApiThreadSaid = { commentId: string; thread: ApiThread };
+
 export type ApiError = { error: string };
 
 export const API_KEY_HEADER = "authorization";
 
 export function apiPath(
   project: string,
-  endpoint: "status" | "import" | "export" | "entries" | "memory" | "checks",
+  endpoint: "status" | "import" | "export" | "entries" | "memory" | "checks" | "comments",
 ): string {
   return `/api/v1/projects/${encodeURIComponent(project)}/${endpoint}`;
 }

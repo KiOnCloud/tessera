@@ -1,5 +1,6 @@
 import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { HearingSection } from "~/components/account/hearing-section";
 import { readErrorParam } from "~/components/account/provider-error";
 import { WaysIn } from "~/components/account/ways-in";
 import { Button } from "~/components/ui/button";
@@ -14,6 +15,7 @@ import {
   getWaysInFn,
   renameAccountFn,
 } from "~/server/functions/account";
+import { getHearingFn } from "~/server/functions/notifications";
 import type { AccountEnd } from "~/server/repo/deletion";
 
 const appRoute = getRouteApi("/_app");
@@ -21,8 +23,12 @@ const appRoute = getRouteApi("/_app");
 export const Route = createFileRoute("/_app/account")({
   validateSearch: readErrorParam,
   loader: async () => {
-    const [end, ways] = await Promise.all([getAccountEndFn(), getWaysInFn()]);
-    return { end, ways };
+    const [end, ways, hearing] = await Promise.all([
+      getAccountEndFn(),
+      getWaysInFn(),
+      getHearingFn(),
+    ]);
+    return { end, ways, hearing };
   },
   component: AccountPage,
 });
@@ -37,7 +43,7 @@ function whatGoes(t: Translate, { alone }: AccountEnd): string {
 function AccountPage() {
   const t = useText();
   const { app } = appRoute.useRouteContext();
-  const { end, ways } = Route.useLoaderData();
+  const { end, ways, hearing } = Route.useLoaderData();
   const { error: problem } = Route.useSearch();
   const router = useRouter();
   const navigate = useNavigate();
@@ -88,6 +94,8 @@ function AccountPage() {
       </section>
 
       <WaysIn ways={ways} email={app.user.email} problem={problem} />
+
+      <HearingSection hearing={hearing} projects={app.projects} />
 
       {end.needOwner.length === 0 ? (
         <DeleteSection

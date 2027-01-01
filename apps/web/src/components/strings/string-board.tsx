@@ -69,6 +69,7 @@ const BoardRow = memo(function BoardRow(props: BoardRowProps) {
               tile={tile}
               fill={fills?.[lang] ?? null}
               syntax={syntax}
+              openThreads={row.openThreads[lang] ?? 0}
               selected={selectedLang === lang}
               dimmed={status !== null && tileStatus(tile) !== status}
               onPick={() => onPick(at)}

@@ -3,6 +3,7 @@ import { Button } from "~/components/ui/button";
 import { useText } from "~/hooks/use-text";
 import type { AppContext } from "~/server/functions/account";
 import { signOut } from "~/server/functions/account";
+import { Bell } from "./bell";
 import { LanguageSelect } from "./language-select";
 import { ProjectPicker } from "./project-picker";
 import { ThemeToggle } from "./theme-toggle";
@@ -25,6 +26,7 @@ export function TopNav({ app }: { app: AppContext }) {
       />
       <ProjectPicker projects={app.projects} />
       <div className="top-nav-account">
+        <Bell />
         <LanguageSelect />
         <ThemeToggle />
         <Link to="/account" className="top-nav-user">

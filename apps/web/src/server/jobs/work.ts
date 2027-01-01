@@ -1,3 +1,4 @@
+import { sendCommentEmails } from "../comment-emails";
 import { forgetAttempts } from "../repo/attempts";
 import {
   deleteProjectPart,
@@ -6,6 +7,7 @@ import {
   purgeOldTrash,
 } from "../repo/deletion";
 import { forgetLoginCodes } from "../repo/login-codes";
+import { forgetNotifications } from "../repo/notifications";
 import type { JobHandler, Work } from "./run";
 
 const handlers = {
@@ -20,9 +22,19 @@ const handlers = {
     await forgetAttempts(db, clock());
     return "done";
   },
+  "comment.email": sendCommentEmails,
+  "notification.forget": async (_, { db, clock }) => {
+    await forgetNotifications(db, clock());
+    return "done";
+  },
 } satisfies Record<string, JobHandler>;
 
 export const work: Work = {
   handlers,
-  repeating: { "trash.purge": 60, "operation.forget": 60, "sign-in.forget": 60 },
+  repeating: {
+    "trash.purge": 60,
+    "operation.forget": 60,
+    "sign-in.forget": 60,
+    "notification.forget": 60,
+  },
 };

@@ -13,12 +13,14 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as StopEmailsRouteImport } from './routes/stop-emails'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password.$token'
+import { Route as AppNCommentIdRouteImport } from './routes/_app/n.$commentId'
 import { Route as AppPSlugRouteImport } from './routes/_app/p.$slug'
 import { Route as AppProjectsNewRouteImport } from './routes/_app/projects.new'
 import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces.new'
@@ -34,11 +36,13 @@ import { Route as AppPSlugStringsRouteImport } from './routes/_app/p.$slug/strin
 import { Route as ApiPSlugExportRouteImport } from './routes/api/p.$slug.export'
 import { Route as ApiPSlugMemoryRouteImport } from './routes/api/p.$slug.memory'
 import { Route as ApiV1ProjectsIdChecksRouteImport } from './routes/api/v1/projects.$id.checks'
+import { Route as ApiV1ProjectsIdCommentsRouteImport } from './routes/api/v1/projects.$id.comments'
 import { Route as ApiV1ProjectsIdEntriesRouteImport } from './routes/api/v1/projects.$id.entries'
 import { Route as ApiV1ProjectsIdExportRouteImport } from './routes/api/v1/projects.$id.export'
 import { Route as ApiV1ProjectsIdImportRouteImport } from './routes/api/v1/projects.$id.import'
 import { Route as ApiV1ProjectsIdMemoryRouteImport } from './routes/api/v1/projects.$id.memory'
 import { Route as ApiV1ProjectsIdStatusRouteImport } from './routes/api/v1/projects.$id.status'
+import { Route as ApiV1ProjectsIdCommentsThreadIdRouteImport } from './routes/api/v1/projects.$id.comments.$threadId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -57,6 +61,11 @@ const SignInRoute = SignInRouteImport.update({
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StopEmailsRoute = StopEmailsRouteImport.update({
+  id: '/stop-emails',
+  path: '/stop-emails',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -88,6 +97,11 @@ const ResetPasswordTokenRoute = ResetPasswordTokenRouteImport.update({
   id: '/reset-password/$token',
   path: '/reset-password/$token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppNCommentIdRoute = AppNCommentIdRouteImport.update({
+  id: '/n/$commentId',
+  path: '/n/$commentId',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppPSlugRoute = AppPSlugRouteImport.update({
   id: '/p/$slug',
@@ -164,6 +178,11 @@ const ApiV1ProjectsIdChecksRoute = ApiV1ProjectsIdChecksRouteImport.update({
   path: '/api/v1/projects/$id/checks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1ProjectsIdCommentsRoute = ApiV1ProjectsIdCommentsRouteImport.update({
+  id: '/api/v1/projects/$id/comments',
+  path: '/api/v1/projects/$id/comments',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1ProjectsIdEntriesRoute = ApiV1ProjectsIdEntriesRouteImport.update({
   id: '/api/v1/projects/$id/entries',
   path: '/api/v1/projects/$id/entries',
@@ -189,17 +208,25 @@ const ApiV1ProjectsIdStatusRoute = ApiV1ProjectsIdStatusRouteImport.update({
   path: '/api/v1/projects/$id/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1ProjectsIdCommentsThreadIdRoute =
+  ApiV1ProjectsIdCommentsThreadIdRouteImport.update({
+    id: '/$threadId',
+    path: '/$threadId',
+    getParentRoute: () => ApiV1ProjectsIdCommentsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/stop-emails': typeof StopEmailsRoute
   '/account': typeof AppAccountRoute
   '/team': typeof AppTeamRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$token': typeof InviteTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
+  '/n/$commentId': typeof AppNCommentIdRoute
   '/p/$slug': typeof AppPSlugRouteWithChildren
   '/projects/new': typeof AppProjectsNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
@@ -215,22 +242,26 @@ export interface FileRoutesByFullPath {
   '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
   '/p/$slug/': typeof AppPSlugIndexRoute
   '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRoute
+  '/api/v1/projects/$id/comments': typeof ApiV1ProjectsIdCommentsRouteWithChildren
   '/api/v1/projects/$id/entries': typeof ApiV1ProjectsIdEntriesRoute
   '/api/v1/projects/$id/export': typeof ApiV1ProjectsIdExportRoute
   '/api/v1/projects/$id/import': typeof ApiV1ProjectsIdImportRoute
   '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
+  '/api/v1/projects/$id/comments/$threadId': typeof ApiV1ProjectsIdCommentsThreadIdRoute
 }
 export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/stop-emails': typeof StopEmailsRoute
   '/account': typeof AppAccountRoute
   '/team': typeof AppTeamRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$token': typeof InviteTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/': typeof AppIndexRoute
+  '/n/$commentId': typeof AppNCommentIdRoute
   '/projects/new': typeof AppProjectsNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -245,11 +276,13 @@ export interface FileRoutesByTo {
   '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
   '/p/$slug': typeof AppPSlugIndexRoute
   '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRoute
+  '/api/v1/projects/$id/comments': typeof ApiV1ProjectsIdCommentsRouteWithChildren
   '/api/v1/projects/$id/entries': typeof ApiV1ProjectsIdEntriesRoute
   '/api/v1/projects/$id/export': typeof ApiV1ProjectsIdExportRoute
   '/api/v1/projects/$id/import': typeof ApiV1ProjectsIdImportRoute
   '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
+  '/api/v1/projects/$id/comments/$threadId': typeof ApiV1ProjectsIdCommentsThreadIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -257,12 +290,14 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/stop-emails': typeof StopEmailsRoute
   '/_app/account': typeof AppAccountRoute
   '/_app/team': typeof AppTeamRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$token': typeof InviteTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/n/$commentId': typeof AppNCommentIdRoute
   '/_app/p/$slug': typeof AppPSlugRouteWithChildren
   '/_app/projects/new': typeof AppProjectsNewRoute
   '/_app/workspaces/new': typeof AppWorkspacesNewRoute
@@ -278,11 +313,13 @@ export interface FileRoutesById {
   '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
   '/_app/p/$slug/': typeof AppPSlugIndexRoute
   '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRoute
+  '/api/v1/projects/$id/comments': typeof ApiV1ProjectsIdCommentsRouteWithChildren
   '/api/v1/projects/$id/entries': typeof ApiV1ProjectsIdEntriesRoute
   '/api/v1/projects/$id/export': typeof ApiV1ProjectsIdExportRoute
   '/api/v1/projects/$id/import': typeof ApiV1ProjectsIdImportRoute
   '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
+  '/api/v1/projects/$id/comments/$threadId': typeof ApiV1ProjectsIdCommentsThreadIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -291,11 +328,13 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/sign-in'
     | '/sign-up'
+    | '/stop-emails'
     | '/account'
     | '/team'
     | '/api/health'
     | '/invite/$token'
     | '/reset-password/$token'
+    | '/n/$commentId'
     | '/p/$slug'
     | '/projects/new'
     | '/workspaces/new'
@@ -311,22 +350,26 @@ export interface FileRouteTypes {
     | '/api/p/$slug/memory'
     | '/p/$slug/'
     | '/api/v1/projects/$id/checks'
+    | '/api/v1/projects/$id/comments'
     | '/api/v1/projects/$id/entries'
     | '/api/v1/projects/$id/export'
     | '/api/v1/projects/$id/import'
     | '/api/v1/projects/$id/memory'
     | '/api/v1/projects/$id/status'
+    | '/api/v1/projects/$id/comments/$threadId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/forgot-password'
     | '/sign-in'
     | '/sign-up'
+    | '/stop-emails'
     | '/account'
     | '/team'
     | '/api/health'
     | '/invite/$token'
     | '/reset-password/$token'
     | '/'
+    | '/n/$commentId'
     | '/projects/new'
     | '/workspaces/new'
     | '/api/auth/$'
@@ -341,23 +384,27 @@ export interface FileRouteTypes {
     | '/api/p/$slug/memory'
     | '/p/$slug'
     | '/api/v1/projects/$id/checks'
+    | '/api/v1/projects/$id/comments'
     | '/api/v1/projects/$id/entries'
     | '/api/v1/projects/$id/export'
     | '/api/v1/projects/$id/import'
     | '/api/v1/projects/$id/memory'
     | '/api/v1/projects/$id/status'
+    | '/api/v1/projects/$id/comments/$threadId'
   id:
     | '__root__'
     | '/_app'
     | '/forgot-password'
     | '/sign-in'
     | '/sign-up'
+    | '/stop-emails'
     | '/_app/account'
     | '/_app/team'
     | '/api/health'
     | '/invite/$token'
     | '/reset-password/$token'
     | '/_app/'
+    | '/_app/n/$commentId'
     | '/_app/p/$slug'
     | '/_app/projects/new'
     | '/_app/workspaces/new'
@@ -373,11 +420,13 @@ export interface FileRouteTypes {
     | '/api/p/$slug/memory'
     | '/_app/p/$slug/'
     | '/api/v1/projects/$id/checks'
+    | '/api/v1/projects/$id/comments'
     | '/api/v1/projects/$id/entries'
     | '/api/v1/projects/$id/export'
     | '/api/v1/projects/$id/import'
     | '/api/v1/projects/$id/memory'
     | '/api/v1/projects/$id/status'
+    | '/api/v1/projects/$id/comments/$threadId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -385,6 +434,7 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  StopEmailsRoute: typeof StopEmailsRoute
   ApiHealthRoute: typeof ApiHealthRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ResetPasswordTokenRoute: typeof ResetPasswordTokenRoute
@@ -392,6 +442,7 @@ export interface RootRouteChildren {
   ApiPSlugExportRoute: typeof ApiPSlugExportRoute
   ApiPSlugMemoryRoute: typeof ApiPSlugMemoryRoute
   ApiV1ProjectsIdChecksRoute: typeof ApiV1ProjectsIdChecksRoute
+  ApiV1ProjectsIdCommentsRoute: typeof ApiV1ProjectsIdCommentsRouteWithChildren
   ApiV1ProjectsIdEntriesRoute: typeof ApiV1ProjectsIdEntriesRoute
   ApiV1ProjectsIdExportRoute: typeof ApiV1ProjectsIdExportRoute
   ApiV1ProjectsIdImportRoute: typeof ApiV1ProjectsIdImportRoute
@@ -427,6 +478,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-up'
       fullPath: '/sign-up'
       preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stop-emails': {
+      id: '/stop-emails'
+      path: '/stop-emails'
+      fullPath: '/stop-emails'
+      preLoaderRoute: typeof StopEmailsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -470,6 +528,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/reset-password/$token'
       preLoaderRoute: typeof ResetPasswordTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/n/$commentId': {
+      id: '/_app/n/$commentId'
+      path: '/n/$commentId'
+      fullPath: '/n/$commentId'
+      preLoaderRoute: typeof AppNCommentIdRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/p/$slug': {
       id: '/_app/p/$slug'
@@ -576,6 +641,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1ProjectsIdChecksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/projects/$id/comments': {
+      id: '/api/v1/projects/$id/comments'
+      path: '/api/v1/projects/$id/comments'
+      fullPath: '/api/v1/projects/$id/comments'
+      preLoaderRoute: typeof ApiV1ProjectsIdCommentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/projects/$id/entries': {
       id: '/api/v1/projects/$id/entries'
       path: '/api/v1/projects/$id/entries'
@@ -611,6 +683,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1ProjectsIdStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/projects/$id/comments/$threadId': {
+      id: '/api/v1/projects/$id/comments/$threadId'
+      path: '/$threadId'
+      fullPath: '/api/v1/projects/$id/comments/$threadId'
+      preLoaderRoute: typeof ApiV1ProjectsIdCommentsThreadIdRouteImport
+      parentRoute: typeof ApiV1ProjectsIdCommentsRoute
+    }
   }
 }
 
@@ -644,6 +723,7 @@ interface AppRouteChildren {
   AppAccountRoute: typeof AppAccountRoute
   AppTeamRoute: typeof AppTeamRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppNCommentIdRoute: typeof AppNCommentIdRoute
   AppPSlugRoute: typeof AppPSlugRouteWithChildren
   AppProjectsNewRoute: typeof AppProjectsNewRoute
   AppWorkspacesNewRoute: typeof AppWorkspacesNewRoute
@@ -653,6 +733,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAccountRoute: AppAccountRoute,
   AppTeamRoute: AppTeamRoute,
   AppIndexRoute: AppIndexRoute,
+  AppNCommentIdRoute: AppNCommentIdRoute,
   AppPSlugRoute: AppPSlugRouteWithChildren,
   AppProjectsNewRoute: AppProjectsNewRoute,
   AppWorkspacesNewRoute: AppWorkspacesNewRoute,
@@ -660,11 +741,26 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface ApiV1ProjectsIdCommentsRouteChildren {
+  ApiV1ProjectsIdCommentsThreadIdRoute: typeof ApiV1ProjectsIdCommentsThreadIdRoute
+}
+
+const ApiV1ProjectsIdCommentsRouteChildren: ApiV1ProjectsIdCommentsRouteChildren =
+  {
+    ApiV1ProjectsIdCommentsThreadIdRoute: ApiV1ProjectsIdCommentsThreadIdRoute,
+  }
+
+const ApiV1ProjectsIdCommentsRouteWithChildren =
+  ApiV1ProjectsIdCommentsRoute._addFileChildren(
+    ApiV1ProjectsIdCommentsRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   ForgotPasswordRoute: ForgotPasswordRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  StopEmailsRoute: StopEmailsRoute,
   ApiHealthRoute: ApiHealthRoute,
   InviteTokenRoute: InviteTokenRoute,
   ResetPasswordTokenRoute: ResetPasswordTokenRoute,
@@ -672,6 +768,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPSlugExportRoute: ApiPSlugExportRoute,
   ApiPSlugMemoryRoute: ApiPSlugMemoryRoute,
   ApiV1ProjectsIdChecksRoute: ApiV1ProjectsIdChecksRoute,
+  ApiV1ProjectsIdCommentsRoute: ApiV1ProjectsIdCommentsRouteWithChildren,
   ApiV1ProjectsIdEntriesRoute: ApiV1ProjectsIdEntriesRoute,
   ApiV1ProjectsIdExportRoute: ApiV1ProjectsIdExportRoute,
   ApiV1ProjectsIdImportRoute: ApiV1ProjectsIdImportRoute,

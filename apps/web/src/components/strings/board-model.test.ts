@@ -47,6 +47,7 @@ const row = (id: string, tiles: Record<string, Tile>): StringRow => ({
   tags: [],
   tiles,
   ignored: {},
+  openThreads: {},
 });
 
 const coverage = (lang: string, approved: number, review: number, total: number): Coverage => ({
@@ -83,6 +84,7 @@ test("a link restores the languages, filter, search and selected tile it names",
     search: "pay",
     tags: "ios,-old",
     namespace: null,
+    openComments: false,
     selected: { keyId: "k1", lang: "de" },
   });
   expect(toSearch(view, defaults)).toEqual({
@@ -104,6 +106,7 @@ test("an empty link shows the default view and writes nothing back", () => {
     search: "",
     tags: "",
     namespace: null,
+    openComments: false,
     selected: null,
   });
   expect(toSearch(view, defaults)).toEqual({});
@@ -119,6 +122,19 @@ test("the list is filtered by status only in the languages shown, and searched e
     status: "review",
     languages: ["vi", "ja"],
   });
+  expect(boardQuery({ ...view, openComments: true })).toEqual({
+    comments: "open",
+    languages: ["vi", "ja"],
+  });
+});
+
+test("a link to a comment opens its thread, and the filter for open comments is kept", () => {
+  const link = { key: "k1", lang: "vi", thread: "c1", comments: "open" };
+  expect(readBoardSearch(link)).toEqual(link);
+  expect(readBoardSearch({ thread: "c1", comments: "all" })).toEqual({});
+  const view = resolveView({ comments: "open" }, languages, defaults);
+  expect(view.openComments).toBe(true);
+  expect(toSearch(view, defaults)).toEqual({ comments: "open" });
 });
 
 test("hiding a language keeps project order, keeps one language, and closes its tile", () => {

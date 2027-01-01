@@ -65,6 +65,8 @@ export const listStringsFn = createServerFn({ method: "GET" })
       search: optionalText(body.search, "field.search", 200) ?? undefined,
       tags: tagFilter(body.tags),
       namespace: optionalNamespace(body.namespace),
+      comments:
+        body.comments === undefined ? undefined : oneOf(body.comments, ["open"], "field.comment"),
       cursor: cursorOf(body.cursor),
       limit:
         optionalWholeNumber(body.limit, "field.pageSize", { min: 1, max: MAX_PAGE_SIZE }) ??

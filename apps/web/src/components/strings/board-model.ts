@@ -12,8 +12,10 @@ export type BoardSearch = {
   status?: TileStatus;
   q?: string;
   tags?: string;
+  comments?: "open";
   key?: string;
   lang?: string;
+  thread?: string;
 };
 
 export type TileRef = { keyId: string; lang: string };
@@ -24,6 +26,7 @@ export type BoardView = {
   search: string;
   tags: string;
   namespace: string | null;
+  openComments: boolean;
   selected: TileRef | null;
 };
 
@@ -33,6 +36,7 @@ export type BoardQuery = {
   search?: string;
   tags?: string;
   namespace?: string;
+  comments?: "open";
 };
 
 export type BoardCounts = { approved: number; review: number; missing: number; total: number };
@@ -54,14 +58,17 @@ export function readBoardSearch(input: Record<string, unknown>): BoardSearch {
   const ns = textOf(input.ns);
   const key = textOf(input.key);
   const lang = textOf(input.lang);
+  const thread = textOf(input.thread);
   if (langs !== undefined) search.langs = langs;
   if (isStatus(input.status)) search.status = input.status;
   if (q !== undefined) search.q = q;
   if (tags !== undefined) search.tags = tags;
   if (ns !== undefined) search.ns = ns;
+  if (input.comments === "open") search.comments = "open";
   if (key !== undefined && lang !== undefined) {
     search.key = key;
     search.lang = lang;
+    if (thread !== undefined) search.thread = thread;
   }
   return search;
 }
@@ -92,6 +99,7 @@ export function resolveView(
     search: search.q ?? "",
     tags: search.tags ?? "",
     namespace: search.ns ?? null,
+    openComments: search.comments === "open",
     selected,
   };
 }
@@ -103,6 +111,7 @@ export function toSearch(view: BoardView, defaults: readonly string[]): BoardSea
   if (view.search.trim() !== "") search.q = view.search.trim();
   if (view.tags.trim() !== "") search.tags = view.tags.trim();
   if (view.namespace !== null) search.ns = view.namespace;
+  if (view.openComments) search.comments = "open";
   if (view.selected !== null) {
     search.key = view.selected.keyId;
     search.lang = view.selected.lang;
@@ -112,10 +121,9 @@ export function toSearch(view: BoardView, defaults: readonly string[]): BoardSea
 
 export function boardQuery(view: BoardView): BoardQuery {
   const query: BoardQuery = {};
-  if (view.status !== null) {
-    query.status = view.status;
-    query.languages = view.shown;
-  }
+  if (view.status !== null) query.status = view.status;
+  if (view.openComments) query.comments = "open";
+  if (view.status !== null || view.openComments) query.languages = view.shown;
   if (view.search.trim() !== "") query.search = view.search.trim();
   if (view.tags.trim() !== "") query.tags = view.tags.trim();
   if (view.namespace !== null) query.namespace = view.namespace;

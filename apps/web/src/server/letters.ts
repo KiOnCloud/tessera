@@ -1,6 +1,8 @@
 import { type Locale, type TextValues, textIn } from "~/i18n/text";
 import type { Role } from "./authz";
 import type { Mail } from "./platform";
+import type { NotificationView } from "./repo/notifications";
+import { speakerName, spokenText } from "./speech";
 
 type Line = string | { url: string; label?: string } | { code: string };
 
@@ -17,7 +19,7 @@ function asText(line: Line): string {
 }
 
 function asHtml(line: Line): string {
-  if (typeof line === "string") return `<p>${escapeHtml(line)}</p>`;
+  if (typeof line === "string") return `<p style="white-space:pre-wrap">${escapeHtml(line)}</p>`;
   if ("code" in line) {
     return `<p style="font-size:28px;letter-spacing:4px"><strong>${escapeHtml(line.code)}</strong></p>`;
   }
@@ -62,4 +64,46 @@ export function inviteLetter(
     { url: invitation.url, label: t("email.invite.accept") },
     t("email.invite.expires"),
   ]);
+}
+
+const SUBJECT_NAME_LENGTH = 60;
+
+const shortened = (text: string, length: number) =>
+  text.length > length ? `${text.slice(0, length - 1).trimEnd()}…` : text;
+
+export function commentsLetter(
+  locale: Locale,
+  to: string,
+  news: readonly NotificationView[],
+  origin: string,
+  stopUrl: string,
+): Mail {
+  const t = textIn(locale);
+  const valuesOf = ({ by, key, project }: NotificationView) => ({
+    name: shortened(speakerName(t, by), SUBJECT_NAME_LENGTH),
+    key: shortened(key, SUBJECT_NAME_LENGTH),
+    project: shortened(project, SUBJECT_NAME_LENGTH),
+  });
+  const [first] = news;
+  const subject =
+    news.length > 1 || first === undefined
+      ? t("email.comments.subjectMany", { count: news.length })
+      : t(
+          first.kind === "mention"
+            ? "email.comments.subjectMention"
+            : "email.comments.subjectAnswer",
+          valuesOf(first),
+        );
+  const lines = news.flatMap((entry): Line[] => [
+    t(
+      entry.kind === "mention" ? "email.comments.mention" : "email.comments.answer",
+      valuesOf(entry),
+    ),
+    spokenText(t, entry.parts),
+    { url: `${origin}/n/${entry.commentId}`, label: t("email.comments.open") },
+  ]);
+  return {
+    ...letter(to, subject, [...lines, { url: stopUrl, label: t("email.comments.stop") }]),
+    headers: { "List-Unsubscribe": `<${stopUrl}>` },
+  };
 }
