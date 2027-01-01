@@ -6,13 +6,14 @@ import {
   syntaxForFormat,
 } from "@tessera/core/qa/index";
 import { approve, saveDraft, tileStatus } from "@tessera/core/status";
-import { type CSSProperties, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { LanguageBadge } from "~/components/ui/language-badge";
 import { matchesShortcut } from "~/hooks/use-shortcut";
 import type { Project } from "~/server/repo/projects";
 import type { HistoryEvent, StringRow } from "~/server/repo/strings";
 import { useHistory } from "./board-data";
-import { languageColor, statusLine, type TileRef, tileOf } from "./board-model";
+import { languageTone, statusLine, type TileRef, tileOf } from "./board-model";
 import { CheckList } from "./check-list";
 import { CloseIcon, SparkIcon } from "./icons";
 import { languageName } from "./language-name";
@@ -109,7 +110,6 @@ export function EditorPanel(props: EditorPanelProps) {
   const canApprove = approved.ok && approved.history.length > 0;
   const settled = tileStatus(tile) === "approved" && draft === tile?.text;
   const offersAi = ai !== null && mayTranslate && tileStatus(tile) !== "approved";
-  const style = { "--lang": languageColor(project.languages, at.lang) } as CSSProperties;
 
   return (
     <aside
@@ -117,10 +117,11 @@ export function EditorPanel(props: EditorPanelProps) {
       data-open={open}
       aria-label="Translation editor"
       inert={!open}
-      style={style}
+      data-tone={languageTone(project.languages, at.lang)}
     >
       <div className="editor-card">
         <header className="editor-head">
+          <LanguageBadge lang={at.lang} tone={languageTone(project.languages, at.lang)} />
           <div>
             <p className="editor-language" lang={at.lang}>
               {languageName(at.lang)}

@@ -56,7 +56,7 @@ function ForgotPasswordPage() {
       >
         <Field label="Email" name="email" type="email" autoComplete="email" required />
         <FormError message={error} />
-        <Button type="submit" variant="primary" disabled={pending}>
+        <Button type="submit" variant="primary" className="btn-large" disabled={pending}>
           {pending ? "Sending…" : "Send reset link"}
         </Button>
       </form>

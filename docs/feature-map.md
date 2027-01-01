@@ -56,6 +56,7 @@ language of a project.
 | Glossary | An owner or developer adds, edits and deletes terms; everyone reads them. A term found in a source text is underlined on the board and in the Editor |
 | AI draft | Asks Claude for a first draft of one tile from the Editor, or of every missing tile from the Strings board; each draft still needs a person to approve it. Settings shows the model, this month's usage and the limit |
 | Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in, resets a forgotten password by email |
+| Theme | Sees the interface in the light or dark theme of their system, or picks the other one in the top bar; the browser remembers the pick |
 | Workspaces | Creates a workspace and switches between the workspaces they belong to |
 | Projects | Creates a project with a source language and a file format, renames it, adds and removes target languages, sees coverage per language. Removing a language hides its translations; adding it again brings them back |
 | Team | Invites members by link or email, assigns roles and languages, renews or cancels invitations, removes members |

@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { translated } from "../src/server/ai/recorded-claude";
 
-export const CLAUDE_STUB_PORT = 3190;
+export const CLAUDE_STUB_PORT = Number(process.env.E2E_PORT ?? 3100) + 90;
 export const CLAUDE_STUB_KEY = "e2e-claude-key-that-opens-nothing";
 export const MONTHLY_LIMIT = 7;
 export const STUBBORN_REPLY = "Dòng này bỏ mất tên";

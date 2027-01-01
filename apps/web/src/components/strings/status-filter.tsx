@@ -1,5 +1,4 @@
 import type { TileStatus } from "@tessera/core/status";
-import type { CSSProperties } from "react";
 import type { BoardCounts } from "./board-model";
 
 type StatusFilterProps = {
@@ -16,11 +15,9 @@ const OPTIONS: { status: TileStatus | null; label: string; count: keyof BoardCou
 ];
 
 export function StatusFilter({ status, counts, onPick }: StatusFilterProps) {
-  const index = OPTIONS.findIndex((option) => option.status === status);
   return (
-    <fieldset className="status-filter" style={{ "--index": index } as CSSProperties}>
+    <fieldset className="status-filter">
       <legend className="visually-hidden">Filter by status</legend>
-      <span className="status-filter-thumb" aria-hidden="true" />
       {OPTIONS.map((option) => (
         <button
           key={option.label}

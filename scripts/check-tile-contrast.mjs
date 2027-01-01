@@ -14,28 +14,43 @@ const languageToken = /^--color-language-\d+$/;
 
 /** @type {Pair[]} */
 const fixedPairs = [
-  { what: "missing tile label", text: ["--color-text-muted"], on: ["--color-bg"] },
+  { what: "missing tile label", text: ["--color-text-muted"], on: ["--color-fill"] },
   { what: "source card key and context", text: ["--color-text-muted"], on: ["--color-surface"] },
   { what: "source card text", text: ["--color-text"], on: ["--color-surface"] },
+  { what: "placeholder in a source card", text: ["--color-on-mark"], on: ["--color-mark"] },
+  { what: "text on the page", text: ["--color-text"], on: ["--color-bg"] },
+  { what: "quiet text on the page", text: ["--color-text-muted"], on: ["--color-bg"] },
+  { what: "quiet button", text: ["--color-text"], on: ["--color-fill-high"] },
+  { what: "main button", text: ["--color-on-primary"], on: ["--color-primary"] },
   {
-    what: "placeholder in a source card",
-    text: ["--color-text"],
-    on: ["--color-mark-on-dark", "--color-surface"],
+    what: "main button under the pointer",
+    text: ["--color-on-primary"],
+    on: ["--color-primary-hover"],
   },
-  { what: "chosen status filter", text: ["--color-bg"], on: ["--color-text"] },
-  { what: "other status filters", text: ["--color-text-muted"], on: ["--color-surface"] },
-  { what: "language chip that is off", text: ["--color-text-muted"], on: ["--color-bg"] },
-  { what: "language chip that is on", text: ["--color-text"], on: ["--color-surface-raised"] },
+  {
+    what: "current page in the navigation",
+    text: ["--color-on-primary-soft"],
+    on: ["--color-primary-soft"],
+  },
+  { what: "chosen status filter", text: ["--color-on-primary"], on: ["--color-primary"] },
+  { what: "other status filters", text: ["--color-text-soft"], on: ["--color-fill-high"] },
+  { what: "label of a field", text: ["--color-text-muted"], on: ["--color-fill"] },
+  { what: "focused field", text: ["--color-on-primary-soft"], on: ["--color-primary-soft"] },
+  { what: "language chip that is off", text: ["--color-text-muted"], on: ["--color-fill"] },
   { what: "check that passes", text: ["--color-text-soft"], on: ["--color-surface"] },
-  { what: "check that fails", text: ["--color-danger"], on: ["--color-surface"] },
+  { what: "check that fails", text: ["--color-on-danger-soft"], on: ["--color-danger-soft"] },
+  { what: "check that warns", text: ["--color-on-attention-soft"], on: ["--color-attention-soft"] },
+  { what: "error on the page", text: ["--color-danger"], on: ["--color-bg"] },
+  { what: "error on a card", text: ["--color-danger"], on: ["--color-surface"] },
+  { what: "text on ink", text: ["--color-on-ink"], on: ["--color-ink"] },
   { what: "AI drafting progress and summary", text: ["--color-text-soft"], on: ["--color-bg"] },
-  { what: "reason an AI draft was not saved", text: ["--color-danger"], on: ["--color-bg"] },
+  { what: "reason an AI draft was not saved", text: ["--color-danger"], on: ["--color-fill"] },
 ];
 
 /** @type {Pair[]} */
 const dimmablePairs = [
-  { what: "missing tile label", text: ["--color-text-muted"], on: ["--color-bg"] },
-  { what: "reason an AI draft was not saved", text: ["--color-danger"], on: ["--color-bg"] },
+  { what: "missing tile label", text: ["--color-text-muted"], on: ["--color-fill"] },
+  { what: "reason an AI draft was not saved", text: ["--color-danger"], on: ["--color-fill"] },
 ];
 
 /**
@@ -43,25 +58,49 @@ const dimmablePairs = [
  * @returns {Pair[]}
  */
 const languagePairs = (language) => [
-  { what: `review tile label in ${language}`, text: [language], on: ["--color-surface"] },
-  { what: `review tile text beside ${language}`, text: ["--color-text"], on: ["--color-surface"] },
   {
-    what: `placeholder in a review tile beside ${language}`,
-    text: ["--color-text"],
-    on: ["--color-mark-on-dark", "--color-surface"],
+    what: `review tile text on ${language}-soft`,
+    text: [`${language}-on-soft`],
+    on: [`${language}-soft`],
   },
-  { what: `approved tile text on ${language}`, text: ["--color-bg"], on: [language] },
   {
-    what: `approved tile label on ${language}`,
-    text: ["--color-on-language-muted", language],
-    on: [language],
+    what: `placeholder in a review tile on ${language}-soft`,
+    text: [`${language}-on-soft`],
+    on: ["--color-mark-on-language", `${language}-soft`],
   },
+  { what: `approved tile text on ${language}`, text: [`${language}-on`], on: [language] },
   {
     what: `placeholder in an approved tile on ${language}`,
-    text: ["--color-bg"],
+    text: [`${language}-on`],
     on: ["--color-mark-on-language", language],
   },
 ];
+
+/**
+ * @param {string} language
+ * @returns {Pair}
+ */
+const badgePair = (language) => ({
+  what: `language badge on ${language}-strong`,
+  text: [`${language}-on-strong`],
+  on: [`${language}-strong`],
+});
+
+/** @typedef {"light" | "dark"} Theme */
+
+/** @type {Theme[]} */
+const themes = ["light", "dark"];
+
+/**
+ * @param {string} value
+ * @param {Theme} theme
+ */
+export function inTheme(value, theme) {
+  const pair = /^light-dark\((#[0-9a-f]+|rgba?\([^)]*\)),\s*(#[0-9a-f]+|rgba?\([^)]*\))\)$/i.exec(
+    value,
+  );
+  return pair === null ? value : String(theme === "light" ? pair[1] : pair[2]);
+}
 
 /**
  * @param {string} css
@@ -131,18 +170,38 @@ export function contrast(one, other) {
  * @returns {Problem[]}
  */
 export function findContrastProblems(css) {
+  return themes.flatMap((theme) =>
+    findProblemsInTheme(css, theme).map((problem) => ({
+      ...problem,
+      what: `${problem.what} (${theme})`,
+    })),
+  );
+}
+
+/**
+ * @param {string} css
+ * @param {Theme} theme
+ * @returns {Problem[]}
+ */
+function findProblemsInTheme(css, theme) {
   const tokens = readTokens(css);
   /** @param {string} name */
   const color = (name) => {
     const value = tokens.get(name);
     if (value === undefined) throw new Error(`${tokensFile} does not define ${name}`);
-    return parseColor(value);
+    return parseColor(inTheme(value, theme));
   };
   const page = color("--color-bg");
-  const dimmed = Number(tokens.get("--tile-dimmed-opacity"));
-  if (!(dimmed > 0 && dimmed <= 1)) {
-    throw new Error(`${tokensFile} must define --tile-dimmed-opacity between 0 and 1`);
-  }
+  /** @param {string} name */
+  const opacityOf = (name) => {
+    const opacity = Number(tokens.get(name));
+    if (!(opacity > 0 && opacity <= 1)) {
+      throw new Error(`${tokensFile} must define ${name} between 0 and 1`);
+    }
+    return opacity;
+  };
+  const dimmed = opacityOf("--tile-dimmed-opacity");
+  const level = opacityOf("--coverage-level-opacity");
   /**
    * @param {string[]} layers
    * @param {number} opacity
@@ -158,10 +217,23 @@ export function findContrastProblems(css) {
   const ratio = (pair, opacity) =>
     contrast(flat([...pair.text, ...pair.on], opacity), flat(pair.on, opacity));
 
+  /** @param {string} language */
+  const ratioOnLevel = (language) => {
+    const filled = over({ ...color(language), a: level }, color(`${language}-soft`));
+    return contrast(color(`${language}-on-soft`), filled);
+  };
+
   const languages = [...tokens.keys()].filter((name) => languageToken.test(name));
   const tilePairs = languages.flatMap(languagePairs);
   const measured = [
-    ...[...fixedPairs, ...tilePairs].map((pair) => ({ what: pair.what, ratio: ratio(pair, 1) })),
+    ...[...fixedPairs, ...tilePairs, ...languages.map(badgePair)].map((pair) => ({
+      what: pair.what,
+      ratio: ratio(pair, 1),
+    })),
+    ...languages.map((language) => ({
+      what: `coverage of a language, filled with ${language}`,
+      ratio: ratioOnLevel(language),
+    })),
     ...[...dimmablePairs, ...tilePairs].map((pair) => ({
       what: `${pair.what}, dimmed by a status filter`,
       ratio: ratio(pair, dimmed),
@@ -180,8 +252,8 @@ function main() {
   }
   if (problems.length > 0) {
     console.error(
-      `     fix: change the colour or --tile-dimmed-opacity in ${tokensFile} until the text ` +
-        "reads on that tile; do not lower the limit",
+      `     fix: change the colour or the opacity token in ${tokensFile} until the text ` +
+        "reads on that background; do not lower the limit",
     );
     process.exit(1);
   }

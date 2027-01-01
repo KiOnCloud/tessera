@@ -8,7 +8,7 @@ import {
   defaultLanguages,
   fillOffer,
   fillSummary,
-  languageColor,
+  languageTone,
   matchesStatus,
   nextReviewTile,
   pagesWithTile,
@@ -194,14 +194,14 @@ test("a tile says where its text came from", () => {
 });
 
 test("languages take a colour by their place in the project, and a name readers know", () => {
-  expect(languageColor(languages, "vi")).toBe("var(--color-language-1)");
-  expect(languageColor(languages, "fr")).toBe("var(--color-language-5)");
+  expect(languageTone(languages, "vi")).toBe(1);
+  expect(languageTone(languages, "fr")).toBe(5);
   expect(
-    languageColor(
+    languageTone(
       Array.from({ length: 10 }, (_, index) => `l${index}`),
       "l8",
     ),
-  ).toBe("var(--color-language-1)");
+  ).toBe(1);
   expect(languageName("vi")).toBe("Tiếng Việt");
   expect(languageName("pt-BR")).toBe("Português (BR)");
   expect(languageName("tlh")).toBe("tlh");

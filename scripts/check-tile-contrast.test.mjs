@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import {
   contrast,
   findContrastProblems,
+  inTheme,
   MINIMUM_RATIO,
   parseColor,
   readTokens,
@@ -40,16 +41,31 @@ test("a language colour too dark for dark text is reported with the tile it brea
   const problems = findContrastProblems(withToken("--color-language-3", "#3a6b58"));
 
   expect(problems.map((problem) => problem.what)).toContain(
-    "approved tile text on --color-language-3",
+    "approved tile text on --color-language-3 (light)",
   );
   expect(problems.every((problem) => problem.ratio < MINIMUM_RATIO)).toBe(true);
+});
+
+test("a colour that fails in the dark theme only is reported for that theme", () => {
+  const problems = findContrastProblems(
+    withToken("--color-text-muted", "light-dark(#4b4459, #4b4459)"),
+  );
+
+  expect(problems.map((problem) => problem.what)).toContain("quiet text on the page (dark)");
+  expect(problems.map((problem) => problem.what)).not.toContain("quiet text on the page (light)");
+});
+
+test("a pair of colours is read for one theme at a time", () => {
+  expect(inTheme("light-dark(#ffffff, rgba(0, 0, 0, 0.5))", "light")).toBe("#ffffff");
+  expect(inTheme("light-dark(#ffffff, rgba(0, 0, 0, 0.5))", "dark")).toBe("rgba(0, 0, 0, 0.5)");
+  expect(inTheme("#123456", "dark")).toBe("#123456");
 });
 
 test("dimming filtered-out tiles as far as the first design did makes their text unreadable", () => {
   const problems = findContrastProblems(withToken("--tile-dimmed-opacity", "0.45"));
 
   expect(problems.map((problem) => problem.what)).toContain(
-    "missing tile label, dimmed by a status filter",
+    "missing tile label, dimmed by a status filter (light)",
   );
 });
 

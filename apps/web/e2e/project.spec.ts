@@ -56,7 +56,9 @@ test("a developer creates a project and manages its languages; a translator cann
 
   await developer.getByRole("link", { name: "Overview" }).click();
   await expect(developer.getByText("This project has no keys yet.")).toBeVisible();
-  await expect(developer.getByRole("row", { name: /^vi / })).toContainText("0%");
+  await expect(developer.getByRole("listitem").filter({ hasText: "Tiếng Việt" })).toContainText(
+    "0%",
+  );
 
   await developer.getByRole("link", { name: "Tessera" }).click();
   const card = developer.getByRole("link", { name: /Demo/ });
@@ -80,7 +82,7 @@ test("a developer creates a project and manages its languages; a translator cann
   await translator.page.getByRole("link", { name: "Settings" }).click();
   const readOnly = translator.page.getByRole("region", { name: "Target languages" });
   await expect(readOnly.getByRole("row", { name: "vi" })).toBeVisible();
-  await expect(translator.page.getByRole("button")).toHaveText(["Sign out"]);
+  await expect(translator.page.getByRole("main").getByRole("button")).toHaveCount(0);
   await translator.page.screenshot({
     path: testInfo.outputPath("project-settings-as-translator.png"),
     fullPage: true,

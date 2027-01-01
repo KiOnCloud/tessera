@@ -57,7 +57,7 @@ test("a developer maintains the glossary; a translator only reads it", async ({
   await open(translator.page, "/p/demo/glossary");
   await expect(translator.page.getByRole("row", { name: /Kopi Club/ })).toBeVisible();
   await expect(translator.page.getByRole("row", { name: /pickup/ })).toContainText("nhận tại quầy");
-  await expect(translator.page.getByRole("button")).toHaveText(["Sign out"]);
+  await expect(translator.page.getByRole("main").getByRole("button")).toHaveCount(0);
   await translator.page.screenshot({
     path: testInfo.outputPath("glossary-as-translator.png"),
     fullPage: true,

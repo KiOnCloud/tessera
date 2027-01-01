@@ -2,7 +2,7 @@ import { type TileStatus, tileStatus } from "@tessera/core/status";
 import type { Coverage, StringRow, StringsPage, Tile } from "~/server/repo/strings";
 
 export const MAX_DEFAULT_LANGUAGES = 4;
-export const LANGUAGE_COLORS = 8;
+export const LANGUAGE_TONES = 8;
 export const BOARD_STATUSES = ["missing", "review", "approved"] as const;
 
 export type BoardSearch = {
@@ -247,9 +247,8 @@ export function statusLine(tile: Tile | null): string {
   return `Edited${by}. Not approved yet.`;
 }
 
-export function languageColor(languages: readonly string[], lang: string): string {
-  const index = Math.max(languages.indexOf(lang), 0) % LANGUAGE_COLORS;
-  return `var(--color-language-${index + 1})`;
+export function languageTone(languages: readonly string[], lang: string): number {
+  return (Math.max(languages.indexOf(lang), 0) % LANGUAGE_TONES) + 1;
 }
 
 export function tileElementId(at: TileRef): string {

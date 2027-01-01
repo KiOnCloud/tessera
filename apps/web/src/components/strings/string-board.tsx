@@ -4,7 +4,7 @@ import { type TileStatus, tileStatus } from "@tessera/core/status";
 import { type CSSProperties, memo, useRef } from "react";
 import { useWhenVisible } from "~/hooks/use-when-visible";
 import type { StringRow } from "~/server/repo/strings";
-import { languageColor, matchesStatus, type TileRef, tileElementId, tileOf } from "./board-model";
+import { languageTone, matchesStatus, type TileRef, tileElementId, tileOf } from "./board-model";
 import type { FillMarks } from "./fill-model";
 import { languageName } from "./language-name";
 import { SourceCard } from "./source-card";
@@ -53,7 +53,8 @@ const BoardRow = memo(function BoardRow(props: BoardRowProps) {
             key={lang}
             className="board-cell"
             data-shown={shown.includes(lang)}
-            style={{ "--lang": languageColor(languages, lang) } as CSSProperties}
+            data-edge={shown.at(-1) === lang}
+            data-tone={languageTone(languages, lang)}
           >
             <TranslationTile
               id={tileElementId(at)}

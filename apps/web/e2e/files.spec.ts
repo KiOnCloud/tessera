@@ -94,7 +94,7 @@ test("a developer imports files, sees each change before applying it, and export
   );
 
   await page.getByRole("link", { name: "Overview" }).click();
-  await expect(page.getByRole("row", { name: /^vi / })).toContainText("33%");
+  await expect(page.getByRole("listitem").filter({ hasText: "Tiếng Việt" })).toContainText("33%");
 
   const translator = await signedIn(browser, "linh@acme.test");
   await open(translator.page, "/p/demo");

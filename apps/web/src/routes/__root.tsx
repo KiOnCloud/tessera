@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Outlet, ScriptOnce, Scripts } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { APPLY_THEME } from "~/hooks/use-theme";
 import appCss from "~/styles/app.css?url";
 import motionCss from "~/styles/motion.css?url";
 import stringsCss from "~/styles/strings.css?url";
@@ -39,11 +40,12 @@ function RootComponent() {
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body>
+        <ScriptOnce>{APPLY_THEME}</ScriptOnce>
         {children}
         <Scripts />
       </body>

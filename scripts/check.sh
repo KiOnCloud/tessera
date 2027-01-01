@@ -55,6 +55,7 @@ else
   node scripts/check-comments.mjs || failures=$((failures + 1))
   node scripts/check-guarded-entry-points.mjs || failures=$((failures + 1))
   node scripts/check-tile-contrast.mjs || failures=$((failures + 1))
+  node scripts/check-style-tokens.mjs || failures=$((failures + 1))
   node scripts/check-licence-notices.mjs || failures=$((failures + 1))
   pnpm exec vitest run --project scripts --project core --project cli --project unit || failures=$((failures + 1))
 fi

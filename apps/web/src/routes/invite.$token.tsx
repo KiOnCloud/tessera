@@ -76,7 +76,12 @@ function InvitePage() {
         {summary}
         {aiNote}
         <FormError message={accept.error} />
-        <Button variant="primary" disabled={accept.pending} onClick={() => void accept.run()}>
+        <Button
+          variant="primary"
+          className="btn-large"
+          disabled={accept.pending}
+          onClick={() => void accept.run()}
+        >
           {invite.state === "accepted" ? "Open workspace" : "Accept invitation"}
         </Button>
       </AuthCard>
@@ -127,7 +132,7 @@ function InvitePage() {
           hint="At least 10 characters."
         />
         <FormError message={register.error} />
-        <Button type="submit" variant="primary" disabled={register.pending}>
+        <Button type="submit" variant="primary" className="btn-large" disabled={register.pending}>
           {register.pending ? "Joining…" : "Create account and join"}
         </Button>
       </form>

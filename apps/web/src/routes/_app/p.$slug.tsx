@@ -7,36 +7,14 @@ export const Route = createFileRoute("/_app/p/$slug")({
   errorComponent: ProjectUnavailable,
 });
 
-const current = { "aria-current": "page" } as const;
-
 function ProjectLayout() {
-  const { project, canManage } = Route.useLoaderData();
-  const params = { slug: project.slug };
+  const { project } = Route.useLoaderData();
 
   return (
     <main className="page">
       <div className="page-heading">
         <h1>{project.name}</h1>
       </div>
-      <nav className="nav-links sub-nav" aria-label="Project">
-        <Link to="/p/$slug/strings" params={params} activeProps={current}>
-          Strings
-        </Link>
-        <Link to="/p/$slug/overview" params={params} activeProps={current}>
-          Overview
-        </Link>
-        <Link to="/p/$slug/glossary" params={params} activeProps={current}>
-          Glossary
-        </Link>
-        {canManage ? (
-          <Link to="/p/$slug/files" params={params} activeProps={current}>
-            Files
-          </Link>
-        ) : null}
-        <Link to="/p/$slug/settings" params={params} activeProps={current}>
-          Settings
-        </Link>
-      </nav>
       <Outlet />
     </main>
   );

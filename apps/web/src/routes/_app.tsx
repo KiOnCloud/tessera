@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { NavRail } from "~/components/app/nav-rail";
 import { TopNav } from "~/components/app/top-nav";
 import { getAppContext } from "~/server/functions/account";
 
@@ -22,8 +23,11 @@ function AppShell() {
   const { app } = Route.useRouteContext();
   return (
     <div className="app-shell">
-      <TopNav app={app} />
-      <Outlet />
+      <NavRail app={app} />
+      <div className="app-main">
+        <TopNav app={app} />
+        <Outlet />
+      </div>
     </div>
   );
 }

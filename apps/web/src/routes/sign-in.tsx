@@ -39,7 +39,7 @@ function SignInPage() {
           required
         />
         <FormError message={error} />
-        <Button type="submit" variant="primary" disabled={pending}>
+        <Button type="submit" variant="primary" className="btn-large" disabled={pending}>
           {pending ? "Signing in…" : "Sign in"}
         </Button>
       </form>

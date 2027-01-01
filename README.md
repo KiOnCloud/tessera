@@ -23,7 +23,7 @@ state of each one: approved, waiting for review, changed at the source, or missi
 The Editor opens beside the board. It runs the checks as you type, and a translation
 that drops a placeholder cannot be approved.
 
-![The Editor open on a Vietnamese translation that is missing a placeholder](docs/images/translation-editor.png)
+![The Editor open beside the board on a Vietnamese translation whose source changed](docs/images/translation-editor.png)
 
 Importing a file shows every change before anything is applied.
 

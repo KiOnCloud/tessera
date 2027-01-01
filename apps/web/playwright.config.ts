@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { CLAUDE_STUB_KEY, CLAUDE_STUB_PORT, MONTHLY_LIMIT } from "./e2e/claude-stub";
 
 const onWorkers = process.env.E2E_TARGET === "workers";
-const port = onWorkers ? 3200 : 3100;
+const port = Number(process.env.E2E_PORT ?? (onWorkers ? 3200 : 3100));
 const deployedUrl = process.env.E2E_BASE_URL?.replace(/\/+$/, "");
 const baseURL = deployedUrl ?? `http://localhost:${port}`;
 const inCi = Boolean(process.env.CI);
@@ -70,6 +70,12 @@ export default defineConfig({
       name: "cli",
       testMatch: "cli.spec.ts",
       dependencies: ["ai"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "appearance",
+      testMatch: "appearance.spec.ts",
+      dependencies: ["cli"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],

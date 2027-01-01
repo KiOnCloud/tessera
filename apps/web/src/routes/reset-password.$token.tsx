@@ -36,7 +36,7 @@ function ResetPasswordPage() {
           hint="At least 10 characters."
         />
         <FormError message={error} />
-        <Button type="submit" variant="primary" disabled={pending}>
+        <Button type="submit" variant="primary" className="btn-large" disabled={pending}>
           {pending ? "Saving…" : "Save password"}
         </Button>
       </form>
