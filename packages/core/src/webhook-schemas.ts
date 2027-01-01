@@ -91,6 +91,16 @@ export const WEBHOOK_DATA: {
   },
   "thread.closed": { about: "A thread was closed", data: record(threadName) },
   "thread.reopened": { about: "A thread was opened again", data: record(threadName) },
+  "publication.published": {
+    about: "An address shows another version, a new one or an earlier one that was brought back",
+    data: record({
+      id: about("The id of the publication", text()),
+      name: text(),
+      version: count,
+      texts: count,
+      files: count,
+    }),
+  },
 };
 
 export const webhookBody = (type: string, data: AnySchema): AnySchema =>
@@ -100,7 +110,7 @@ export const webhookBody = (type: string, data: AnySchema): AnySchema =>
     timestamp: moment,
     project: about("The project's address name", text()),
     by: about(
-      "api for a change made with an API key, automatic for a draft that AI or the memory made by itself",
+      "api for a change made with an API key, automatic for what Tessera did by itself, such as a draft by AI or publishing after a change",
       oneOf(["person", "api", "automatic"]),
     ),
   });

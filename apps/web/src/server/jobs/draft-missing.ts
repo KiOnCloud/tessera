@@ -1,6 +1,7 @@
 import { draftMissingTile } from "../ai/draft-cell";
 import { Refusal } from "../refusal";
 import { findProjectById } from "../repo/projects";
+import { noteChange } from "../repo/publications";
 import { listMissingTiles } from "../repo/strings";
 import type { JobHandler } from "./run";
 
@@ -30,6 +31,7 @@ export const draftMissing: JobHandler = async ({ projectId = "" }, { db, ai, fet
     const results = await Promise.allSettled(
       tiles.map((tile) => draftMissingTile({ db, ai, fetch, signal }, target, tile, clock())),
     );
+    if (results.some(({ status }) => status === "fulfilled")) await noteChange(db, target, clock());
     const refused = results.map(statusOf);
     if (refused.includes(LIMIT_REACHED)) return "done";
     if (refused.includes(UNAVAILABLE))

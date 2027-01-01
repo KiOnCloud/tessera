@@ -14,7 +14,12 @@ export type Translation = {
 export type Cell = Translation | null;
 export const TILE_STATUSES = ["missing", ...TRANSLATION_STATUSES] as const;
 export type TileStatus = (typeof TILE_STATUSES)[number];
-export type HistoryEntry = { text: string; status: TranslationStatus; origin: Origin };
+export type HistoryEntry = {
+  text: string;
+  status: TranslationStatus;
+  origin: Origin;
+  stale: boolean;
+};
 
 export type Transition =
   { ok: true; cell: Cell; history: HistoryEntry[] } | { ok: false; reason: string };
@@ -42,7 +47,7 @@ function moveTo(current: Cell, next: Translation): Transition {
   return {
     ok: true,
     cell: next,
-    history: [{ text: next.text, status: next.status, origin: next.origin }],
+    history: [{ text: next.text, status: next.status, origin: next.origin, stale: next.stale }],
   };
 }
 
@@ -85,7 +90,11 @@ export function sendBackToReview(current: Cell): Transition {
 
 export function clearTranslation(current: Cell): Transition {
   if (current === null) return { ok: true, cell: null, history: [] };
-  return { ok: true, cell: null, history: [{ text: "", status: "review", origin: "human" }] };
+  return {
+    ok: true,
+    cell: null,
+    history: [{ text: "", status: "review", origin: "human", stale: false }],
+  };
 }
 
 export function sourceChanged(current: Cell): Transition {

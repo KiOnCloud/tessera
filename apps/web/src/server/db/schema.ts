@@ -1,4 +1,6 @@
 import { NOTIFICATION_KINDS } from "@tessera/core/comments";
+import type { FormatId } from "@tessera/core/formats/types";
+import type { FileLoss } from "@tessera/core/formats/write-languages";
 import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
 import { PICTURE_TYPES } from "@tessera/core/picture";
 import type { CheckId, CheckSettings, Mistake } from "@tessera/core/qa/index";
@@ -471,6 +473,7 @@ export const translationEvent = sqliteTable(
     origin: text("origin", { enum: ORIGINS }).notNull(),
     actorId: text("actor_id"),
     createdAt: timestamp("created_at").notNull(),
+    stale: integer("stale", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [index("translation_event_key_lang_idx").on(table.keyId, table.lang)],
 );
@@ -696,6 +699,81 @@ export const webhookDelivery = sqliteTable(
     index("webhook_delivery_event_idx").on(table.eventId),
     index("webhook_delivery_created_idx").on(table.createdAt),
   ],
+);
+
+export type PublishedFile = {
+  path: string;
+  lang: string;
+  namespace: string;
+  hash: string;
+  size: number;
+};
+
+export const publication = sqliteTable(
+  "publication",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    address: text("address").notNull().unique(),
+    name: text("name").notNull(),
+    format: text("format").$type<FormatId>().notNull(),
+    languages: text("languages", { mode: "json" }).$type<string[]>(),
+    namespaces: text("namespaces", { mode: "json" }).$type<string[]>(),
+    tags: text("tags"),
+    onlyApproved: integer("only_approved", { mode: "boolean" }).notNull().default(true),
+    automatic: integer("automatic", { mode: "boolean" }).notNull().default(true),
+    changes: integer("changes").notNull().default(1),
+    changesPublished: integer("changes_published").notNull().default(0),
+    latestVersion: integer("latest_version").notNull().default(0),
+    liveVersion: integer("live_version").notNull().default(0),
+    heldUntil: timestamp("held_until"),
+    checkedAt: timestamp("checked_at"),
+    problem: text("problem"),
+    leftOut: integer("left_out").notNull().default(0),
+    leftOutSample: text("left_out_sample", { mode: "json" })
+      .$type<FileLoss[]>()
+      .notNull()
+      .default([]),
+    createdAt: timestamp("created_at").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  },
+  (table) => [
+    index("publication_project_idx").on(table.projectId, table.createdAt),
+    index("publication_checked_idx").on(table.checkedAt),
+  ],
+);
+
+export const publicationVersion = sqliteTable(
+  "publication_version",
+  {
+    publicationId: text("publication_id")
+      .notNull()
+      .references(() => publication.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    format: text("format").$type<FormatId>().notNull(),
+    files: text("files", { mode: "json" }).$type<PublishedFile[]>().notNull(),
+    texts: integer("texts").notNull(),
+    bytes: integer("bytes").notNull(),
+    changedFiles: text("changed_files", { mode: "json" }).$type<string[]>().notNull(),
+    createdAt: timestamp("created_at").notNull(),
+    by: text("published_by", { enum: ["person", "api", "automatic"] }).notNull(),
+    actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
+  },
+  (table) => [primaryKey({ columns: [table.publicationId, table.number] })],
+);
+
+export const publicationFile = sqliteTable(
+  "publication_file",
+  {
+    publicationId: text("publication_id")
+      .notNull()
+      .references(() => publication.id, { onDelete: "cascade" }),
+    hash: text("hash").notNull(),
+    sentAt: timestamp("sent_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.publicationId, table.hash] })],
 );
 
 export const connectedClient = sqliteTable(

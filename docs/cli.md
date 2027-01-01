@@ -273,6 +273,28 @@ npx tessera shots cart.empty
 Lists the screenshots of a string with their ids and, when AI may look at them,
 what it says the text means there.
 
+### publish
+
+```sh
+npx tessera publish
+```
+
+Puts the texts as they are now at every [public address](feature-map.md#publishing)
+of the project, or only at the one named with `--name`. An address that
+publishes by itself needs this only after you went back to an earlier version.
+A person who manages the project adds addresses on its Publishing page. The key
+needs the scope `write`.
+
+```sh
+npx tessera publish list
+npx tessera publish versions
+npx tessera publish back 1
+```
+
+`list` shows the addresses and whether changes wait. `versions` lists what stood
+at an address before. `back` shows one of those versions again until someone
+publishes. When the project has several addresses, say which with `--name`.
+
 ### memory
 
 ```sh

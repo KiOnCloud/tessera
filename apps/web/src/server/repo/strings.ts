@@ -432,7 +432,7 @@ export async function addMissingTranslation(
     db
       .insert(translationEvent)
       .select(
-        sql`select ${eventId}, live.id, ${lang}, ${text}, 'review', ${origin}, null, ${at} ${whileMissing}`,
+        sql`select ${eventId}, live.id, ${lang}, ${text}, 'review', ${origin}, null, ${at}, 0 ${whileMissing}`,
       ),
     ...announce(db, target, {
       event: {

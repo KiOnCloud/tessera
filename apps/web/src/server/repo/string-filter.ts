@@ -57,7 +57,7 @@ const hasTag = (patterns: TagPatterns): SQL =>
     sql`(select 1 from ${keyTag} where ${keyTag.keyId} = ${stringKey.id} and ${tagIs(patterns)})`,
   );
 
-function tagConditions({ any, none }: TagFilter): SQL[] {
+export function tagConditions({ any, none }: TagFilter): SQL[] {
   return [
     ...(isEmptyPattern(any) ? [] : [hasTag(any)]),
     ...(isEmptyPattern(none) ? [] : [not(hasTag(none))]),

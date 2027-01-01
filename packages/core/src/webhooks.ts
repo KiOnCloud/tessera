@@ -11,6 +11,7 @@ export const WEBHOOK_EVENTS = [
   "comment.created",
   "thread.closed",
   "thread.reopened",
+  "publication.published",
 ] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENTS)[number];
 
@@ -62,6 +63,10 @@ export type WebhookEvent =
     }
   | { type: "comment.created"; data: ThreadName & { comment: string; text: string } }
   | { type: "thread.closed" | "thread.reopened"; data: ThreadName }
+  | {
+      type: "publication.published";
+      data: { id: string; name: string; version: number; texts: number; files: number };
+    }
   | { type: typeof WEBHOOK_TEST; data: { message: string } };
 
 export type WebhookBody = WebhookEvent & {

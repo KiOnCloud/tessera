@@ -62,9 +62,10 @@ The agent is offered only the tools it may use:
 | `change_many`, `list_operations`, `undo_change` | Actions on many strings, and Undo for 24 hours |
 | `delete_strings`, `list_trash`, `restore_strings`, `purge_trash` | Deleting keys and getting them back |
 | `import_file`, `export_file` | Text files |
+| `list_publications`, `list_versions`, `publish_texts`, `go_back_to_version` | The [public addresses](feature-map.md#publishing) |
 | `list_notifications`, `mark_notifications_read` | Your inbox |
 
-A tool that deletes, changes much or counts towards the monthly AI limit answers
+A tool that deletes, publishes, changes much or counts towards the monthly AI limit answers
 first with what it would do and does nothing. It acts only when it is called again with `confirm: true`. The
 agent decides that, so set your agent to ask you before it uses such a tool.
 

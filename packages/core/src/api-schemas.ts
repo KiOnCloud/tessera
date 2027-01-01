@@ -28,6 +28,8 @@ import {
   type ApiMemoryImportRequest,
   type ApiOperations,
   type ApiProjects,
+  type ApiPublication,
+  type ApiPublications,
   type ApiPurged,
   type ApiRestored,
   type ApiStatus,
@@ -43,6 +45,7 @@ import {
   type ApiTranslationSaved,
   type ApiTrash,
   type ApiUndone,
+  type ApiVersions,
   CONTEXT_LENGTH,
   type EveryLanguagePreview,
   type FileNotes,
@@ -160,10 +163,12 @@ export const importRequest: Schema<ApiImportRequest> = named(
   either(...importOf({ text: fileMembers.text }), ...importOf({ base64: fileMembers.base64 })),
 );
 
-const loss: Schema<FormatLoss> = named(
-  "FormatLoss",
-  record({ name: text(), effect: oneOf(["left-out", "altered", "kept"]), reason: text() }),
-);
+const lossMembers = {
+  name: text(),
+  effect: oneOf(["left-out", "altered", "kept"]),
+  reason: text(),
+};
+const loss: Schema<FormatLoss> = named("FormatLoss", record(lossMembers));
 const fileNotes = {
   filename: text(),
   namespace,
@@ -317,6 +322,59 @@ export const screenshot: Schema<ApiScreenshot> = named(
 export const screenshots: Schema<ApiScreenshots> = named(
   "Screenshots",
   record({ screenshots: list(screenshot) }),
+);
+
+const publishedBy = oneOf(["person", "api", "automatic"]);
+export const publication: Schema<ApiPublication> = named(
+  "Publication",
+  record({
+    id: text(),
+    name: text(),
+    url: about("The public address. index.json under it lists the files", text()),
+    format: oneOf(FORMAT_IDS),
+    languages: about("null for every language, the source included", nullable(list(text()))),
+    namespaces: about("null for every namespace", nullable(list(text()))),
+    tags: about("The keys it takes, as a tag filter such as ios,-draft", nullable(text())),
+    onlyApproved: about("false: texts to review go out too", yesNo),
+    automatic: about("A change goes out by itself", yesNo),
+    liveVersion: about("The version at the address. 0 before the first", count),
+    latestVersion: about(
+      "The newest version. When it is not the live one, an earlier one was brought back and stays until someone publishes",
+      count,
+    ),
+    waiting: about("Texts changed since the newest version", yesNo),
+    publishedAt: nullable(moment),
+    texts: count,
+    files: list(
+      record({ path: text(), url: text(), lang: text(), namespace: text(), size: count }),
+    ),
+    leftOut: about("Texts that the format cannot hold", sampleOf(record({ lang, ...lossMembers }))),
+    problem: about(
+      "Why the last change did not go out. empty: no text matches, so the version before stays",
+      nullable(text()),
+    ),
+  }),
+);
+export const publications: Schema<ApiPublications> = named(
+  "Publications",
+  record({ publications: list(publication) }),
+);
+export const publicationVersions: Schema<ApiVersions> = named(
+  "PublicationVersions",
+  record({
+    versions: list(
+      record({
+        number: count,
+        live: yesNo,
+        createdAt: moment,
+        by: publishedBy,
+        texts: count,
+        bytes: count,
+        files: count,
+        changedFiles: about("Up to 20 files that differ from the version before", list(text())),
+      }),
+    ),
+  }),
 );
 
 export const proofreadRequest: Schema<ApiProofreadRequest> = named(

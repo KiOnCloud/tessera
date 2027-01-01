@@ -8,9 +8,11 @@ import * as schema from "../db/schema";
 import { createDirectoryStorage } from "./directory-storage";
 import type { Mailer, Platform } from "./index";
 import { createNodeOutbound, createNodeReader } from "./outbound-node";
+import { createReadLimit } from "./read-limit";
 import { readSettings } from "./settings";
 import { backUpBeforeMigrating } from "./sqlite-backup";
 
+const READS_PER_MINUTE = 1200;
 const databaseUrl = process.env.DATABASE_URL ?? "file:./data/tessera.db";
 const storageFolder = process.env.STORAGE_DIR ?? "./data/files";
 const migrationsFolder = process.env.MIGRATIONS_DIR ?? "./drizzle";
@@ -47,6 +49,8 @@ export const platform: Platform = {
   storage: createDirectoryStorage(storageFolder),
   sendOutbound: createNodeOutbound(settings.webhookPrivateHosts),
   readOutbound: createNodeReader([]),
+  sharedCache: null,
+  allowsRead: createReadLimit(READS_PER_MINUTE, () => Date.now()),
   afterResponse: (task) => {
     task.catch(() => {
       console.error("background task failed");

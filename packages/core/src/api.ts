@@ -379,6 +379,57 @@ export type ApiScreenshot = {
 
 export type ApiScreenshots = { screenshots: ApiScreenshot[] };
 
+export type ApiPublishedFile = {
+  path: string;
+  url: string;
+  lang: string;
+  namespace: string;
+  size: number;
+};
+
+export type ApiPublication = {
+  id: string;
+  name: string;
+  url: string;
+  format: FormatId;
+  languages: string[] | null;
+  namespaces: string[] | null;
+  tags: string | null;
+  onlyApproved: boolean;
+  automatic: boolean;
+  liveVersion: number;
+  latestVersion: number;
+  waiting: boolean;
+  publishedAt: string | null;
+  texts: number;
+  files: ApiPublishedFile[];
+  leftOut: Sample<FileLoss>;
+  problem: string | null;
+};
+
+export type ApiPublications = { publications: ApiPublication[] };
+
+export type ApiVersion = {
+  number: number;
+  live: boolean;
+  createdAt: string;
+  by: "person" | "api" | "automatic";
+  texts: number;
+  bytes: number;
+  files: number;
+  changedFiles: string[];
+};
+
+export type ApiVersions = { versions: ApiVersion[] };
+
+export type LiveIndex = {
+  version: number;
+  publishedAt: string;
+  sourceLanguage: string;
+  languages: string[];
+  files: { path: string; lang: string; namespace: string; hash: string }[];
+};
+
 export type ApiTags = { tags: { tag: string; keys: number }[] };
 
 export type ApiTermRequest = {
@@ -428,7 +479,11 @@ export function apiPath(
     | "checks/proofread"
     | "comments"
     | "keys"
-    | `keys/${string}/screenshots`,
+    | `keys/${string}/screenshots`
+    | "publications"
+    | `publications/${string}/publish`
+    | `publications/${string}/versions`
+    | `publications/${string}/versions/${number}/live`,
 ): string {
   return `/api/v1/projects/${encodeURIComponent(project)}/${endpoint}`;
 }

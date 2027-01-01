@@ -22,7 +22,7 @@ describe("saving a draft", () => {
     expect(saveDraft(null, "Xin chào")).toEqual({
       ok: true,
       cell: draft,
-      history: [{ text: "Xin chào", status: "review", origin: "human" }],
+      history: [{ text: "Xin chào", status: "review", stale: false, origin: "human" }],
     });
   });
 
@@ -65,7 +65,7 @@ describe("approving", () => {
     expect(approve(aiDraft, allowed)).toEqual({
       ok: true,
       cell: { ...aiDraft, status: "approved" },
-      history: [{ text: "Xin chào", status: "approved", origin: "ai" }],
+      history: [{ text: "Xin chào", status: "approved", stale: false, origin: "ai" }],
     });
   });
 
@@ -120,7 +120,7 @@ describe("changing the source", () => {
     expect(sourceChanged(approved)).toEqual({
       ok: true,
       cell: { ...approved, status: "review", stale: true },
-      history: [{ text: "Xin chào", status: "review", origin: "human" }],
+      history: [{ text: "Xin chào", status: "review", stale: true, origin: "human" }],
     });
   });
 

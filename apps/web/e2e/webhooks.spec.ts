@@ -30,10 +30,12 @@ test("a receiver hears of changes in signed messages, and a person sees what did
   await expect(section(page)).toContainText("This project has no webhooks.");
 
   await section(page).getByRole("button", { name: "Add a webhook" }).click();
-  await section(page).getByLabel("Address").fill("http://169.254.169.254/latest/meta-data");
+  await section(page)
+    .getByLabel("Address", { exact: true })
+    .fill("http://169.254.169.254/latest/meta-data");
   await section(page).getByRole("button", { name: "Create webhook" }).click();
   await expect(section(page).getByRole("alert")).toContainText("169.254.169.254");
-  await section(page).getByLabel("Address").fill(RECEIVER_URL);
+  await section(page).getByLabel("Address", { exact: true }).fill(RECEIVER_URL);
   await section(page).getByLabel("A key was added").uncheck();
   await page.screenshot({ path: testInfo.outputPath("new-webhook.png"), fullPage: true });
   await section(page).getByRole("button", { name: "Create webhook" }).click();
@@ -49,7 +51,7 @@ test("a receiver hears of changes in signed messages, and a person sees what did
   await expect(page.locator("body")).not.toContainText(secret);
 
   const item = section(page).getByRole("listitem", { name: RECEIVER_URL });
-  await expect(item).toContainText("On · 9 events");
+  await expect(item).toContainText("On · 10 events");
   await item.getByRole("button", { name: "Send a test" }).click();
   await expect.poll(() => receiver.received.map(typeOf)).toEqual(["webhook.test"]);
   const deliveries = item.getByRole("table");

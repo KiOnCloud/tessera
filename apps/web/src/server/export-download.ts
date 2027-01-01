@@ -19,7 +19,7 @@ const CONTENT_TYPES: Record<string, string> = {
   stringsdict: "application/xml; charset=utf-8",
 };
 
-const contentTypeOf = (format: FormatId) =>
+export const contentTypeOf = (format: FormatId) =>
   CONTENT_TYPES[fileAdapterFor(format).extension] ?? "text/plain; charset=utf-8";
 
 const attachment = (name: string) => ({ "content-disposition": `attachment; filename="${name}"` });

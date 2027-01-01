@@ -10,6 +10,7 @@ import {
   type ApiLoginState,
   type ApiMemoryImportRequest,
   type ApiNotification,
+  type ApiPublication,
   type ApiScreenshot,
   type ApiStatus,
   type ApiThread,
@@ -53,6 +54,7 @@ export type StandIn = {
   unread: number;
   reads: unknown[];
   screenshots: ApiScreenshot[];
+  publications: ApiPublication[];
   threads: ApiThread[];
   logins: ApiLoginState[];
   notifications: ApiNotification[];
@@ -62,7 +64,7 @@ export type StandIn = {
 };
 
 const ROUTE =
-  /^\/api\/v1\/projects\/([^/]+)\/(status|import|export|entries|memory|checks|comments|keys)(?:\/([^/]+)(?:\/screenshots)?)?$/;
+  /^\/api\/v1\/projects\/([^/]+)\/(status|import|export|entries|memory|checks|comments|keys|publications)(?:\/([^/]+)(?:\/(?:screenshots|publish|versions(?:\/(\d+)\/live)?))?)?$/;
 
 async function bodyOf(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
@@ -72,6 +74,40 @@ async function bodyOf(request: IncomingMessage): Promise<unknown> {
   }
   const text = Buffer.concat(chunks).toString("utf8");
   return text === "" ? null : JSON.parse(text);
+}
+
+function answerPublications(
+  server: StandIn,
+  response: ServerResponse,
+  method: string,
+  id: string | undefined,
+  version: string | undefined,
+): void {
+  const at = server.publications.findIndex((publication) => publication.id === id);
+  const found = server.publications[at];
+  if (found === undefined) {
+    send(response, 200, { publications: server.publications });
+    return;
+  }
+  if (method === "GET") {
+    const versions = Array.from({ length: found.latestVersion }, (_, index) => ({
+      number: found.latestVersion - index,
+      live: found.latestVersion - index === found.liveVersion,
+      createdAt: "2026-03-01T09:00:00.000Z",
+      by: "automatic",
+      texts: found.texts,
+      bytes: 10,
+      files: found.files.length,
+      changedFiles: [],
+    }));
+    send(response, 200, { versions });
+    return;
+  }
+  const latestVersion = found.latestVersion + (version === undefined ? 1 : 0);
+  const liveVersion = version === undefined ? latestVersion : Number(version);
+  const changed = { ...found, latestVersion, liveVersion, waiting: false };
+  server.publications[at] = changed;
+  send(response, 200, changed);
 }
 
 function send(response: ServerResponse, status: number, body: unknown, headers = {}): void {
@@ -313,6 +349,7 @@ export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<
     unread: 0,
     reads: [],
     screenshots: [],
+    publications: [],
     threads: [],
     logins: [],
     notifications: [],
@@ -404,6 +441,10 @@ export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<
           return;
         }
         send(response, 200, { screenshots: server.screenshots });
+        return;
+      }
+      if (route[2] === "publications") {
+        answerPublications(server, response, request.method ?? "", route[3], route[4]);
         return;
       }
       if (route[2] === "comments") {

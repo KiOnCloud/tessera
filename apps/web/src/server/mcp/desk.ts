@@ -1,11 +1,12 @@
 import { type AnySchema, type JsonSchema, problemsWith } from "@tessera/core/json-schema";
-import { type Caller, takeSeat } from "../api-auth";
+import { type Caller, type Seat, takeSeat } from "../api-auth";
 import { readProjects } from "../api-personal";
 import { type ProjectAction, RULES, scopesFor } from "../authz";
 import { toBase64 } from "../base64";
 import type { Db } from "../platform";
 import type { AiSettings } from "../platform/settings";
 import type { FileStorage, StoredFile } from "../platform/storage";
+import type { Project } from "../repo/projects";
 import { ShownError } from "../shown-error";
 import type { Desk, ToolAnswer } from "./protocol";
 import { TOOLS, type Tool, type Visit, WithPicture } from "./tools";
@@ -18,7 +19,7 @@ export type DeskSettings = {
   ai: AiSettings;
   fetch?: typeof fetch;
   clock: () => Date;
-  afterChange: (action: ProjectAction) => void;
+  afterChange: (action: ProjectAction, target: Project) => void;
 };
 
 const SHARED = "#/components/schemas/";
@@ -61,6 +62,8 @@ export function standingAlone({ json, names }: AnySchema): object {
   return JSON.parse(JSON.stringify(written).replaceAll(SHARED, INSIDE)) as object;
 }
 
+const DESTROYS: readonly Tool["effect"][] = ["change", "publish", "delete"];
+
 const described = (tool: Tool) => ({
   name: tool.name,
   title: tool.title,
@@ -70,7 +73,7 @@ const described = (tool: Tool) => ({
   annotations: {
     title: tool.title,
     readOnlyHint: tool.effect === "read",
-    destructiveHint: tool.effect === "change" || tool.effect === "delete",
+    destructiveHint: DESTROYS.includes(tool.effect),
     idempotentHint: tool.effect === "read",
     openWorldHint: false,
   },
@@ -103,17 +106,20 @@ export function openDesk(settings: DeskSettings, caller: Caller): Desk {
   const { db, storage, origin, emailOrigin, ai, fetch, clock, afterChange } = settings;
   const usable = TOOLS.filter((tool) => mayUse(caller, tool));
 
-  const visitFor = ({ action }: Tool): Visit => {
+  const visitFor = ({ action }: Tool, enter: (seat: Seat) => void): Visit => {
     const now = clock();
     return {
       db,
       storage,
+      origin,
       proofreading: { db, ai, fetch },
       caller,
       now,
       seat: async (projectRef) => {
         if (!isProjectAction(action)) throw new Error(`${action} is not about a project`);
-        return takeSeat(db, caller, projectRef ?? (await onlyProject()), action, now);
+        const seat = await takeSeat(db, caller, projectRef ?? (await onlyProject()), action, now);
+        enter(seat);
+        return seat;
       },
       talk: ({ project, author }) => ({ db, project, by: author, emailOrigin, now }),
     };
@@ -140,10 +146,16 @@ export function openDesk(settings: DeskSettings, caller: Caller): Desk {
     const problems = problemsWith(args, tool.input.json, tool.input.names, "arguments");
     if (problems.length > 0) return failed(problems.slice(0, 5).join("\n"));
     try {
-      const result = await tool.run(visitFor(tool), args as never);
+      let entered: Project | null = null;
+      const visit = visitFor(tool, ({ project }) => {
+        entered = project;
+      });
+      const result = await tool.run(visit, args as never);
       const picture = result instanceof WithPicture ? [imageOf(result.file)] : [];
       const answer = result instanceof WithPicture ? result.answer : result;
-      if (tool.effect !== "read" && isProjectAction(tool.action)) afterChange(tool.action);
+      if (tool.effect !== "read" && isProjectAction(tool.action) && entered !== null) {
+        afterChange(tool.action, entered);
+      }
       return {
         content: [{ type: "text", text: JSON.stringify(answer) }, ...picture],
         structuredContent: answer,

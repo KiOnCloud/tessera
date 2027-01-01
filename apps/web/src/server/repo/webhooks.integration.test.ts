@@ -11,6 +11,7 @@ import { say, setClosed, type Talk } from "../talk";
 import { applySourceImport, applyTranslationImport } from "./files";
 import { changeKeys, changeTiles, undoOperation } from "./operations";
 import { createProject } from "./projects";
+import { createPublication, goBackTo, publishNow } from "./publications";
 import { approveTranslation, createKey, deleteKey, saveTranslation, updateSource } from "./strings";
 import { restoreKeys } from "./trash";
 import {
@@ -257,6 +258,38 @@ describe("what is announced", () => {
     );
     expect(JSON.stringify(heard())).not.toContain(actorId);
     expect(JSON.stringify(heard())).not.toContain("tessera.test");
+  });
+
+  test("an address that shows other texts is announced, also when an earlier version comes back", async () => {
+    const { db, project, actorId, deps, add, run, heard } = await setUp();
+    const by = { actorId, now };
+    await createKey(db, project, { name: "a", sourceText: "A" }, actorId, now);
+    await add(["publication.published"]);
+    const input = {
+      name: "Web",
+      format: "json-flat",
+      languages: null,
+      namespaces: null,
+      tags: null,
+      onlyApproved: true,
+      automatic: true,
+    } as const;
+    const id = await createPublication(deps, project, input, by);
+    await publishNow(deps, project, id, by);
+    await createKey(db, project, { name: "b", sourceText: "B" }, actorId, now);
+    await publishNow(deps, project, id, { actorId: null, now });
+    await goBackTo(db, project, id, 1, by);
+    await goBackTo(db, project, id, 1, by);
+    await run();
+
+    const first = { id, name: "Web", version: 1, texts: 1, files: 3 };
+    expect(heard().map(({ data, by: who }) => ({ ...data, who }))).toEqual(
+      expect.arrayContaining([
+        { ...first, who: "person" },
+        { ...first, version: 2, texts: 2, who: "api" },
+      ]),
+    );
+    expect(heard()).toHaveLength(3);
   });
 
   test("only active webhooks of this project that want the event hear of it", async () => {

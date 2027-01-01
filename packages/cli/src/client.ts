@@ -13,11 +13,15 @@ import {
   type ApiMemoryImportRequest,
   type ApiProofread,
   type ApiProofreadRequest,
+  type ApiPublication,
+  type ApiPublications,
   type ApiScreenshot,
   type ApiScreenshots,
   type ApiStatus,
   type ApiThread,
   type ApiThreadSaid,
+  type ApiVersion,
+  type ApiVersions,
   apiPath,
   MEMORY_PARTS_HEADER,
 } from "@tessera/core/api";
@@ -51,6 +55,10 @@ export type Client = {
   keyId(key: string, namespace: string | undefined): Promise<string>;
   screenshots(keyId: string): Promise<ApiScreenshot[]>;
   addScreenshot(keyId: string, picture: Picture): Promise<ApiScreenshot>;
+  publications(): Promise<ApiPublication[]>;
+  publish(id: string): Promise<ApiPublication>;
+  versions(id: string): Promise<ApiVersion[]>;
+  goBackTo(id: string, version: number): Promise<ApiPublication>;
   importMemory(file: ApiMemoryImportRequest): Promise<ApiMemoryImport>;
   exportMemory(part: number): Promise<{ text: string; parts: number }>;
   comments(query: CommentsQuery): Promise<ApiComments>;
@@ -169,6 +177,12 @@ export function createClient(settings: ClientSettings): Client {
       ),
     );
 
+  async function publicationAfter(path: string): Promise<ApiPublication> {
+    const body = await json(await request(path, { method: "POST" }));
+    if (!isRecord(body) || !Array.isArray(body.files)) throw notTessera(200);
+    return body as ApiPublication;
+  }
+
   return {
     async status() {
       const body = await json(
@@ -256,6 +270,26 @@ export function createClient(settings: ClientSettings): Client {
       const body = await json(response);
       if (!isRecord(body) || typeof body.id !== "string") throw notTessera(200);
       return body as ApiScreenshot;
+    },
+    async publications() {
+      const path = apiPath(settings.project, "publications");
+      const body = await json(await request(path, { method: "GET" }));
+      if (!isRecord(body) || !Array.isArray(body.publications)) throw notTessera(200);
+      return (body as ApiPublications).publications;
+    },
+    async publish(id) {
+      return publicationAfter(apiPath(settings.project, `publications/${id}/publish`));
+    },
+    async versions(id) {
+      const path = apiPath(settings.project, `publications/${id}/versions`);
+      const body = await json(await request(path, { method: "GET" }));
+      if (!isRecord(body) || !Array.isArray(body.versions)) throw notTessera(200);
+      return (body as ApiVersions).versions;
+    },
+    async goBackTo(id, version) {
+      return publicationAfter(
+        apiPath(settings.project, `publications/${id}/versions/${version}/live`),
+      );
     },
     async importMemory(file) {
       const response = await request(apiPath(settings.project, "memory"), {

@@ -11,6 +11,7 @@ import {
   GlossaryIcon,
   OverviewIcon,
   ProjectsIcon,
+  PublishingIcon,
   SettingsIcon,
   StringsIcon,
   TeamIcon,
@@ -47,6 +48,11 @@ function ProjectLinks({ slug, showsFiles }: { slug: string; showsFiles: boolean 
       {showsFiles ? (
         <Link to="/p/$slug/files" params={params} className="rail-link" activeProps={current}>
           <RailLabel icon={<FilesIcon />}>{t("nav.files")}</RailLabel>
+        </Link>
+      ) : null}
+      {showsFiles ? (
+        <Link to="/p/$slug/publishing" params={params} className="rail-link" activeProps={current}>
+          <RailLabel icon={<PublishingIcon />}>{t("nav.publishing")}</RailLabel>
         </Link>
       ) : null}
       <Link to="/p/$slug/activity" params={params} className="rail-link" activeProps={current}>

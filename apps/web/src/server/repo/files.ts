@@ -42,7 +42,7 @@ import { announce } from "./webhook-events";
 
 const STRING_KEY_COLUMNS = 11;
 const TRANSLATION_COLUMNS = 9;
-const EVENT_COLUMNS = 8;
+const EVENT_COLUMNS = 9;
 
 type EveryLanguageResult = Omit<Extract<ImportResult, { kind: "every-language" }>, "kind">;
 

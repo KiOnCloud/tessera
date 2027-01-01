@@ -17,14 +17,17 @@ import {
   type LanguageEntries,
   writeLanguages,
 } from "@tessera/core/formats/write-languages";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
+import type { TagFilter } from "@tessera/core/tags";
+import { and, eq, isNull, not, type SQL, sql } from "drizzle-orm";
 import { untranslated } from "~/i18n/text";
-import { stringKey, translation } from "../db/schema";
+import { stringKey, translation, translationEvent } from "../db/schema";
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { storedLayouts } from "./file-layouts";
 import { listNamespaces } from "./namespaces";
 import type { Project } from "./projects";
+import { tagConditions } from "./string-filter";
 
 export type ExportOptions = {
   languages: readonly string[];
@@ -32,9 +35,22 @@ export type ExportOptions = {
   missing: "empty" | "omit";
   namespace?: string;
   format?: FormatId;
+  tags?: TagFilter | null;
+  keepsLastApproved?: true;
 };
 
-export type ExportedFile = { name: string; format: FormatId; data: FileData; losses: FileLoss[] };
+export type ExportedFile = {
+  name: string;
+  format: FormatId;
+  data: FileData;
+  losses: FileLoss[];
+  languages: string[];
+  texts: number;
+};
+
+type KeysWanted = Pick<ExportOptions, "tags"> & { namespace: string };
+type TextsWanted = KeysWanted &
+  Pick<ExportOptions, "onlyApproved" | "missing" | "keepsLastApproved"> & { lang: string };
 
 type ExportedKey = Entry & { id: string; meta?: JsonMember[] };
 
@@ -55,14 +71,15 @@ const layoutFor = (lang: string, layout: Layout): Layout => ({
   tail: [],
 });
 
-const liveKeys = (target: Project, namespace: string) =>
+const liveKeys = (target: Project, { namespace, tags }: KeysWanted) =>
   and(
     eq(stringKey.projectId, target.id),
     eq(stringKey.namespace, namespace),
     isNull(stringKey.deletedAt),
+    ...(tags ? tagConditions(tags) : []),
   );
 
-async function readKeys(db: Db, target: Project, namespace: string): Promise<ExportedKey[]> {
+async function readKeys(db: Db, target: Project, wanted: KeysWanted): Promise<ExportedKey[]> {
   const rows = await db
     .select({
       id: stringKey.id,
@@ -72,7 +89,7 @@ async function readKeys(db: Db, target: Project, namespace: string): Promise<Exp
       meta: stringKey.meta,
     })
     .from(stringKey)
-    .where(liveKeys(target, namespace))
+    .where(liveKeys(target, wanted))
     .orderBy(sql`${stringKey.position} is null`, stringKey.position, stringKey.name);
   return rows.map(({ id, name, sourceText, context, meta }) => ({
     id,
@@ -83,33 +100,75 @@ async function readKeys(db: Db, target: Project, namespace: string): Promise<Exp
   }));
 }
 
+const LATER = sql`later`;
+const laterThan = (also: SQL) =>
+  sql`exists (select 1 from ${translationEvent} ${LATER}
+    where ${LATER}.key_id = ${translationEvent.keyId} and ${LATER}.lang = ${translationEvent.lang}
+      and (${LATER}.created_at, ${LATER}.rowid) > (${translationEvent.createdAt}, ${translationEvent}.rowid)
+      and ${also})`;
+
+async function readLastApproved(
+  db: Db,
+  target: Project,
+  wanted: TextsWanted,
+): Promise<Map<string, string>> {
+  const rows = await db
+    .select({ keyId: translationEvent.keyId, text: translationEvent.text })
+    .from(translationEvent)
+    .innerJoin(stringKey, eq(stringKey.id, translationEvent.keyId))
+    .innerJoin(
+      translation,
+      and(
+        eq(translation.keyId, translationEvent.keyId),
+        eq(translation.lang, translationEvent.lang),
+      ),
+    )
+    .where(
+      and(
+        liveKeys(target, wanted),
+        eq(translationEvent.lang, wanted.lang),
+        eq(translationEvent.status, "approved"),
+        eq(translation.status, "review"),
+        not(laterThan(sql`${LATER}.status = 'approved'`)),
+        not(
+          laterThan(
+            sql`${LATER}.status = 'review' and ${LATER}.stale = 0
+              and ${LATER}.text in (${translationEvent.text}, '')`,
+          ),
+        ),
+      ),
+    );
+  return new Map(rows.map(({ keyId, text }) => [keyId, text]));
+}
+
 async function readTranslations(
   db: Db,
   target: Project,
-  namespace: string,
-  lang: string,
-  onlyApproved: boolean,
+  wanted: TextsWanted,
 ): Promise<Map<string, string>> {
   const cells = await db
     .select({ keyId: translation.keyId, text: translation.text, status: translation.status })
     .from(translation)
     .innerJoin(stringKey, eq(stringKey.id, translation.keyId))
-    .where(and(liveKeys(target, namespace), eq(translation.lang, lang)));
-  return new Map(
-    cells
-      .filter((cell) => !onlyApproved || cell.status === "approved")
-      .map((cell) => [cell.keyId, cell.text]),
-  );
+    .where(and(liveKeys(target, wanted), eq(translation.lang, wanted.lang)));
+  const current = cells
+    .filter((cell) => !wanted.onlyApproved || cell.status === "approved")
+    .map((cell): [string, string] => [cell.keyId, cell.text]);
+  const earlier =
+    wanted.onlyApproved && wanted.keepsLastApproved
+      ? await readLastApproved(db, target, wanted)
+      : [];
+  return new Map([...earlier, ...current]);
 }
 
 async function entriesOf(
   db: Db,
   target: Project,
   keys: readonly ExportedKey[],
-  query: { namespace: string; lang: string; onlyApproved: boolean; missing: "empty" | "omit" },
+  query: TextsWanted,
 ): Promise<Entry[]> {
   if (query.lang === target.sourceLang) return keys.map(({ id: _id, ...entry }) => entry);
-  const texts = await readTranslations(db, target, query.namespace, query.lang, query.onlyApproved);
+  const texts = await readTranslations(db, target, query);
   return keys.flatMap(({ id, name }) => {
     const text = texts.get(id) ?? (query.missing === "empty" ? "" : undefined);
     return text === undefined ? [] : [{ name, text }];
@@ -149,7 +208,7 @@ export async function readEntries(
 ): Promise<Entry[]> {
   requireProjectLanguages(target, [query.lang]);
   await wantedNamespaces(db, target, query.namespace);
-  const keys = await readKeys(db, target, query.namespace);
+  const keys = await readKeys(db, target, query);
   const entries = await entriesOf(db, target, keys, { ...query, missing: "omit" });
   return entries.map(({ name, text, context }) => ({
     name,
@@ -167,20 +226,25 @@ function written<Result>(write: () => Result): Result {
   }
 }
 
+const contentOf = (held: readonly LanguageEntries[]) => ({
+  languages: held.map(({ lang }) => lang),
+  texts: held.reduce((total, { entries }) => total + entries.length, 0),
+});
+
 async function exportNamespace(
   db: Db,
   target: Project,
   options: ExportOptions & { namespace: string; format: FormatId },
   storedLayout: string | undefined,
 ): Promise<ExportedFile[]> {
-  const { format, namespace, onlyApproved } = options;
+  const { format } = options;
   const { sourceLang } = target;
-  const keys = await readKeys(db, target, namespace);
+  const keys = await readKeys(db, target, options);
   const missing = isFileFormatId(format) ? options.missing : "omit";
   const languages: LanguageEntries[] = [];
   for (const lang of options.languages) {
-    const query = { namespace, lang, onlyApproved, missing };
-    languages.push({ lang, entries: await entriesOf(db, target, keys, query) });
+    const entries = await entriesOf(db, target, keys, { ...options, lang, missing });
+    languages.push({ lang, entries });
   }
 
   if (isFileFormatId(format)) {
@@ -193,6 +257,7 @@ async function exportNamespace(
         adapter.serialize(entries, lang === sourceLang ? layout : layoutFor(lang, layout)),
       ),
       losses: [],
+      ...contentOf([{ lang, entries }]),
     }));
   }
 
@@ -202,6 +267,7 @@ async function exportNamespace(
     name: fileNameFor(format, held[0]?.lang ?? sourceLang, sourceLang),
     format,
     ...written(() => writeLanguages(format, null, { sourceLang, source, languages: held })),
+    ...contentOf(held),
   }));
 }
 
@@ -219,6 +285,46 @@ export async function exportProject(
     const query = { ...options, namespace, format };
     for (const file of await exportNamespace(db, target, query, layouts.get(namespace))) {
       files.push(wanted.length === 1 ? file : { ...file, name: `${namespace}/${file.name}` });
+    }
+  }
+  return files;
+}
+
+export type PublishedContent = ExportedFile & { lang: string; namespace: string };
+
+export async function exportForPublishing(
+  db: Db,
+  target: Project,
+  wanted: {
+    languages: readonly string[] | null;
+    namespaces: readonly string[] | null;
+    tags: TagFilter | null;
+    onlyApproved: boolean;
+    format: FormatId;
+  },
+  mostFiles: number,
+): Promise<PublishedContent[]> {
+  const known = [target.sourceLang, ...target.languages];
+  const languages = known.filter((lang) => wanted.languages?.includes(lang) ?? true);
+  const namespaces = (await listNamespaces(db, target))
+    .map(({ namespace }) => namespace)
+    .filter((namespace) => wanted.namespaces?.includes(namespace) ?? true);
+  if (languages.length * namespaces.length > mostFiles) {
+    throw new Refusal(409, "refusal.tooManyFilesToPublish", { max: mostFiles });
+  }
+  const layouts = await storedLayouts(db, target, wanted.format);
+  const files: PublishedContent[] = [];
+  for (const namespace of namespaces) {
+    const query = {
+      ...wanted,
+      languages,
+      namespace,
+      missing: "omit",
+      keepsLastApproved: true,
+    } as const;
+    for (const file of await exportNamespace(db, target, query, layouts.get(namespace))) {
+      const name = namespace === DEFAULT_NAMESPACE ? file.name : `${namespace}/${file.name}`;
+      files.push({ ...file, name, namespace, lang: file.languages[0] ?? target.sourceLang });
     }
   }
   return files;

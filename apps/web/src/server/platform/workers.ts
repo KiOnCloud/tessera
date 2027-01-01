@@ -6,6 +6,8 @@ import type { Mailer, Platform } from "./index";
 import { createFetchOutbound, createFetchReader } from "./outbound-fetch";
 import { readSettings } from "./settings";
 
+const edgeCache = (caches as unknown as { default: Cache }).default;
+
 const settings = readSettings({
   BETTER_AUTH_SECRET: bindings.BETTER_AUTH_SECRET,
   APP_URL: bindings.APP_URL,
@@ -42,6 +44,11 @@ export const platform: Platform = {
   storage: createBucketStorage(bindings.FILES),
   sendOutbound: createFetchOutbound(settings.webhookPrivateHosts),
   readOutbound: createFetchReader([]),
+  sharedCache: {
+    match: (url) => edgeCache.match(url),
+    put: (url, response) => edgeCache.put(url, response),
+  },
+  allowsRead: async (network) => (await bindings.LIVE_LIMITER.limit({ key: network })).success,
   afterResponse: (task) => waitUntil(task),
   everyMinute: () => {},
 };

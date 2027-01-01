@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
-import { open, signedIn } from "./helpers";
+import { addPublication, open, signedIn } from "./helpers";
 
 const LONG_SCENARIO_MS = 180_000;
 const NEEDS_A_PERSON = ["login", "logout", "inbox", "mcp"];
@@ -239,7 +239,17 @@ test("every tessera command in docs/cli.md runs against the server", async ({
   expect(every.filter(needsPerson)).toHaveLength(NEEDS_A_PERSON.length);
   const documented = every.filter((line) => !needsPerson(line));
   expect(documented.join("\n")).not.toMatch(/["'$`\\]/);
-  for (const command of ["init", "push", "pull", "status", "check", "comments", "shot", "memory"]) {
+  for (const command of [
+    "init",
+    "push",
+    "pull",
+    "status",
+    "check",
+    "comments",
+    "shot",
+    "publish",
+    "memory",
+  ]) {
     expect(documented.some((line) => line.startsWith(`npx tessera ${command}`))).toBe(true);
   }
   expect(documented.filter((line) => line.includes("--url ")).join("\n")).toContain(server);
@@ -252,6 +262,7 @@ test("every tessera command in docs/cli.md runs against the server", async ({
   await expect(developer.page).toHaveURL(/\/p\/my-app\/settings$/);
   const key = await createKey(developer.page, "Docs");
   const picture = await developer.page.screenshot();
+  await addPublication(developer.page, "my-app", "Web app");
   await developer.context.close();
 
   const repository = await mkdtemp(join(tmpdir(), "tessera-docs-"));

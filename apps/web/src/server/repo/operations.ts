@@ -216,7 +216,8 @@ function tileStatements(
       .select(sql`select ${field("eventId")}, ${field("keyId")}, ${field("lang")},
         coalesce(${field("change.after.text")}, ''),
         coalesce(${field("change.after.status")}, 'review'),
-        coalesce(${field("change.after.origin")}, 'human'), ${ref.actorId}, ${ref.now.getTime()}
+        coalesce(${field("change.after.origin")}, 'human'), ${ref.actorId}, ${ref.now.getTime()},
+        coalesce(${field("change.after.stale")}, 0)
       from json_each(${payload}) planned where ${stillAsRead}`),
     db.delete(translation).where(sql`(key_id, lang) in (
       select ${field("keyId")}, ${field("lang")} from json_each(${payload}) planned
@@ -702,7 +703,8 @@ export async function undoOperation(
       .insert(translationEvent)
       .select(sql`select lower(hex(randomblob(16))), item.key_id, item.lang,
         coalesce(${part("before.text")}, ''), coalesce(${part("before.status")}, 'review'),
-        coalesce(${part("before.origin")}, 'human'), ${request.actorId}, ${at}
+        coalesce(${part("before.origin")}, 'human'), ${request.actorId}, ${at},
+        coalesce(${part("before.stale")}, 0)
       from operation_item item where ${restoring} and ${part("kind")} = 'tile'`),
     db.delete(translation).where(sql`(key_id, lang) in (
       select item.key_id, item.lang from operation_item item

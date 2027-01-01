@@ -1113,6 +1113,15 @@ code {
   color: var(--color-text-soft);
 }
 
+.preview-list summary::after {
+  content: "▾";
+  margin-left: 6px;
+}
+
+.preview-list[open] summary::after {
+  content: "▴";
+}
+
 .preview-list ul {
   max-height: 260px;
   margin: 0;
@@ -1248,6 +1257,44 @@ code {
 
 .webhook-events .check-field {
   margin: 0;
+}
+
+.webhook h3 {
+  margin: 0;
+}
+
+.versions {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.versions li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.versions + .muted {
+  margin-top: 12px;
+}
+
+.version-about {
+  display: grid;
+  min-width: 0;
+}
+
+.version-files {
+  overflow-wrap: anywhere;
+}
+
+.version-live {
+  color: var(--color-text-soft);
+  font-weight: 600;
 }
 
 .stack-form {
@@ -1540,4 +1587,8 @@ code {
   .bell-panel {
     inset: 76px 12px auto auto;
   }
+}
+
+.webhook .field:not(:hover, :focus-within) {
+  background: var(--color-surface);
 }

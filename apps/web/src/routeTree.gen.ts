@@ -38,12 +38,14 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1InboxRouteImport } from './routes/api/v1/inbox'
 import { Route as ApiV1OpenapiDotjsonRouteImport } from './routes/api/v1/openapi[.]json'
 import { Route as ApiV1ProjectsRouteImport } from './routes/api/v1/projects'
+import { Route as LiveAddressSplatRouteImport } from './routes/live.$address.$'
 import { Route as AppPSlugIndexRouteImport } from './routes/_app/p.$slug/index'
 import { Route as AppPSlugActivityRouteImport } from './routes/_app/p.$slug/activity'
 import { Route as AppPSlugChecksRouteImport } from './routes/_app/p.$slug/checks'
 import { Route as AppPSlugFilesRouteImport } from './routes/_app/p.$slug/files'
 import { Route as AppPSlugGlossaryRouteImport } from './routes/_app/p.$slug/glossary'
 import { Route as AppPSlugOverviewRouteImport } from './routes/_app/p.$slug/overview'
+import { Route as AppPSlugPublishingRouteImport } from './routes/_app/p.$slug/publishing'
 import { Route as AppPSlugSettingsRouteImport } from './routes/_app/p.$slug/settings'
 import { Route as AppPSlugStringsRouteImport } from './routes/_app/p.$slug/strings'
 import { Route as ApiPSlugExportRouteImport } from './routes/api/p.$slug.export'
@@ -63,6 +65,7 @@ import { Route as ApiV1ProjectsIdImportRouteImport } from './routes/api/v1/proje
 import { Route as ApiV1ProjectsIdKeysRouteImport } from './routes/api/v1/projects.$id.keys'
 import { Route as ApiV1ProjectsIdMemoryRouteImport } from './routes/api/v1/projects.$id.memory'
 import { Route as ApiV1ProjectsIdOperationsRouteImport } from './routes/api/v1/projects.$id.operations'
+import { Route as ApiV1ProjectsIdPublicationsRouteImport } from './routes/api/v1/projects.$id.publications'
 import { Route as ApiV1ProjectsIdStatusRouteImport } from './routes/api/v1/projects.$id.status'
 import { Route as ApiV1ProjectsIdTagsRouteImport } from './routes/api/v1/projects.$id.tags'
 import { Route as ApiV1ProjectsIdTrashRouteImport } from './routes/api/v1/projects.$id.trash'
@@ -77,9 +80,12 @@ import { Route as ApiV1ProjectsIdTrashPurgeRouteImport } from './routes/api/v1/p
 import { Route as ApiV1ProjectsIdTrashRestoreRouteImport } from './routes/api/v1/projects.$id.trash.restore'
 import { Route as ApiV1ProjectsIdKeysKeyIdScreenshotsRouteImport } from './routes/api/v1/projects.$id.keys.$keyId.screenshots'
 import { Route as ApiV1ProjectsIdOperationsOperationIdUndoRouteImport } from './routes/api/v1/projects.$id.operations.$operationId.undo'
+import { Route as ApiV1ProjectsIdPublicationsPublicationIdPublishRouteImport } from './routes/api/v1/projects.$id.publications.$publicationId.publish'
+import { Route as ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteImport } from './routes/api/v1/projects.$id.publications.$publicationId.versions'
 import { Route as ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteImport } from './routes/api/v1/projects.$id.keys.$keyId.translations.$lang'
 import { Route as ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRouteImport } from './routes/api/v1/projects.$id.keys.$keyId.translations.$lang.history'
 import { Route as ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRouteImport } from './routes/api/v1/projects.$id.keys.$keyId.translations.$lang.suggestions'
+import { Route as ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRouteImport } from './routes/api/v1/projects.$id.publications.$publicationId.versions.$version.live'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -228,6 +234,11 @@ const ApiV1ProjectsRoute = ApiV1ProjectsRouteImport.update({
   path: '/api/v1/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LiveAddressSplatRoute = LiveAddressSplatRouteImport.update({
+  id: '/live/$address/$',
+  path: '/live/$address/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppPSlugIndexRoute = AppPSlugIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -256,6 +267,11 @@ const AppPSlugGlossaryRoute = AppPSlugGlossaryRouteImport.update({
 const AppPSlugOverviewRoute = AppPSlugOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
+  getParentRoute: () => AppPSlugRoute,
+} as any)
+const AppPSlugPublishingRoute = AppPSlugPublishingRouteImport.update({
+  id: '/publishing',
+  path: '/publishing',
   getParentRoute: () => AppPSlugRoute,
 } as any)
 const AppPSlugSettingsRoute = AppPSlugSettingsRouteImport.update({
@@ -354,6 +370,12 @@ const ApiV1ProjectsIdOperationsRoute =
     path: '/$id/operations',
     getParentRoute: () => ApiV1ProjectsRoute,
   } as any)
+const ApiV1ProjectsIdPublicationsRoute =
+  ApiV1ProjectsIdPublicationsRouteImport.update({
+    id: '/$id/publications',
+    path: '/$id/publications',
+    getParentRoute: () => ApiV1ProjectsRoute,
+  } as any)
 const ApiV1ProjectsIdStatusRoute = ApiV1ProjectsIdStatusRouteImport.update({
   id: '/$id/status',
   path: '/$id/status',
@@ -435,6 +457,18 @@ const ApiV1ProjectsIdOperationsOperationIdUndoRoute =
     path: '/$operationId/undo',
     getParentRoute: () => ApiV1ProjectsIdOperationsRoute,
   } as any)
+const ApiV1ProjectsIdPublicationsPublicationIdPublishRoute =
+  ApiV1ProjectsIdPublicationsPublicationIdPublishRouteImport.update({
+    id: '/$publicationId/publish',
+    path: '/$publicationId/publish',
+    getParentRoute: () => ApiV1ProjectsIdPublicationsRoute,
+  } as any)
+const ApiV1ProjectsIdPublicationsPublicationIdVersionsRoute =
+  ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteImport.update({
+    id: '/$publicationId/versions',
+    path: '/$publicationId/versions',
+    getParentRoute: () => ApiV1ProjectsIdPublicationsRoute,
+  } as any)
 const ApiV1ProjectsIdKeysKeyIdTranslationsLangRoute =
   ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteImport.update({
     id: '/translations/$lang',
@@ -453,6 +487,15 @@ const ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute =
     path: '/suggestions',
     getParentRoute: () => ApiV1ProjectsIdKeysKeyIdTranslationsLangRoute,
   } as any)
+const ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute =
+  ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRouteImport.update(
+    {
+      id: '/$version/live',
+      path: '/$version/live',
+      getParentRoute: () =>
+        ApiV1ProjectsIdPublicationsPublicationIdVersionsRoute,
+    } as any,
+  )
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -483,11 +526,13 @@ export interface FileRoutesByFullPath {
   '/api/v1/inbox': typeof ApiV1InboxRouteWithChildren
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
   '/api/v1/projects': typeof ApiV1ProjectsRouteWithChildren
+  '/live/$address/$': typeof LiveAddressSplatRoute
   '/p/$slug/activity': typeof AppPSlugActivityRoute
   '/p/$slug/checks': typeof AppPSlugChecksRoute
   '/p/$slug/files': typeof AppPSlugFilesRoute
   '/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/p/$slug/overview': typeof AppPSlugOverviewRoute
+  '/p/$slug/publishing': typeof AppPSlugPublishingRoute
   '/p/$slug/settings': typeof AppPSlugSettingsRoute
   '/p/$slug/strings': typeof AppPSlugStringsRoute
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
@@ -508,6 +553,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/projects/$id/keys': typeof ApiV1ProjectsIdKeysRouteWithChildren
   '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
   '/api/v1/projects/$id/operations': typeof ApiV1ProjectsIdOperationsRouteWithChildren
+  '/api/v1/projects/$id/publications': typeof ApiV1ProjectsIdPublicationsRouteWithChildren
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
   '/api/v1/projects/$id/tags': typeof ApiV1ProjectsIdTagsRoute
   '/api/v1/projects/$id/trash': typeof ApiV1ProjectsIdTrashRouteWithChildren
@@ -522,9 +568,12 @@ export interface FileRoutesByFullPath {
   '/api/v1/projects/$id/trash/restore': typeof ApiV1ProjectsIdTrashRestoreRoute
   '/api/v1/projects/$id/keys/$keyId/screenshots': typeof ApiV1ProjectsIdKeysKeyIdScreenshotsRoute
   '/api/v1/projects/$id/operations/$operationId/undo': typeof ApiV1ProjectsIdOperationsOperationIdUndoRoute
+  '/api/v1/projects/$id/publications/$publicationId/publish': typeof ApiV1ProjectsIdPublicationsPublicationIdPublishRoute
+  '/api/v1/projects/$id/publications/$publicationId/versions': typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteWithChildren
   '/api/v1/projects/$id/keys/$keyId/translations/$lang': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren
   '/api/v1/projects/$id/keys/$keyId/translations/$lang/history': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute
   '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute
+  '/api/v1/projects/$id/publications/$publicationId/versions/$version/live': typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute
 }
 export interface FileRoutesByTo {
   '/connect': typeof ConnectRoute
@@ -554,11 +603,13 @@ export interface FileRoutesByTo {
   '/api/v1/inbox': typeof ApiV1InboxRouteWithChildren
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
   '/api/v1/projects': typeof ApiV1ProjectsRouteWithChildren
+  '/live/$address/$': typeof LiveAddressSplatRoute
   '/p/$slug/activity': typeof AppPSlugActivityRoute
   '/p/$slug/checks': typeof AppPSlugChecksRoute
   '/p/$slug/files': typeof AppPSlugFilesRoute
   '/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/p/$slug/overview': typeof AppPSlugOverviewRoute
+  '/p/$slug/publishing': typeof AppPSlugPublishingRoute
   '/p/$slug/settings': typeof AppPSlugSettingsRoute
   '/p/$slug/strings': typeof AppPSlugStringsRoute
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
@@ -579,6 +630,7 @@ export interface FileRoutesByTo {
   '/api/v1/projects/$id/keys': typeof ApiV1ProjectsIdKeysRouteWithChildren
   '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
   '/api/v1/projects/$id/operations': typeof ApiV1ProjectsIdOperationsRouteWithChildren
+  '/api/v1/projects/$id/publications': typeof ApiV1ProjectsIdPublicationsRouteWithChildren
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
   '/api/v1/projects/$id/tags': typeof ApiV1ProjectsIdTagsRoute
   '/api/v1/projects/$id/trash': typeof ApiV1ProjectsIdTrashRouteWithChildren
@@ -593,9 +645,12 @@ export interface FileRoutesByTo {
   '/api/v1/projects/$id/trash/restore': typeof ApiV1ProjectsIdTrashRestoreRoute
   '/api/v1/projects/$id/keys/$keyId/screenshots': typeof ApiV1ProjectsIdKeysKeyIdScreenshotsRoute
   '/api/v1/projects/$id/operations/$operationId/undo': typeof ApiV1ProjectsIdOperationsOperationIdUndoRoute
+  '/api/v1/projects/$id/publications/$publicationId/publish': typeof ApiV1ProjectsIdPublicationsPublicationIdPublishRoute
+  '/api/v1/projects/$id/publications/$publicationId/versions': typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteWithChildren
   '/api/v1/projects/$id/keys/$keyId/translations/$lang': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren
   '/api/v1/projects/$id/keys/$keyId/translations/$lang/history': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute
   '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute
+  '/api/v1/projects/$id/publications/$publicationId/versions/$version/live': typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -628,11 +683,13 @@ export interface FileRoutesById {
   '/api/v1/inbox': typeof ApiV1InboxRouteWithChildren
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
   '/api/v1/projects': typeof ApiV1ProjectsRouteWithChildren
+  '/live/$address/$': typeof LiveAddressSplatRoute
   '/_app/p/$slug/activity': typeof AppPSlugActivityRoute
   '/_app/p/$slug/checks': typeof AppPSlugChecksRoute
   '/_app/p/$slug/files': typeof AppPSlugFilesRoute
   '/_app/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/_app/p/$slug/overview': typeof AppPSlugOverviewRoute
+  '/_app/p/$slug/publishing': typeof AppPSlugPublishingRoute
   '/_app/p/$slug/settings': typeof AppPSlugSettingsRoute
   '/_app/p/$slug/strings': typeof AppPSlugStringsRoute
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
@@ -653,6 +710,7 @@ export interface FileRoutesById {
   '/api/v1/projects/$id/keys': typeof ApiV1ProjectsIdKeysRouteWithChildren
   '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
   '/api/v1/projects/$id/operations': typeof ApiV1ProjectsIdOperationsRouteWithChildren
+  '/api/v1/projects/$id/publications': typeof ApiV1ProjectsIdPublicationsRouteWithChildren
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
   '/api/v1/projects/$id/tags': typeof ApiV1ProjectsIdTagsRoute
   '/api/v1/projects/$id/trash': typeof ApiV1ProjectsIdTrashRouteWithChildren
@@ -667,9 +725,12 @@ export interface FileRoutesById {
   '/api/v1/projects/$id/trash/restore': typeof ApiV1ProjectsIdTrashRestoreRoute
   '/api/v1/projects/$id/keys/$keyId/screenshots': typeof ApiV1ProjectsIdKeysKeyIdScreenshotsRoute
   '/api/v1/projects/$id/operations/$operationId/undo': typeof ApiV1ProjectsIdOperationsOperationIdUndoRoute
+  '/api/v1/projects/$id/publications/$publicationId/publish': typeof ApiV1ProjectsIdPublicationsPublicationIdPublishRoute
+  '/api/v1/projects/$id/publications/$publicationId/versions': typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteWithChildren
   '/api/v1/projects/$id/keys/$keyId/translations/$lang': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren
   '/api/v1/projects/$id/keys/$keyId/translations/$lang/history': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute
   '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute
+  '/api/v1/projects/$id/publications/$publicationId/versions/$version/live': typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -702,11 +763,13 @@ export interface FileRouteTypes {
     | '/api/v1/inbox'
     | '/api/v1/openapi.json'
     | '/api/v1/projects'
+    | '/live/$address/$'
     | '/p/$slug/activity'
     | '/p/$slug/checks'
     | '/p/$slug/files'
     | '/p/$slug/glossary'
     | '/p/$slug/overview'
+    | '/p/$slug/publishing'
     | '/p/$slug/settings'
     | '/p/$slug/strings'
     | '/api/p/$slug/export'
@@ -727,6 +790,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$id/keys'
     | '/api/v1/projects/$id/memory'
     | '/api/v1/projects/$id/operations'
+    | '/api/v1/projects/$id/publications'
     | '/api/v1/projects/$id/status'
     | '/api/v1/projects/$id/tags'
     | '/api/v1/projects/$id/trash'
@@ -741,9 +805,12 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$id/trash/restore'
     | '/api/v1/projects/$id/keys/$keyId/screenshots'
     | '/api/v1/projects/$id/operations/$operationId/undo'
+    | '/api/v1/projects/$id/publications/$publicationId/publish'
+    | '/api/v1/projects/$id/publications/$publicationId/versions'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang/history'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions'
+    | '/api/v1/projects/$id/publications/$publicationId/versions/$version/live'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/connect'
@@ -773,11 +840,13 @@ export interface FileRouteTypes {
     | '/api/v1/inbox'
     | '/api/v1/openapi.json'
     | '/api/v1/projects'
+    | '/live/$address/$'
     | '/p/$slug/activity'
     | '/p/$slug/checks'
     | '/p/$slug/files'
     | '/p/$slug/glossary'
     | '/p/$slug/overview'
+    | '/p/$slug/publishing'
     | '/p/$slug/settings'
     | '/p/$slug/strings'
     | '/api/p/$slug/export'
@@ -798,6 +867,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$id/keys'
     | '/api/v1/projects/$id/memory'
     | '/api/v1/projects/$id/operations'
+    | '/api/v1/projects/$id/publications'
     | '/api/v1/projects/$id/status'
     | '/api/v1/projects/$id/tags'
     | '/api/v1/projects/$id/trash'
@@ -812,9 +882,12 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$id/trash/restore'
     | '/api/v1/projects/$id/keys/$keyId/screenshots'
     | '/api/v1/projects/$id/operations/$operationId/undo'
+    | '/api/v1/projects/$id/publications/$publicationId/publish'
+    | '/api/v1/projects/$id/publications/$publicationId/versions'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang/history'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions'
+    | '/api/v1/projects/$id/publications/$publicationId/versions/$version/live'
   id:
     | '__root__'
     | '/_app'
@@ -846,11 +919,13 @@ export interface FileRouteTypes {
     | '/api/v1/inbox'
     | '/api/v1/openapi.json'
     | '/api/v1/projects'
+    | '/live/$address/$'
     | '/_app/p/$slug/activity'
     | '/_app/p/$slug/checks'
     | '/_app/p/$slug/files'
     | '/_app/p/$slug/glossary'
     | '/_app/p/$slug/overview'
+    | '/_app/p/$slug/publishing'
     | '/_app/p/$slug/settings'
     | '/_app/p/$slug/strings'
     | '/api/p/$slug/export'
@@ -871,6 +946,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$id/keys'
     | '/api/v1/projects/$id/memory'
     | '/api/v1/projects/$id/operations'
+    | '/api/v1/projects/$id/publications'
     | '/api/v1/projects/$id/status'
     | '/api/v1/projects/$id/tags'
     | '/api/v1/projects/$id/trash'
@@ -885,9 +961,12 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$id/trash/restore'
     | '/api/v1/projects/$id/keys/$keyId/screenshots'
     | '/api/v1/projects/$id/operations/$operationId/undo'
+    | '/api/v1/projects/$id/publications/$publicationId/publish'
+    | '/api/v1/projects/$id/publications/$publicationId/versions'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang/history'
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions'
+    | '/api/v1/projects/$id/publications/$publicationId/versions/$version/live'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -912,6 +991,7 @@ export interface RootRouteChildren {
   ApiV1InboxRoute: typeof ApiV1InboxRouteWithChildren
   ApiV1OpenapiDotjsonRoute: typeof ApiV1OpenapiDotjsonRoute
   ApiV1ProjectsRoute: typeof ApiV1ProjectsRouteWithChildren
+  LiveAddressSplatRoute: typeof LiveAddressSplatRoute
   ApiPSlugExportRoute: typeof ApiPSlugExportRoute
   ApiPSlugMemoryRoute: typeof ApiPSlugMemoryRoute
   ApiV1LoginCollectRoute: typeof ApiV1LoginCollectRoute
@@ -1126,6 +1206,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/live/$address/$': {
+      id: '/live/$address/$'
+      path: '/live/$address/$'
+      fullPath: '/live/$address/$'
+      preLoaderRoute: typeof LiveAddressSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/p/$slug/': {
       id: '/_app/p/$slug/'
       path: '/'
@@ -1166,6 +1253,13 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/p/$slug/overview'
       preLoaderRoute: typeof AppPSlugOverviewRouteImport
+      parentRoute: typeof AppPSlugRoute
+    }
+    '/_app/p/$slug/publishing': {
+      id: '/_app/p/$slug/publishing'
+      path: '/publishing'
+      fullPath: '/p/$slug/publishing'
+      preLoaderRoute: typeof AppPSlugPublishingRouteImport
       parentRoute: typeof AppPSlugRoute
     }
     '/_app/p/$slug/settings': {
@@ -1301,6 +1395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1ProjectsIdOperationsRouteImport
       parentRoute: typeof ApiV1ProjectsRoute
     }
+    '/api/v1/projects/$id/publications': {
+      id: '/api/v1/projects/$id/publications'
+      path: '/$id/publications'
+      fullPath: '/api/v1/projects/$id/publications'
+      preLoaderRoute: typeof ApiV1ProjectsIdPublicationsRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
     '/api/v1/projects/$id/status': {
       id: '/api/v1/projects/$id/status'
       path: '/$id/status'
@@ -1399,6 +1500,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1ProjectsIdOperationsOperationIdUndoRouteImport
       parentRoute: typeof ApiV1ProjectsIdOperationsRoute
     }
+    '/api/v1/projects/$id/publications/$publicationId/publish': {
+      id: '/api/v1/projects/$id/publications/$publicationId/publish'
+      path: '/$publicationId/publish'
+      fullPath: '/api/v1/projects/$id/publications/$publicationId/publish'
+      preLoaderRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdPublishRouteImport
+      parentRoute: typeof ApiV1ProjectsIdPublicationsRoute
+    }
+    '/api/v1/projects/$id/publications/$publicationId/versions': {
+      id: '/api/v1/projects/$id/publications/$publicationId/versions'
+      path: '/$publicationId/versions'
+      fullPath: '/api/v1/projects/$id/publications/$publicationId/versions'
+      preLoaderRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteImport
+      parentRoute: typeof ApiV1ProjectsIdPublicationsRoute
+    }
     '/api/v1/projects/$id/keys/$keyId/translations/$lang': {
       id: '/api/v1/projects/$id/keys/$keyId/translations/$lang'
       path: '/translations/$lang'
@@ -1420,6 +1535,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRouteImport
       parentRoute: typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRoute
     }
+    '/api/v1/projects/$id/publications/$publicationId/versions/$version/live': {
+      id: '/api/v1/projects/$id/publications/$publicationId/versions/$version/live'
+      path: '/$version/live'
+      fullPath: '/api/v1/projects/$id/publications/$publicationId/versions/$version/live'
+      preLoaderRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRouteImport
+      parentRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsRoute
+    }
   }
 }
 
@@ -1429,6 +1551,7 @@ interface AppPSlugRouteChildren {
   AppPSlugFilesRoute: typeof AppPSlugFilesRoute
   AppPSlugGlossaryRoute: typeof AppPSlugGlossaryRoute
   AppPSlugOverviewRoute: typeof AppPSlugOverviewRoute
+  AppPSlugPublishingRoute: typeof AppPSlugPublishingRoute
   AppPSlugSettingsRoute: typeof AppPSlugSettingsRoute
   AppPSlugStringsRoute: typeof AppPSlugStringsRoute
   AppPSlugIndexRoute: typeof AppPSlugIndexRoute
@@ -1440,6 +1563,7 @@ const AppPSlugRouteChildren: AppPSlugRouteChildren = {
   AppPSlugFilesRoute: AppPSlugFilesRoute,
   AppPSlugGlossaryRoute: AppPSlugGlossaryRoute,
   AppPSlugOverviewRoute: AppPSlugOverviewRoute,
+  AppPSlugPublishingRoute: AppPSlugPublishingRoute,
   AppPSlugSettingsRoute: AppPSlugSettingsRoute,
   AppPSlugStringsRoute: AppPSlugStringsRoute,
   AppPSlugIndexRoute: AppPSlugIndexRoute,
@@ -1603,6 +1727,39 @@ const ApiV1ProjectsIdOperationsRouteWithChildren =
     ApiV1ProjectsIdOperationsRouteChildren,
   )
 
+interface ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteChildren {
+  ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute
+}
+
+const ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteChildren: ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteChildren =
+  {
+    ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute:
+      ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute,
+  }
+
+const ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteWithChildren =
+  ApiV1ProjectsIdPublicationsPublicationIdVersionsRoute._addFileChildren(
+    ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteChildren,
+  )
+
+interface ApiV1ProjectsIdPublicationsRouteChildren {
+  ApiV1ProjectsIdPublicationsPublicationIdPublishRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdPublishRoute
+  ApiV1ProjectsIdPublicationsPublicationIdVersionsRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteWithChildren
+}
+
+const ApiV1ProjectsIdPublicationsRouteChildren: ApiV1ProjectsIdPublicationsRouteChildren =
+  {
+    ApiV1ProjectsIdPublicationsPublicationIdPublishRoute:
+      ApiV1ProjectsIdPublicationsPublicationIdPublishRoute,
+    ApiV1ProjectsIdPublicationsPublicationIdVersionsRoute:
+      ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteWithChildren,
+  }
+
+const ApiV1ProjectsIdPublicationsRouteWithChildren =
+  ApiV1ProjectsIdPublicationsRoute._addFileChildren(
+    ApiV1ProjectsIdPublicationsRouteChildren,
+  )
+
 interface ApiV1ProjectsIdTrashRouteChildren {
   ApiV1ProjectsIdTrashPurgeRoute: typeof ApiV1ProjectsIdTrashPurgeRoute
   ApiV1ProjectsIdTrashRestoreRoute: typeof ApiV1ProjectsIdTrashRestoreRoute
@@ -1627,6 +1784,7 @@ interface ApiV1ProjectsRouteChildren {
   ApiV1ProjectsIdKeysRoute: typeof ApiV1ProjectsIdKeysRouteWithChildren
   ApiV1ProjectsIdMemoryRoute: typeof ApiV1ProjectsIdMemoryRoute
   ApiV1ProjectsIdOperationsRoute: typeof ApiV1ProjectsIdOperationsRouteWithChildren
+  ApiV1ProjectsIdPublicationsRoute: typeof ApiV1ProjectsIdPublicationsRouteWithChildren
   ApiV1ProjectsIdStatusRoute: typeof ApiV1ProjectsIdStatusRoute
   ApiV1ProjectsIdTagsRoute: typeof ApiV1ProjectsIdTagsRoute
   ApiV1ProjectsIdTrashRoute: typeof ApiV1ProjectsIdTrashRouteWithChildren
@@ -1644,6 +1802,8 @@ const ApiV1ProjectsRouteChildren: ApiV1ProjectsRouteChildren = {
   ApiV1ProjectsIdKeysRoute: ApiV1ProjectsIdKeysRouteWithChildren,
   ApiV1ProjectsIdMemoryRoute: ApiV1ProjectsIdMemoryRoute,
   ApiV1ProjectsIdOperationsRoute: ApiV1ProjectsIdOperationsRouteWithChildren,
+  ApiV1ProjectsIdPublicationsRoute:
+    ApiV1ProjectsIdPublicationsRouteWithChildren,
   ApiV1ProjectsIdStatusRoute: ApiV1ProjectsIdStatusRoute,
   ApiV1ProjectsIdTagsRoute: ApiV1ProjectsIdTagsRoute,
   ApiV1ProjectsIdTrashRoute: ApiV1ProjectsIdTrashRouteWithChildren,
@@ -1679,6 +1839,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1InboxRoute: ApiV1InboxRouteWithChildren,
   ApiV1OpenapiDotjsonRoute: ApiV1OpenapiDotjsonRoute,
   ApiV1ProjectsRoute: ApiV1ProjectsRouteWithChildren,
+  LiveAddressSplatRoute: LiveAddressSplatRoute,
   ApiPSlugExportRoute: ApiPSlugExportRoute,
   ApiPSlugMemoryRoute: ApiPSlugMemoryRoute,
   ApiV1LoginCollectRoute: ApiV1LoginCollectRoute,

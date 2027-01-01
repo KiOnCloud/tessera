@@ -25,7 +25,7 @@ import {
 } from "./authz";
 import { type Feature, requireFeature } from "./features";
 import { resolveIdentity } from "./identity";
-import { runJobsSoon } from "./jobs/due";
+import { publishSoon, runJobsSoon } from "./jobs/due";
 import { localeOf } from "./locale";
 import { messagesIn, unreadable } from "./mcp/protocol";
 import { platform } from "./platform";
@@ -107,18 +107,33 @@ const ANNOUNCED: ReadonlySet<ProjectAction> = new Set<ProjectAction>([
   "operation.undo",
   "file.import",
   "comment.write",
+  "publication.publish",
+  "publication.update",
 ]);
 
-export function announceChange(action: ProjectAction): void {
+const UNPUBLISHED: ReadonlySet<ProjectAction> = new Set<ProjectAction>([
+  "comment.write",
+  "publication.publish",
+  "publication.update",
+]);
+
+const PUBLISHED: ReadonlySet<ProjectAction> = new Set<ProjectAction>([
+  ...[...ANNOUNCED].filter((action) => !UNPUBLISHED.has(action)),
+  "project.update",
+]);
+
+export function announceChange(action: ProjectAction, target: Project): void {
   if (ANNOUNCED.has(action)) runJobsSoon();
+  if (PUBLISHED.has(action)) publishSoon(target);
 }
 
 async function announcing<Result>(
   action: ProjectAction,
+  target: Project,
   run: () => Promise<Result>,
 ): Promise<Result> {
   const result = await run();
-  announceChange(action);
+  announceChange(action, target);
   return result;
 }
 
@@ -144,7 +159,7 @@ export function guardedProject<Input extends { slug: string }, Result>(
     answering(async () => {
       const headers = getRequestHeaders();
       const actor = await enterProject(action, headers, data.slug);
-      return announcing(action, () => handler({ data, headers, ...actor }));
+      return announcing(action, actor.project, () => handler({ data, headers, ...actor }));
     });
 }
 
@@ -218,7 +233,7 @@ export function guardedKeyRoute(
         action,
         new Date(),
       );
-      return await announcing(action, () => handler({ ...context, ...seat }));
+      return await announcing(action, seat.project, () => handler({ ...context, ...seat }));
     } catch (error) {
       return apiRefusal(error);
     }

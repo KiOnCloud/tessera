@@ -63,6 +63,13 @@ export const FilesIcon = () => (
   </NavIcon>
 );
 
+export const PublishingIcon = () => (
+  <NavIcon>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M4 12h16M12 4c2.6 2.3 3.6 5 3.6 8s-1 5.7-3.6 8c-2.6-2.3-3.6-5-3.6-8s1-5.7 3.6-8Z" />
+  </NavIcon>
+);
+
 export const SettingsIcon = () => (
   <NavIcon>
     <path d="M4 8h9M19 8h1M4 16h1M11 16h9" />

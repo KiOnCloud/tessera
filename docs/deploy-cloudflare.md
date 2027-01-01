@@ -57,6 +57,10 @@ A Worker cannot look up where a host name leads, so a webhook address is checked
 as it is written: private addresses and `http` are refused, and a public name
 that leads to a private address is not noticed.
 
+The `ratelimits` of `apps/web/wrangler.jsonc` stop one network that reads
+[public addresses](feature-map.md#publishing) too often. They need no set-up.
+Their `namespace_id` has to be a number that no other Worker of the account uses.
+
 ## Email
 
 Invitations and password resets go out through Cloudflare Email Sending, bound

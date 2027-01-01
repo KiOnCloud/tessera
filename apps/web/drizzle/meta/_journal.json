@@ -134,6 +134,13 @@
       "when": 1798837375225,
       "tag": "0018_add_screenshots",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1798838471559,
+      "tag": "0019_add_publications",
+      "breakpoints": true
     }
   ]
 }

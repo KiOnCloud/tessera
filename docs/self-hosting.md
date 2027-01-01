@@ -98,6 +98,15 @@ addresses, where clouds keep the credentials of a machine, are never allowed.
 The signing secrets are stored encrypted with `BETTER_AUTH_SECRET`. When you
 change it, make each webhook again.
 
+### Public addresses
+
+Apps read [published texts](feature-map.md#publishing) from `/live/` on this
+server, without signing in, so `APP_URL` has to be an address they reach. A
+server that is not open to the internet can publish to apps in its own network
+only. Answers may be kept for 15 seconds, so a cache in front of the server that
+follows `Cache-Control` takes most of the load. With `CLIENT_ADDRESS_HEADER` set,
+one network may read 1,200 files a minute; without it there is no limit.
+
 ### AI agents and logins
 
 AI agents connect at `/mcp` and terminals with `tessera login`. Both need

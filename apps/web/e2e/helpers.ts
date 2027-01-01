@@ -47,6 +47,19 @@ export async function importStrings(
   await expect(page.getByRole("status")).toContainText(`Imported ${into.lang}.json`);
 }
 
+export const publicationOf = (page: Page, name: string) =>
+  page.getByRole("listitem", { name, exact: true });
+
+export async function addPublication(page: Page, slug: string, name: string): Promise<string> {
+  await open(page, `/p/${slug}/publishing`);
+  await page.getByRole("button", { name: "Add an address" }).click();
+  await page.getByLabel("Name", { exact: true }).fill(name);
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  const address = publicationOf(page, name).locator("code").first();
+  await expect(address).toContainText("/live/");
+  return address.innerText();
+}
+
 export async function approveLogin(page: Page, address: string, shown: string) {
   await open(page, address);
   await expect(page.getByLabel("Code", { exact: true })).toHaveValue(shown);

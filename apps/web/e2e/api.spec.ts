@@ -6,11 +6,14 @@ import type {
   ApiKeys,
   ApiLogin,
   ApiLoginState,
+  ApiPublication,
+  ApiPublications,
+  ApiVersions,
 } from "@tessera/core/api";
 import { API_ENDPOINTS, type ApiEndpoint, pathOf } from "@tessera/core/api-contract";
 import { problemsWith } from "@tessera/core/json-schema";
 import type { OpenApiDocument } from "@tessera/core/openapi";
-import { approveLogin, createProject, open, signedIn } from "./helpers";
+import { addPublication, approveLogin, createProject, open, signedIn } from "./helpers";
 
 type Asked = {
   method?: string;
@@ -61,6 +64,7 @@ test("a program does through the API what people do on the web, and every answer
   const translator = await createKey(page, "Vendor", [/^Read:/, /^Translate:/]);
   const person = await logIn(page, server);
   const picture = await page.screenshot();
+  const address = await addPublication(page, "catalog", "Web");
   await context.close();
 
   const described = await fetch(`${server}/api/v1/openapi.json`);
@@ -229,6 +233,24 @@ test("a program does through the API what people do on the web, and every answer
       body: { languages: ["vi"], dryRun: true },
     }),
   ).toMatchObject({ read: 0, left: expect.any(Number) });
+
+  const { publications } = await done<ApiPublications>({ path: "/publications" });
+  const [web] = publications;
+  expect(web).toMatchObject({ name: "Web", url: address, liveVersion: 1 });
+  const publishing = `/publications/${web?.id}`;
+  const publishNow = { method: "POST", path: `${publishing}/publish` };
+  expect((await call({ ...publishNow, key: translator })).status).toBe(403);
+  const { latestVersion, files } = await done<ApiPublication>(publishNow);
+  expect(latestVersion).toBeGreaterThan(1);
+  const english = files.find(({ lang }) => lang === "en");
+  expect(await (await fetch(english?.url ?? "")).json()).toMatchObject({
+    "home.greeting": expect.any(String),
+  });
+  const { versions } = await done<ApiVersions>({ path: `${publishing}/versions` });
+  expect(versions[0]).toMatchObject({ number: latestVersion, live: true });
+  const back = { method: "POST", path: `${publishing}/versions/1/live` };
+  expect(await done(back)).toMatchObject({ liveVersion: 1, latestVersion });
+  expect((await call({ method: "POST", path: `${publishing}/versions/99/live` })).status).toBe(404);
 
   const said = await done<{ thread: { id: string } }>({
     method: "POST",

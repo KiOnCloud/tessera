@@ -50,6 +50,12 @@ import {
   undoChange,
 } from "../api-many";
 import { markInboxRead, readInbox, readProjects, requirePerson } from "../api-personal";
+import {
+  bringVersionBack,
+  publishTexts,
+  readKeptVersions,
+  readPublications,
+} from "../api-publications";
 import { addTerm, changeFinding, proofreadTexts, readGlossary, replaceTerm } from "../api-quality";
 import { exportFile, importFile, readFindings, readStatus } from "../api-v1";
 import { authorizeKey, type KeyAction } from "../authz";
@@ -58,6 +64,7 @@ import type { Db } from "../platform";
 import type { FileStorage, StoredFile } from "../platform/storage";
 import { Refusal } from "../refusal";
 import { deleteTerm } from "../repo/glossary";
+import { readPublication } from "../repo/publications";
 import { listScreenshots, readScreenshot } from "../repo/screenshots";
 import { findKeyByName } from "../repo/strings";
 import { countTrashed } from "../repo/trash";
@@ -67,6 +74,7 @@ import type { Talk } from "../talk";
 export type Visit = {
   db: Db;
   storage: FileStorage;
+  origin: string;
   proofreading: Proofreading;
   caller: Caller;
   now: Date;
@@ -74,7 +82,7 @@ export type Visit = {
   talk: (seat: Seat) => Talk;
 };
 
-type Effect = "read" | "add" | "spend" | "change" | "delete";
+type Effect = "read" | "add" | "spend" | "change" | "publish" | "delete";
 
 export type Tool = {
   name: string;
@@ -357,6 +365,28 @@ export const TOOLS: readonly Tool[] = [
     run: async ({ db, seat }, args) => readTrash(db, (await seat(args.project)).project),
   }),
   tool({
+    name: "list_publications",
+    title: "List published addresses",
+    description:
+      "Public addresses where apps read the texts of a project, with their files and whether a change is still waiting. A change of an approved text goes out by itself within a minute unless automatic is false.",
+    action: "publication.list",
+    effect: "read",
+    input: record({}, { project }),
+    output: schemas.publications,
+    run: async (visit, args) => readPublications(visit, (await visit.seat(args.project)).project),
+  }),
+  tool({
+    name: "list_versions",
+    title: "List the versions of a publication",
+    description: "What stood at a published address before, newest first.",
+    action: "publication.list",
+    effect: "read",
+    input: record({ publication: text() }, { project }),
+    output: schemas.publicationVersions,
+    run: async (visit, args) =>
+      readKeptVersions(visit, (await visit.seat(args.project)).project, args.publication),
+  }),
+  tool({
     name: "list_notifications",
     title: "Read the inbox",
     description: `The latest comments that mention, answer or concern the person you work for. ${DATA}`,
@@ -553,6 +583,51 @@ export const TOOLS: readonly Tool[] = [
     run: async ({ db, seat }, args) => {
       const { project: target, by } = await seat(args.project);
       return undoChange(db, target, args.operation, by);
+    },
+  }),
+  tool({
+    name: "publish_texts",
+    title: "Publish the texts now",
+    description: `Put the texts of the project, as they are now, at a published address. Every app that reads it gets them. ${CONFIRM}`,
+    action: "publication.publish",
+    effect: "publish",
+    input: record({ publication: text() }, { project, confirm }),
+    output: change(schemas.publication),
+    run: async (visit, args) => {
+      const seat = await visit.seat(args.project);
+      if (args.confirm !== true) {
+        return {
+          done: false,
+          result: await readPublication(visit.db, seat.project, args.publication, visit.origin),
+        };
+      }
+      return {
+        done: true,
+        result: await publishTexts(visit, seat.project, args.publication, seat.by),
+      };
+    },
+  }),
+  tool({
+    name: "go_back_to_version",
+    title: "Show an earlier version",
+    description: `Put an earlier version back at a published address. It stays, and changes wait, until someone publishes. ${CONFIRM}`,
+    action: "publication.publish",
+    effect: "publish",
+    input: record(
+      { publication: text(), version: about("From list_versions", whole({ minimum: 1 })) },
+      { project, confirm },
+    ),
+    output: change(schemas.publication),
+    run: async (visit, args) => {
+      const seat = await visit.seat(args.project);
+      const asked = { id: args.publication, version: args.version };
+      if (args.confirm !== true) {
+        return {
+          done: false,
+          result: await readPublication(visit.db, seat.project, args.publication, visit.origin),
+        };
+      }
+      return { done: true, result: await bringVersionBack(visit, seat.project, asked, seat.by) };
     },
   }),
   tool({

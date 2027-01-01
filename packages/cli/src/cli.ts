@@ -9,6 +9,7 @@ import { login, logout } from "./commands/login";
 import { bridge } from "./commands/mcp";
 import { exportMemory, importMemory } from "./commands/memory";
 import { proofread } from "./commands/proofread";
+import { goBack, listPublications, listVersions, publish } from "./commands/publish";
 import { pull } from "./commands/pull";
 import { push } from "./commands/push";
 import { addShot, listShots } from "./commands/shot";
@@ -56,6 +57,13 @@ Commands:
               [--namespace <name>]
   shots <key>   List the screenshots of a string
               [--namespace <name>]
+  publish   Put the texts as they are now at the public addresses of the project
+              [--name <address name>]
+  publish list   Show the public addresses
+  publish versions   List the versions of an address
+              [--name <address name>]
+  publish back <version>   Show an earlier version until someone publishes again
+              [--name <address name>]
   memory export   Save the approved translations as a TMX file
               [--out <file>]
   memory import <file>   Add the translations of a TMX file to the memory
@@ -101,6 +109,31 @@ function parseWords<const Options extends NonNullable<Parameters<typeof parseArg
     return { values, first, words: others.join(" ") };
   } catch (error) {
     throw new UsageError(error instanceof Error ? error.message : "The options cannot be read.");
+  }
+}
+
+async function publishing(context: Context, args: string[]): Promise<number> {
+  const { values, first, words } = parseWords(args, { url: text, name: text });
+  const open = async () => (await connect(context, values.url)).client;
+  const { name } = values;
+  switch (first) {
+    case undefined:
+      return publish(context, await open(), name);
+    case "list":
+      return listPublications(context, await open());
+    case "versions":
+      return listVersions(context, await open(), name);
+    case "back": {
+      const version = Number(words);
+      if (!Number.isInteger(version) || version < 1) {
+        throw new UsageError("Say which version: publish back <version>.");
+      }
+      return goBack(context, await open(), { version, name });
+    }
+    default:
+      throw new UsageError(
+        "Say publish, publish list, publish versions or publish back <version>.",
+      );
   }
 }
 
@@ -250,6 +283,8 @@ async function dispatch(context: Context, command: string | undefined, args: str
       const { client } = await connect(context, values.url);
       return listShots(context, client, { key: first, namespace: values.namespace });
     }
+    case "publish":
+      return publishing(context, args);
     case "memory": {
       const [what, ...others] = args;
       if (what === "export") {
@@ -267,7 +302,7 @@ async function dispatch(context: Context, command: string | undefined, args: str
     }
     case undefined:
       throw new UsageError(
-        "Say what to do: login, init, push, pull, status, check, comments, shot, shots, memory or inbox.",
+        "Say what to do: login, init, push, pull, status, check, comments, shot, shots, publish, memory or inbox.",
       );
     default:
       throw new UsageError(`"${command}" is not a tessera command.`);

@@ -31,7 +31,7 @@ permission includes the ones above it. An owner is never limited.
 | Translate | Write translations, in every language or only in those listed |
 | Translate and review | Also approve them |
 | Edit keys and files | Also change keys and the glossary, and import and export files, in every language |
-| Manage | Also change the project's settings, its API keys and its webhooks |
+| Manage | Also change the project's settings, its API keys, its webhooks and its public addresses |
 
 A project a member may not open does not appear for them, and its address
 answers as if it did not exist. Translation memory shared between projects
@@ -80,6 +80,9 @@ with the permission to manage it; only an owner deletes a project.
 | Webhook | An address that Tessera tells about changes in one project, with the events it wants and a signing secret |
 | Event | Something that happened in a project, such as `translation.updated` |
 | Delivery | One event on its way to one webhook, with its attempts and the outcome |
+| Publication | A public address that apps read the texts of a project from, with its settings and its versions |
+| Version | The files that stood at a publication at one time, as one whole |
+| Live version | The version that the address shows now |
 | Interface language | The language of the web app itself, English or Vietnamese. It is not a language of a project |
 
 ## Features
@@ -98,6 +101,7 @@ with the permission to manage it; only an owner deletes a project.
 | Translation memory | Sees what was approved for similar texts in the Editor and uses it with one click. New keys with the very same text are filled for review. An owner or developer imports and exports TMX files and lets projects share |
 | Read with AI | On the Checks page, lets Claude read translations for spelling and grammar after saying how many |
 | Screenshots | An owner or developer adds pictures of the screens where a text appears; everyone sees them in the Editor. AI may look at them when the project allows it |
+| Publishing | A person who manages a project adds a public address that apps read its texts from. Who may edit the project publishes now and goes back to an earlier version |
 | AI draft | Asks Claude for a first draft of one tile from the Editor, or of every missing tile from the Strings board; each draft still needs a person to approve it. A project can draft its new texts by itself. Settings shows the model, this month's usage and the limit |
 | Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in with a password, a code by email, Google or GitHub, resets a forgotten password by email, chooses and removes their ways to sign in |
 | Theme | Sees the interface in the light or dark theme of their system, or picks the other one in the top bar; the browser remembers the pick |
@@ -256,11 +260,46 @@ the monthly limit. Nothing is written when the text is not on the screenshot;
 it is looked for again after the source text changes. A screenshot with a side
 of more than 8,000 pixels is not read.
 
+## Publishing
+
+A publication is an address such as `https://tessera.example.org/live/…/vi.json`
+from which an app reads its texts while it runs, so that a corrected text needs
+no new release. Anyone who has the address can read it, without a key. It cannot
+be guessed, and **New address** ends the old one at once. Do not put a text
+there that the public must not see.
+
+The address holds one file for each language, the source included, in the format
+that was chosen. Keys of the namespace `default` are in `vi.json`, those of
+another namespace `shop` in `shop/vi.json`. `index.json` lists the files with the
+number of the version. A publication can take only some languages, namespaces or
+tags. A format that keeps every language in one file cannot be published. A key
+without a text in a language is left out of its file, so the app can fall back
+to the source.
+
+**Only approved texts go out** unless the publication includes unapproved ones.
+When the source text changes, or someone edits an approved translation, the text
+that was approved last stays until the new one is approved. When a reviewer
+sends an approved translation back to review, or clears it, it leaves the address.
+
+A change goes out by itself a few seconds after the last one, and no later than
+about 15 seconds while changes go on. What was missed is found within a minute.
+A publication that does not publish by itself waits for **Publish now**. A
+change that would leave no text at all never goes out by itself.
+
+Publishing makes a version: every file is stored first, and then the address
+turns to all of them in one step. A publish that stops halfway changes nothing.
+The last 50 versions are kept, each for 90 days after the next one. **Go back to
+this** shows an earlier one; changes then wait until someone publishes.
+
+An app that read a file asks again after 15 seconds at the earliest, and gets it
+again only when it changed. One network may ask 1,200 times a minute. A project
+has up to ten publications, each with up to 400 files.
+
 ## Deleting
 
 | What | Who | What happens |
 |---|---|---|
-| A project | Owner, after typing its name | It disappears and its API keys and webhooks stop at once. A job then deletes everything in it |
+| A project | Owner, after typing its name | It disappears and its API keys, webhooks and public addresses stop at once. A job then deletes everything in it |
 | A workspace | Owner, after typing its name | Every member loses it at once. A job then deletes its projects |
 | An account | The person, with their password, or within 15 minutes of signing in when they have none | They are signed out and removed everywhere. Workspaces where they are the only member are deleted. Translations stay, without their name. The only owner of a workspace with other members first makes another member an owner or deletes the workspace |
 

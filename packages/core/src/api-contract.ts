@@ -47,6 +47,8 @@ export const PATH_PARAMETERS: Readonly<Record<string, string>> = {
   term: "The id of a glossary term",
   thread: "The id of a thread",
   screenshot: "The id of a screenshot",
+  publication: "The id of a publication",
+  version: "The number of a version",
   operation: "The id of a change, as an earlier answer or the list gives it",
 };
 
@@ -91,6 +93,7 @@ const langAsked: ApiParameter = {
 const FILES = "Files";
 const KEYS = "Keys and translations";
 const SCREENS = "Screenshots";
+const PUBLISHING = "Publishing";
 const MANY = "Many strings at once";
 const QUALITY = "Checks, glossary and memory";
 const COMMENTS = "Comments";
@@ -453,6 +456,43 @@ export const API_ENDPOINTS: readonly ApiEndpoint[] = [
     scopes: write,
     summary: "Delete a screenshot for good",
     answer: gone,
+  },
+  {
+    id: "listPublications",
+    method: "GET",
+    path: "/publications",
+    group: PUBLISHING,
+    scopes: read,
+    summary: "The public addresses of the project, with their files",
+    answer: ok(schemas.publications, "The publications, the oldest first"),
+  },
+  {
+    id: "publish",
+    method: "POST",
+    path: "/publications/{publication}/publish",
+    group: PUBLISHING,
+    scopes: write,
+    summary: "Publish the texts as they are now",
+    note: "Also ends the stay of an earlier version. Nothing new is made when no text changed.",
+    answer: ok(schemas.publication, "The publication as it is now"),
+  },
+  {
+    id: "listVersions",
+    method: "GET",
+    path: "/publications/{publication}/versions",
+    group: PUBLISHING,
+    scopes: read,
+    summary: "The versions that are kept, newest first",
+    answer: ok(schemas.publicationVersions, "Up to 50 versions of the last 90 days"),
+  },
+  {
+    id: "goBackToVersion",
+    method: "POST",
+    path: "/publications/{publication}/versions/{version}/live",
+    group: PUBLISHING,
+    scopes: write,
+    summary: "Show a kept version at the address, until someone publishes again",
+    answer: ok(schemas.publication, "The publication as it is now"),
   },
   {
     id: "exportMemory",

@@ -25,6 +25,27 @@ export const reviveOrInsert = (db: Db, { id, runAt, ...entry }: NewJob & { id: s
       setWhere: isNotNull(job.failedAt),
     });
 
+export async function queueSettling(
+  db: Db,
+  { id, runAt, ...entry }: NewJob & { id: string },
+  { now, withinMs }: { now: Date; withinMs: number },
+): Promise<void> {
+  const hasFailed = sql`${job.failedAt} is not null`;
+  await db
+    .insert(job)
+    .values({ ...entry, id, runAt, createdAt: now })
+    .onConflictDoUpdate({
+      target: job.id,
+      set: {
+        runAt: sql`case when ${hasFailed} then excluded.run_at else min(excluded.run_at, ${job.createdAt} + ${withinMs}) end`,
+        createdAt: sql`case when ${hasFailed} then excluded.created_at else ${job.createdAt} end`,
+        attempts: 0,
+        failedAt: null,
+      },
+      setWhere: or(isNull(job.leaseUntil), lte(job.leaseUntil, now)),
+    });
+}
+
 export async function claimJob(
   db: Db,
   now: Date,

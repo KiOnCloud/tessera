@@ -30,6 +30,7 @@ curl -H "Authorization: Bearer $TESSERA_API_KEY" http://localhost:3000/api/v1/pr
 | `/checks`, `/checks/ignored` | What the checks find, and findings to ignore | `write` |
 | `/checks/proofread` | Lets AI read translations for spelling and grammar, one part per request. With `dryRun` it only counts them | `write` |
 | `/keys/{key}/screenshots`, `/screenshots/{screenshot}` | Pictures of the screens where a string appears. The body of a new one is the picture itself | `write` |
+| `/publications`, `/publications/{publication}/publish`, `/publications/{publication}/versions` | The [public addresses](feature-map.md#publishing): publish now, list the versions and go back to one | `write` |
 | `/comments` | Threads on the strings | `write` or `translate` |
 
 Everything can be read with the scope `read`.
@@ -59,6 +60,10 @@ A change made with a key shows no person in the History. Comments carry the
 name of the key. A change made with a login is the change of that person.
 
 An AI agent uses [mcp.md](mcp.md) instead.
+
+The files of a publication are read without a key, from the `url` that
+`/publications` shows for each, by any program and from any website. Send the
+`ETag` back as `If-None-Match` to get 304 when nothing changed.
 
 ## Changing many strings
 

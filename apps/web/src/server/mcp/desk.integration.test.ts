@@ -121,6 +121,8 @@ const READ = [
   "list_comments",
   "list_operations",
   "list_trash",
+  "list_publications",
+  "list_versions",
   "export_file",
 ];
 
@@ -176,7 +178,7 @@ describe("the tools a caller is offered", () => {
     for (const { name, effect, input } of TOOLS) {
       expect(marks[name]?.readOnlyHint).toBe(effect === "read");
       const asksFirst = Object.hasOwn(input.json.properties ?? {}, "confirm");
-      expect(asksFirst).toBe(effect === "delete" || effect === "spend");
+      expect(asksFirst).toBe(["delete", "spend", "publish"].includes(effect));
     }
   });
 });
