@@ -1,14 +1,12 @@
 import type { ApiCommentRequest, ApiComments, ApiThread, ApiThreadSaid } from "@tessera/core/api";
-import { COMMENT_MAX_LENGTH, WHOLE_STRING } from "@tessera/core/comments";
-import { untranslated } from "~/i18n/text";
-import { fields, flag, InputError, language, namespaceOf, oneOf, text } from "./input";
+import { COMMENT_MAX_LENGTH, SOMEONE, WHOLE_STRING } from "@tessera/core/comments";
+import { unreadableCursor } from "./api-query";
+import { fields, flag, language, namespaceOf, oneOf, text } from "./input";
 import type { Db } from "./platform";
 import { listThreads, type Thread, type ThreadPlace } from "./repo/comments";
 import type { Project } from "./repo/projects";
 import { findKeyByName } from "./repo/strings";
 import { say, setClosed, type Talk } from "./talk";
-
-const SOMEONE = "someone";
 
 const asApi = (thread: Thread): ApiThread => ({
   id: thread.id,
@@ -31,9 +29,7 @@ function placeOf(cursor: string | null): ThreadPlace | null {
   if (cursor === null) return null;
   const [, at, id] = CURSOR.exec(cursor) ?? [];
   if (at === undefined || id === undefined) {
-    throw new InputError(
-      untranslated("The cursor cannot be read. Pass nextCursor of the previous answer."),
-    );
+    throw unreadableCursor();
   }
   return { at: Number(at), id };
 }

@@ -1,0 +1,558 @@
+import {
+  type ApiBulk,
+  type ApiBulkRequest,
+  type ApiChecks,
+  type ApiComment,
+  type ApiCommentRequest,
+  type ApiComments,
+  type ApiEntries,
+  type ApiError,
+  type ApiFindingChange,
+  type ApiFindingChanged,
+  type ApiGlossary,
+  type ApiHistory,
+  type ApiImport,
+  type ApiImportRequest,
+  type ApiKeyChange,
+  type ApiKeyChanged,
+  type ApiKeyEntry,
+  type ApiKeyFilter,
+  type ApiKeyIds,
+  type ApiKeyRequest,
+  type ApiKeys,
+  type ApiMemoryImport,
+  type ApiMemoryImportRequest,
+  type ApiOperations,
+  type ApiPurged,
+  type ApiRestored,
+  type ApiStatus,
+  type ApiSuggestions,
+  type ApiTags,
+  type ApiTerm,
+  type ApiTermRequest,
+  type ApiThread,
+  type ApiThreadChange,
+  type ApiThreadSaid,
+  type ApiTranslation,
+  type ApiTranslationRequest,
+  type ApiTranslationSaved,
+  type ApiTrash,
+  type ApiUndone,
+  CONTEXT_LENGTH,
+  type EveryLanguagePreview,
+  type FileNotes,
+  GLOSSARY_TERM_LENGTH,
+  GLOSSARY_TEXT_LENGTH,
+  KEY_NAME_LENGTH,
+  KEYS_PER_REQUEST,
+  type Sample,
+  SEARCH_LENGTH,
+  SKIP_REASONS,
+  type SourcePreview,
+  type SourceResult,
+  TEXT_LENGTH,
+  type TranslationPreview,
+  type TranslationResult,
+} from "./api";
+import { KEY_ACTIONS, TILE_ACTIONS } from "./bulk";
+import { COMMENT_MAX_LENGTH } from "./comments";
+import type { JsonMember } from "./formats/json-text";
+import { FORMAT_IDS, type FormatLoss } from "./formats/types";
+import {
+  about,
+  count,
+  countsOf,
+  decimal,
+  either,
+  list,
+  mapOf,
+  moment,
+  named,
+  nullable,
+  oneOf,
+  opaque,
+  record,
+  type Schema,
+  text,
+  whole,
+  yesNo,
+} from "./json-schema";
+import { TMX_SKIP_REASONS } from "./memory/tmx";
+import { CHECK_IDS } from "./qa/check-catalog";
+import { GLOSSARY_KINDS } from "./qa/index";
+import { ORIGINS, TILE_STATUSES, TRANSLATION_STATUSES } from "./status";
+
+const lang = about("A language tag, such as vi or pt-BR", text());
+const namespace = about("The translation file the key belongs to", text());
+const status = oneOf(TRANSLATION_STATUSES);
+const origin = oneOf(ORIGINS);
+const cursor = about(
+  "Pass it as cursor to get the next page; null on the last page",
+  nullable(text()),
+);
+
+const sampleOf = <Item>(item: Schema<Item>): Schema<Sample<Item>> =>
+  record({ total: count, items: list(item) });
+
+export const error: Schema<ApiError> = named("Error", record({ error: text() }));
+
+export const projectStatus: Schema<ApiStatus> = named(
+  "Status",
+  record({
+    project: record({
+      name: text(),
+      slug: text(),
+      sourceLang: lang,
+      fileFormat: oneOf(FORMAT_IDS),
+      languages: list(lang),
+      namespaces: list(text()),
+    }),
+    keys: count,
+    coverage: list(
+      record({
+        lang,
+        total: count,
+        approved: count,
+        review: count,
+        missing: count,
+        percent: count,
+      }),
+    ),
+  }),
+);
+
+const fileMembers = {
+  text: about("The file, when it is UTF-8 text", text()),
+  base64: about("The file in base64, for any other file", text()),
+};
+const importMembers = { filename: text({ maxLength: 255 }) };
+const importOptions = { format: oneOf(FORMAT_IDS), namespace };
+const deleteRemoved = about("Move keys that are not in the file to the trash", yesNo);
+
+function importOf<File extends "text" | "base64">(file: Pick<typeof fileMembers, File>) {
+  return [
+    record(
+      { kind: oneOf(["source"]), ...importMembers, ...file },
+      { ...importOptions, deleteRemoved },
+    ),
+    record(
+      { kind: oneOf(["translation"]), ...importMembers, ...file, lang, status },
+      importOptions,
+    ),
+    record(
+      { kind: oneOf(["every-language"]), ...importMembers, ...file, status },
+      { ...importOptions, deleteRemoved },
+    ),
+  ] as const;
+}
+
+export const importRequest: Schema<ApiImportRequest> = named(
+  "ImportRequest",
+  either(...importOf({ text: fileMembers.text }), ...importOf({ base64: fileMembers.base64 })),
+);
+
+const loss: Schema<FormatLoss> = named(
+  "FormatLoss",
+  record({ name: text(), effect: oneOf(["left-out", "altered", "kept"]), reason: text() }),
+);
+const fileNotes = {
+  filename: text(),
+  namespace,
+  format: oneOf(FORMAT_IDS),
+  exportsAs: oneOf(FORMAT_IDS),
+  reformatted: yesNo,
+  locale: nullable(text()),
+  losses: sampleOf(loss),
+} satisfies { [Key in keyof FileNotes]: Schema<FileNotes[Key]> };
+const names = sampleOf(text());
+const changes = sampleOf(record({ name: text(), before: text(), after: text() }));
+
+const sourcePreview: Schema<SourcePreview> = named(
+  "SourcePreview",
+  record({
+    ...fileNotes,
+    kind: oneOf(["source"]),
+    added: names,
+    changed: changes,
+    removed: names,
+    contextChanged: count,
+    unchanged: count,
+    layoutChanged: yesNo,
+  }),
+);
+const translationPreview: Schema<TranslationPreview> = named(
+  "TranslationPreview",
+  record({
+    ...fileNotes,
+    kind: oneOf(["translation"]),
+    lang,
+    status,
+    added: names,
+    changed: changes,
+    statusOnly: names,
+    heldForReview: names,
+    unknown: names,
+    blank: count,
+    unchanged: count,
+  }),
+);
+const everyLanguagePreview: Schema<EveryLanguagePreview> = named(
+  "EveryLanguagePreview",
+  record({
+    kind: oneOf(["every-language"]),
+    filename: text(),
+    source: sourcePreview,
+    translations: list(translationPreview),
+    otherLanguages: list(text()),
+  }),
+);
+
+const sourceCounts = {
+  added: count,
+  changed: count,
+  contextChanged: count,
+  deleted: count,
+  sentBackToReview: count,
+  filledFromMemory: count,
+} satisfies { [Key in keyof SourceResult]: Schema<number> };
+const translationCounts = {
+  added: count,
+  changed: count,
+  statusOnly: count,
+  heldForReview: count,
+} satisfies { [Key in keyof TranslationResult]: Schema<number> };
+
+export const importAnswer: Schema<ApiImport> = named(
+  "Import",
+  either(
+    record({
+      dryRun: oneOf([true]),
+      preview: either(sourcePreview, translationPreview, everyLanguagePreview),
+    }),
+    record({
+      dryRun: oneOf([false]),
+      result: either(
+        record({ kind: oneOf(["source"]), ...sourceCounts }),
+        record({ kind: oneOf(["translation"]), ...translationCounts }),
+        record({
+          kind: oneOf(["every-language"]),
+          source: record(sourceCounts),
+          translations: list(record({ lang, ...translationCounts })),
+          otherLanguages: list(text()),
+        }),
+      ),
+    }),
+  ),
+);
+
+const fileDetail: Schema<JsonMember> = opaque(
+  "What an ARB file keeps beside a text, as a pair of a name and a JSON node",
+);
+export const entries: Schema<ApiEntries> = named(
+  "Entries",
+  record({
+    lang,
+    entries: list(
+      record({ name: text(), text: text() }, { context: text(), meta: list(fileDetail) }),
+    ),
+  }),
+);
+
+export const memoryImportRequest: Schema<ApiMemoryImportRequest> = named(
+  "MemoryImportRequest",
+  record({ filename: text({ maxLength: 255 }), text: about("A TMX file", text()) }),
+);
+export const memoryImport: Schema<ApiMemoryImport> = named(
+  "MemoryImport",
+  record({ saved: count, skipped: countsOf([...TMX_SKIP_REASONS, "other-language"]) }),
+);
+
+export const checks: Schema<ApiChecks> = named(
+  "Checks",
+  record({
+    findings: list(
+      record({
+        keyId: text(),
+        key: text(),
+        namespace,
+        lang,
+        text: text(),
+        status,
+        check: oneOf(CHECK_IDS),
+        level: oneOf(["error", "warn"]),
+        message: text(),
+        detail: about("Tells two findings of one check apart", text()),
+        fixable: yesNo,
+      }),
+    ),
+    checked: count,
+    nextCursor: cursor,
+  }),
+);
+export const findingChange: Schema<ApiFindingChange> = named(
+  "FindingChange",
+  record({
+    keyId: text(),
+    lang,
+    check: oneOf(CHECK_IDS),
+    detail: about("The detail of the finding", text()),
+    ignored: about("false reports the finding again", yesNo),
+  }),
+);
+export const findingChanged: Schema<ApiFindingChanged> = record({ ignored: yesNo });
+
+const comment: Schema<ApiComment> = named(
+  "Comment",
+  record({
+    id: text(),
+    author: either(
+      record({ kind: oneOf(["person"]) }),
+      record({ kind: oneOf(["key"]), name: about("The name of the API key", text()) }),
+    ),
+    text: text(),
+    createdAt: moment,
+    editedAt: nullable(moment),
+  }),
+);
+export const thread: Schema<ApiThread> = named(
+  "Thread",
+  record({
+    id: text(),
+    key: text(),
+    namespace,
+    lang: about("null when the thread is about the whole string", nullable(text())),
+    open: yesNo,
+    comments: list(comment),
+  }),
+);
+export const comments: Schema<ApiComments> = named(
+  "Comments",
+  record({ threads: list(thread), nextCursor: cursor }),
+);
+export const commentRequest: Schema<ApiCommentRequest> = named(
+  "CommentRequest",
+  record(
+    { text: text({ minLength: 1, maxLength: COMMENT_MAX_LENGTH }) },
+    {
+      thread: about("The thread to answer. Without it, name a key to start one", text()),
+      key: text(),
+      namespace,
+      lang: about("null or left out to write about the whole string", nullable(text())),
+    },
+  ),
+);
+export const threadSaid: Schema<ApiThreadSaid> = named(
+  "ThreadSaid",
+  record({ commentId: text(), thread }),
+);
+export const threadChange: Schema<ApiThreadChange> = record({ open: yesNo });
+
+const translation: Schema<ApiTranslation> = named(
+  "Translation",
+  record({
+    text: text(),
+    status,
+    origin,
+    stale: about("The source text changed after this was written", yesNo),
+  }),
+);
+const sourceMembers = {
+  context: nullable(text({ maxLength: CONTEXT_LENGTH })),
+  maxLength: nullable(whole({ minimum: 1, maximum: TEXT_LENGTH })),
+  tags: list(text(), { maxItems: 100 }),
+};
+export const keyEntry: Schema<ApiKeyEntry> = named(
+  "Key",
+  record({
+    id: text(),
+    key: text(),
+    namespace,
+    sourceText: text(),
+    context: nullable(text()),
+    maxLength: nullable(count),
+    tags: list(text()),
+    translations: about("By language; a missing translation is left out", mapOf(translation)),
+    openThreads: count,
+  }),
+);
+export const keys: Schema<ApiKeys> = named(
+  "Keys",
+  record({ keys: list(keyEntry), nextCursor: cursor }),
+);
+export const keyRequest: Schema<ApiKeyRequest> = named(
+  "KeyRequest",
+  record(
+    {
+      key: text({ minLength: 1, maxLength: KEY_NAME_LENGTH }),
+      sourceText: text({ minLength: 1, maxLength: TEXT_LENGTH }),
+    },
+    { namespace, ...sourceMembers },
+  ),
+);
+export const keyChange: Schema<ApiKeyChange> = named(
+  "KeyChange",
+  record({}, { sourceText: text({ minLength: 1, maxLength: TEXT_LENGTH }), ...sourceMembers }),
+);
+export const keyChanged: Schema<ApiKeyChanged> = named(
+  "KeyChanged",
+  record({
+    key: keyEntry,
+    sentBackToReview: about("Approved translations that wait for review again", count),
+  }),
+);
+export const translationRequest: Schema<ApiTranslationRequest> = named(
+  "TranslationRequest",
+  record(
+    { status: about("approved refuses a text with an error", status) },
+    { text: about("Left out to approve the text that is there", text({ maxLength: TEXT_LENGTH })) },
+  ),
+);
+export const translationSaved: Schema<ApiTranslationSaved> = named(
+  "TranslationSaved",
+  record({ lang, translation }),
+);
+export const history: Schema<ApiHistory> = named(
+  "History",
+  record({ entries: list(record({ text: text(), status, origin, createdAt: moment })) }),
+);
+export const suggestions: Schema<ApiSuggestions> = named(
+  "Suggestions",
+  record({
+    suggestions: list(
+      record({
+        source: text(),
+        text: text(),
+        similarity: about("1 when the source texts are the same", decimal),
+        from: either(
+          record({ kind: oneOf(["key"]), project: text(), key: text() }),
+          record({ kind: oneOf(["file"]), name: text() }),
+        ),
+      }),
+    ),
+  }),
+);
+
+const tileStatus = oneOf(TILE_STATUSES);
+const keyFilter: Schema<ApiKeyFilter> = named(
+  "KeyFilter",
+  record(
+    {},
+    {
+      status: tileStatus,
+      languages: list(lang),
+      search: text({ maxLength: SEARCH_LENGTH }),
+      tags: about("As typed in the tag filter: ios, release-*, !draft", text()),
+      namespace,
+      comments: oneOf(["open"]),
+    },
+  ),
+);
+export const bulkRequest: Schema<ApiBulkRequest> = named(
+  "BulkRequest",
+  record(
+    { action: oneOf([...TILE_ACTIONS, ...KEY_ACTIONS]) },
+    {
+      keyIds: about(
+        "The keys to change. Give keyIds or filter",
+        list(text(), { maxItems: KEYS_PER_REQUEST }),
+      ),
+      filter: keyFilter,
+      cursor: about(
+        "nextCursor of the previous part, with the same filter and operation",
+        nullable(text()),
+      ),
+      languages: about("For changes to translations: all languages when left out", list(lang)),
+      status: about("Change only translations with this status", tileStatus),
+      checks: about("For fix: only what these checks found", list(oneOf(CHECK_IDS))),
+      tags: about("For tag and untag", list(text())),
+      namespace: about("For move: where to", text()),
+      dryRun: about("Count what would change and change nothing", yesNo),
+      operation: about(
+        "A UUID that joins the parts of one change, so that one undo takes back all",
+        text(),
+      ),
+    },
+  ),
+);
+export const bulk: Schema<ApiBulk> = named(
+  "Bulk",
+  record({
+    operation: text(),
+    dryRun: yesNo,
+    changed: count,
+    skipped: countsOf(SKIP_REASONS),
+    nextCursor: cursor,
+  }),
+);
+export const operations: Schema<ApiOperations> = named(
+  "Operations",
+  record({
+    operations: list(
+      record({ id: text(), action: text(), createdAt: moment, undone: yesNo, items: count }),
+    ),
+  }),
+);
+export const undone: Schema<ApiUndone> = named(
+  "Undone",
+  record({
+    restored: count,
+    kept: about("Left as they are, because someone changed them since", count),
+  }),
+);
+export const trash: Schema<ApiTrash> = named(
+  "Trash",
+  record({
+    total: count,
+    keys: list(
+      record({
+        id: text(),
+        key: text(),
+        namespace,
+        sourceText: text(),
+        deletedAt: moment,
+        translations: count,
+      }),
+    ),
+  }),
+);
+export const keyIds: Schema<ApiKeyIds> = named(
+  "KeyIds",
+  record({ keyIds: list(text(), { minItems: 1, maxItems: KEYS_PER_REQUEST }) }),
+);
+export const restored: Schema<ApiRestored> = record({ restored: count });
+export const purged: Schema<ApiPurged> = record({ purged: count });
+export const tags: Schema<ApiTags> = named(
+  "Tags",
+  record({ tags: list(record({ tag: text(), keys: count })) }),
+);
+
+const termTexts = mapOf(text({ maxLength: GLOSSARY_TEXT_LENGTH }));
+export const term: Schema<ApiTerm> = named(
+  "Term",
+  record({
+    id: text(),
+    term: text(),
+    kind: oneOf(GLOSSARY_KINDS),
+    caseSensitive: yesNo,
+    note: nullable(text()),
+    translations: termTexts,
+  }),
+);
+export const glossary: Schema<ApiGlossary> = named("Glossary", record({ terms: list(term) }));
+export const termRequest: Schema<ApiTermRequest> = named(
+  "TermRequest",
+  record(
+    {
+      term: text({ minLength: 1, maxLength: GLOSSARY_TERM_LENGTH }),
+      kind: about(
+        "keep leaves the term as it is, translate gives its translations",
+        oneOf(GLOSSARY_KINDS),
+      ),
+    },
+    {
+      caseSensitive: yesNo,
+      note: nullable(text({ maxLength: GLOSSARY_TEXT_LENGTH })),
+      translations: termTexts,
+    },
+  ),
+);

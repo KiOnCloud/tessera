@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../db/schema";
 import { createBucketStorage } from "./bucket-storage";
 import type { Mailer, Platform } from "./index";
+import { createFetchOutbound } from "./outbound-fetch";
 import { readSettings } from "./settings";
 
 const settings = readSettings({
@@ -16,6 +17,7 @@ const settings = readSettings({
   AI_MODEL: bindings.AI_MODEL,
   AI_MONTHLY_CELL_LIMIT: bindings.AI_MONTHLY_CELL_LIMIT,
   FEATURES: bindings.FEATURES,
+  WEBHOOK_PRIVATE_HOSTS: bindings.WEBHOOK_PRIVATE_HOSTS,
   GOOGLE_CLIENT_ID: bindings.GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET: bindings.GOOGLE_CLIENT_SECRET,
   GITHUB_CLIENT_ID: bindings.GITHUB_CLIENT_ID,
@@ -38,6 +40,7 @@ export const platform: Platform = {
   env: { runtime: "workers", ...settings },
   mailer: createEmailSendingMailer(),
   storage: createBucketStorage(bindings.FILES),
+  sendOutbound: createFetchOutbound(settings.webhookPrivateHosts),
   afterResponse: (task) => waitUntil(task),
   everyMinute: () => {},
 };

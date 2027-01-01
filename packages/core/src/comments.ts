@@ -6,6 +6,7 @@ const INSIDE_WORD = /[\p{L}\p{M}\p{N}_%+.-]$/u;
 const GOES_ON = /^[\p{L}\p{M}\p{N}_]/u;
 
 export const WHOLE_STRING = "";
+export const SOMEONE = "someone";
 export const COMMENT_MAX_LENGTH = 5000;
 export const MAX_MENTIONS = 20;
 export const MAX_ANSWERS = 100;

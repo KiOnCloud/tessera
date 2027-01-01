@@ -13,6 +13,7 @@ import {
   stringKey,
   user,
   verification,
+  webhook,
   workspace,
 } from "../db/schema";
 import type { Db } from "../platform";
@@ -64,6 +65,9 @@ const hideProjects = (db: Db, which: SQL | undefined, now: Date) => [
   db
     .delete(apiKey)
     .where(sql`${apiKey.projectId} in (select ${project.id} from ${project} where ${which})`),
+  db
+    .delete(webhook)
+    .where(sql`${webhook.projectId} in (select ${project.id} from ${project} where ${which})`),
   db
     .update(project)
     .set({ deletedAt: now, sharesMemory: false, slug: sql`'deleted-' || ${project.id}` })
@@ -228,8 +232,12 @@ export async function deleteAccount(db: Db, userId: string, now: Date): Promise<
   throw new Refusal(409, "refusal.onlyOwner", { workspaces: needOwner.join(", ") });
 }
 
-export async function purgeKeys(db: Db, target: Project, keyIds: readonly string[]): Promise<void> {
-  await db
+export async function purgeKeys(
+  db: Db,
+  target: Project,
+  keyIds: readonly string[],
+): Promise<number> {
+  const gone = await db
     .delete(stringKey)
     .where(
       and(
@@ -237,7 +245,9 @@ export async function purgeKeys(db: Db, target: Project, keyIds: readonly string
         isNotNull(stringKey.deletedAt),
         inJson(stringKey.id, keyIds),
       ),
-    );
+    )
+    .returning({ id: stringKey.id });
+  return gone.length;
 }
 
 export const purgeOldTrash = (db: Db, now: Date): Promise<Outcome> =>

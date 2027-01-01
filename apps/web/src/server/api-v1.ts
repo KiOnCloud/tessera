@@ -7,18 +7,10 @@ import type {
 } from "@tessera/core/api";
 import { FORMAT_IDS, MAX_FILE_BYTES } from "@tessera/core/formats/types";
 import { untranslated } from "~/i18n/text";
+import { isOn, readCursor, writeCursor } from "./api-query";
 import { type KeyScope, requireScope } from "./authz";
 import { importOf } from "./import-input";
-import {
-  cursorOf,
-  fields,
-  InputError,
-  language,
-  namespaceOf,
-  oneOf,
-  text,
-  wholeText,
-} from "./input";
+import { fields, InputError, language, namespaceOf, oneOf, text, wholeText } from "./input";
 import type { Db } from "./platform";
 import { listFindings } from "./repo/checks";
 import { type ExportedFile, exportProject, readEntries } from "./repo/file-export";
@@ -26,8 +18,6 @@ import { listNamespaces } from "./repo/namespaces";
 import type { Project } from "./repo/projects";
 import { getCoverage, requireTargetLanguage } from "./repo/strings";
 import { applyImport, previewImport } from "./run-import";
-
-const isOn = (value: string | null) => value === "1" || value === "true";
 
 export async function readStatus(db: Db, project: Project): Promise<ApiStatus> {
   const [coverage, namespaces] = await Promise.all([
@@ -129,22 +119,13 @@ export async function readFindings(
   query: URLSearchParams,
 ): Promise<ApiChecks> {
   const lang = query.get("lang");
-  const cursor = query.get("cursor");
-  let after: unknown = null;
-  try {
-    after = cursor === null ? null : JSON.parse(cursor);
-  } catch {
-    throw new InputError(
-      untranslated("The cursor cannot be read. Pass nextCursor of the previous answer."),
-    );
-  }
   if (lang !== null) requireTargetLanguage(target, language(lang, "field.language"));
   const page = await listFindings(db, target, {
     languages: lang === null ? target.languages : [lang],
-    cursor: cursorOf(after),
+    cursor: readCursor(query.get("cursor")),
   });
   return {
     ...page,
-    nextCursor: page.nextCursor === null ? null : JSON.stringify(page.nextCursor),
+    nextCursor: writeCursor(page.nextCursor),
   };
 }

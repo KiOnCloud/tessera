@@ -17,6 +17,7 @@ import {
 } from "./authz";
 import { type Feature, requireFeature } from "./features";
 import { resolveIdentity } from "./identity";
+import { runJobsSoon } from "./jobs/due";
 import { localeOf } from "./locale";
 import { platform } from "./platform";
 import { openProject, type Project } from "./repo/projects";
@@ -84,6 +85,30 @@ export function guarded<A extends AccountAction | WorkspaceAction, Input, Result
     });
 }
 
+const ANNOUNCED: ReadonlySet<ProjectAction> = new Set<ProjectAction>([
+  "key.create",
+  "key.update",
+  "key.delete",
+  "key.bulk",
+  "key.restore",
+  "translation.save",
+  "translation.approve",
+  "translation.draft",
+  "translation.bulk",
+  "operation.undo",
+  "file.import",
+  "comment.write",
+]);
+
+async function announcing<Result>(
+  action: ProjectAction,
+  run: () => Promise<Result>,
+): Promise<Result> {
+  const result = await run();
+  if (ANNOUNCED.has(action)) runJobsSoon();
+  return result;
+}
+
 export type ProjectActor = Actor & { project: Project; access: Access };
 
 async function enterProject(
@@ -105,7 +130,8 @@ export function guardedProject<Input extends { slug: string }, Result>(
   return ({ data }) =>
     answering(async () => {
       const headers = getRequestHeaders();
-      return handler({ data, headers, ...(await enterProject(action, headers, data.slug)) });
+      const actor = await enterProject(action, headers, data.slug);
+      return announcing(action, () => handler({ data, headers, ...actor }));
     });
 }
 
@@ -171,7 +197,7 @@ export function guardedKeyRoute(
         new Date(),
       );
       authorizeKey(action, access.scopes);
-      return await handler({ ...context, ...access });
+      return await announcing(action, () => handler({ ...context, ...access }));
     } catch (error) {
       return apiRefusal(error);
     }

@@ -1,3 +1,4 @@
+import { KEYS_PER_REQUEST } from "@tessera/core/api";
 import { readTagFilter } from "@tessera/core/tags";
 import { eq } from "drizzle-orm";
 import { expect, test } from "vitest";
@@ -13,7 +14,6 @@ import type { Db } from "../platform";
 import {
   changeKeys,
   changeTiles,
-  KEYS_PER_REQUEST,
   listRecentOperations,
   readStoredTile,
   recordDraft,
@@ -326,7 +326,7 @@ test("deleted keys leave the board, wait in the trash and come back with their t
     ],
   });
 
-  await restoreKeys(db, project, [ids.b ?? ""]);
+  await restoreKeys(db, project, [ids.b ?? ""], null, now);
   expect(await names()).toEqual(["b", "c"]);
   const undone = await undoOperation(db, project, operation.id, { actorId, ...anyone }, later);
   expect(undone).toEqual({ restored: 1, kept: 1 });

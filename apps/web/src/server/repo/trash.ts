@@ -1,8 +1,10 @@
 import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { runBatch } from "../db/batch";
 import { stringKey, translation } from "../db/schema";
 import type { Db } from "../platform";
 import type { Project } from "./projects";
 import { inJson } from "./string-filter";
+import { announce } from "./webhook-events";
 
 export const TRASH_PAGE = 100;
 
@@ -42,9 +44,23 @@ export async function restoreKeys(
   db: Db,
   target: Project,
   keyIds: readonly string[],
-): Promise<void> {
-  await db
-    .update(stringKey)
-    .set({ deletedAt: null })
-    .where(and(eq(stringKey.projectId, target.id), inJson(stringKey.id, keyIds)));
+  actorId: string | null,
+  now: Date,
+): Promise<number> {
+  const deleted = and(
+    eq(stringKey.projectId, target.id),
+    isNotNull(stringKey.deletedAt),
+    inJson(stringKey.id, keyIds),
+  );
+  const keys = await db
+    .select({ key: stringKey.name, namespace: stringKey.namespace })
+    .from(stringKey)
+    .where(deleted)
+    .orderBy(stringKey.name);
+  if (keys.length === 0) return 0;
+  await runBatch(db, [
+    db.update(stringKey).set({ deletedAt: null }).where(deleted),
+    ...announce(db, target, { event: { type: "key.restored", data: { keys } }, actorId, now }),
+  ]);
+  return keys.length;
 }

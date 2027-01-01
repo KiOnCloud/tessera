@@ -10,6 +10,7 @@ import {
   SIGN_IN_PORT,
   SIGN_IN_URL,
 } from "./e2e/sign-in-stubs";
+import { RECEIVER_HOST } from "./e2e/webhook-receiver";
 import { STAND_IN_CLIENT } from "./test/stand-in-providers";
 
 const onWorkers = process.env.E2E_TARGET === "workers";
@@ -32,6 +33,7 @@ const nodeServer = {
     ANTHROPIC_API_KEY: CLAUDE_STUB_KEY,
     ANTHROPIC_BASE_URL: `http://127.0.0.1:${CLAUDE_STUB_PORT}`,
     AI_MONTHLY_CELL_LIMIT: String(MONTHLY_LIMIT),
+    WEBHOOK_PRIVATE_HOSTS: RECEIVER_HOST,
   },
 };
 const signInServer = {
@@ -55,7 +57,12 @@ const signInServer = {
 const withSignInServer = deployedUrl === undefined && !onWorkers;
 const workersServer = {
   command: `vite preview --port ${port} --strictPort`,
-  env: { TARGET: "workers" },
+  env: {
+    TARGET: "workers",
+    CLOUDFLARE_INCLUDE_PROCESS_ENV: "true",
+    BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+    WEBHOOK_PRIVATE_HOSTS: RECEIVER_HOST,
+  },
 };
 
 export default defineConfig({
@@ -123,6 +130,18 @@ export default defineConfig({
       name: "comments",
       testMatch: "comments.spec.ts",
       dependencies: ["permissions"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "api",
+      testMatch: "api.spec.ts",
+      dependencies: ["project"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "webhooks",
+      testMatch: "webhooks.spec.ts",
+      dependencies: ["project"],
       use: { ...devices["Desktop Chrome"] },
     },
     {

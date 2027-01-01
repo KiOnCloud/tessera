@@ -3,6 +3,7 @@ import { AiContextSection } from "~/components/settings/ai-context-section";
 import { AiSection } from "~/components/settings/ai-section";
 import { ApiKeysSection } from "~/components/settings/api-keys-section";
 import { MemorySection } from "~/components/settings/memory-section";
+import { WebhooksSection } from "~/components/settings/webhooks-section";
 import { Button } from "~/components/ui/button";
 import { DeleteSection } from "~/components/ui/delete-section";
 import { Field, FormError } from "~/components/ui/field";
@@ -164,7 +165,12 @@ function ProjectSettings() {
           <MemorySection project={project} files={memory.files} />
         </>
       )}
-      {canManage ? <ApiKeysSection slug={slug} /> : null}
+      {canManage ? (
+        <>
+          <ApiKeysSection slug={slug} />
+          <WebhooksSection slug={slug} />
+        </>
+      ) : null}
       {canDelete ? (
         <DeleteSection
           title={t("settings.delete.title")}

@@ -1,7 +1,13 @@
 import { createTestStorage } from "tessera:test-db";
 import { eq } from "drizzle-orm";
 import { expect, test } from "vitest";
-import { addUser, addWorkspace, createProjectFixture, now } from "../../../test/project-fixture";
+import {
+  addUser,
+  addWorkspace,
+  createProjectFixture,
+  nothingLeaves,
+  now,
+} from "../../../test/project-fixture";
 import {
   apiKey,
   invitation,
@@ -48,7 +54,14 @@ async function setUp() {
   const storage = await createTestStorage();
   const run = (at = now) =>
     runDueJobs(
-      { db: fixture.db, storage, mailer: null, secret: undefined, clock: () => new Date(at) },
+      {
+        db: fixture.db,
+        storage,
+        mailer: null,
+        secret: undefined,
+        sendOutbound: nothingLeaves,
+        clock: () => new Date(at),
+      },
       work,
     );
   return { ...fixture, storage, run };
@@ -202,7 +215,7 @@ test("the trash is emptied after thirty days, or by hand one key at a time", asy
   const { db, project: target, run } = await setUp();
   const add = async (name: string, deletedAt: Date | null) => {
     const key = await createKey(db, target, { name, sourceText: name }, null, now);
-    if (deletedAt !== null) await deleteKey(db, target, key.id, deletedAt);
+    if (deletedAt !== null) await deleteKey(db, target, key.id, null, deletedAt);
     return key.id;
   };
   const live = await add("live", null);

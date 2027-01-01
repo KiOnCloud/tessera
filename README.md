@@ -8,8 +8,8 @@ repository through a CLI.
 
 **Status:** first release in preparation. The app runs on Cloudflare Workers and on Node,
 with accounts, workspaces, team invitations, projects, a glossary, file import and export,
-the Strings board where translations are written and approved, AI drafts, API keys and the
-`tessera` command. See [docs/feature-map.md](docs/feature-map.md) for what is built.
+the Strings board where translations are written and approved, AI drafts, an HTTP API,
+webhooks and the `tessera` command. See [docs/feature-map.md](docs/feature-map.md) for what is built.
 
 ## What it looks like
 
@@ -33,6 +33,7 @@ Importing a file shows every change before anything is applied.
 
 - On your own server, with Docker: [docs/self-hosting.md](docs/self-hosting.md).
 - Sync a repository with the `tessera` command: [docs/cli.md](docs/cli.md).
+- Connect other programs with the HTTP API and webhooks: [docs/api.md](docs/api.md).
 - How the hosted service is deployed to Cloudflare:
   [docs/deploy-cloudflare.md](docs/deploy-cloudflare.md).
 
@@ -149,10 +150,11 @@ owns the key.
 
 A project's Settings has an API keys section for people who manage it. A key
 is shown once and stored only as a SHA-256 hash; it works for one project,
-within the scopes chosen for it (`read`, `write`, `translate`), at up to 120 requests a minute. The three
-endpoints under `/api/v1/projects/<project>/` (`status`, `import`, `export`)
-take it as `Authorization: Bearer <key>`. The CLI in `packages/cli` is a client
-of those endpoints; [docs/cli.md](docs/cli.md) describes it. To build it:
+within the scopes chosen for it (`read`, `write`, `translate`), at up to 120 requests a minute. The
+HTTP API under `/api/v1/projects/<project>/` takes it as
+`Authorization: Bearer <key>`; [docs/api.md](docs/api.md) describes it, and
+`/api/v1/openapi.json` describes it for machines. The CLI in `packages/cli` is a
+client of that API; [docs/cli.md](docs/cli.md) describes it. To build it:
 
 ```sh
 pnpm --filter @tessera/cli run build   # writes packages/cli/dist/tessera.mjs

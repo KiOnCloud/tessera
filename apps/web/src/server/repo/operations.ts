@@ -1,3 +1,4 @@
+import { KEYS_PER_REQUEST, type SkipReason } from "@tessera/core/api";
 import type { KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
 import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
 import type { CheckId } from "@tessera/core/qa/index";
@@ -11,7 +12,7 @@ import {
   type Transition,
   tileStatus,
 } from "@tessera/core/status";
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, type SQL, sql } from "drizzle-orm";
 import { runBatch, type Statement } from "../db/batch";
 import {
   keyTag,
@@ -31,8 +32,8 @@ import { memoryKey, type Remembered, recall } from "./memory";
 import type { Project } from "./projects";
 import { afterCursor, type Cursor, inJson, matchingKeys, type StringFilter } from "./string-filter";
 import { planTags, readTags, spellAsProject, type TagPlan, tagStatements } from "./tags";
+import { announce } from "./webhook-events";
 
-export const KEYS_PER_REQUEST = 500;
 export const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
 const PAYLOAD_CHARACTERS = 400_000;
 const RECENT_LIMIT = 50;
@@ -42,18 +43,6 @@ export type KeyAction = (typeof KEY_ACTIONS)[number];
 
 export type Selection =
   { keyIds: readonly string[] } | { filter: StringFilter; cursor: Cursor | null };
-
-export type SkipReason =
-  | "no-translation"
-  | "has-translation"
-  | "not-in-memory"
-  | "differs-in-memory"
-  | "failed-check"
-  | "nothing-to-fix"
-  | "too-many-tags"
-  | "already-there"
-  | "name-taken"
-  | "changed-meanwhile";
 
 export type BulkResult = {
   changed: number;
@@ -189,8 +178,30 @@ const replaceTranslation = {
   },
 };
 
-function tileStatements(db: Db, ref: OperationRef, planned: readonly PlannedTile[]): Statement[] {
+const manyChanged = (ref: OperationRef, action: string, changed: number | SQL<number>) => ({
+  event: {
+    type: "bulk.changed" as const,
+    data: {
+      operation: ref.id,
+      action,
+      changed: typeof changed === "number" ? changed : 0,
+    },
+  },
+  ...(typeof changed === "number" ? {} : { changed }),
+  actorId: ref.actorId,
+  now: ref.now,
+});
+
+function tileStatements(
+  db: Db,
+  target: Project,
+  action: TileAction,
+  ref: OperationRef,
+  planned: readonly PlannedTile[],
+): Statement[] {
   const payload = JSON.stringify(planned);
+  const changed = sql<number>`(select count(*) from json_each(${payload}) planned
+    where ${stillAsRead})`;
   return [
     db
       .insert(operationItem)
@@ -199,6 +210,7 @@ function tileStatements(db: Db, ref: OperationRef, planned: readonly PlannedTile
           from json_each(${payload}) planned where ${stillAsRead}`,
       )
       .onConflictDoUpdate(latestChange),
+    ...announce(db, target, manyChanged(ref, action, changed)),
     db
       .insert(translationEvent)
       .select(sql`select ${field("eventId")}, ${field("keyId")}, ${field("lang")},
@@ -238,10 +250,14 @@ function splitByPayload(planned: readonly PlannedTile[]): PlannedTile[][] {
 
 async function writeTiles(
   db: Db,
+  target: Project,
+  action: TileAction,
   ref: OperationRef,
   planned: readonly PlannedTile[],
 ): Promise<number> {
-  for (const part of splitByPayload(planned)) await runBatch(db, tileStatements(db, ref, part));
+  for (const part of splitByPayload(planned)) {
+    await runBatch(db, tileStatements(db, target, action, ref, part));
+  }
   const wanted = JSON.stringify(planned.map(({ keyId, lang }) => [keyId, lang]));
   const [written] = await db
     .select({ tiles: sql<number>`count(*)` })
@@ -390,7 +406,7 @@ export async function changeTiles(
     return { changed: planned.length, skipped, nextCursor };
   }
   await openOperation(db, target, input.action, ref);
-  const changed = await writeTiles(db, ref, planned);
+  const changed = await writeTiles(db, target, input.action, ref, planned);
   if (changed < planned.length) skip("changed-meanwhile", planned.length - changed);
   return { changed, skipped, nextCursor };
 }
@@ -515,6 +531,7 @@ export async function changeKeys(
               movable.map((key) => key.id),
             ),
           ),
+        ...announce(db, target, manyChanged(ref, input.action, movable.length)),
       ]);
     }
     return { changed: movable.length, skipped, nextCursor };
@@ -536,6 +553,7 @@ export async function changeKeys(
         .update(stringKey)
         .set({ deletedAt: ref.now })
         .where(and(inJson(stringKey.id, keyIds), isNull(stringKey.deletedAt))),
+      ...announce(db, target, manyChanged(ref, input.action, keys.length)),
     ]);
     return { changed: keys.length, skipped: {}, nextCursor };
   }
@@ -566,6 +584,7 @@ export async function changeKeys(
         })),
       ),
       ...tagStatements(db, target, plans),
+      ...announce(db, target, manyChanged(ref, input.action, plans.length)),
     ]);
   }
   return { changed: plans.length, skipped, nextCursor };
@@ -637,7 +656,7 @@ export async function undoOperation(
   target: Project,
   operationId: string,
   request: {
-    actorId: string;
+    actorId: string | null;
     mayUndoOthers: boolean;
     mayTranslate: (lang: string) => boolean;
   },
@@ -727,6 +746,15 @@ export async function undoOperation(
       .update(operation)
       .set({ undoneAt: now })
       .where(and(eq(operation.id, operationId), isNull(operation.undoneAt))),
+    ...announce(
+      db,
+      target,
+      manyChanged(
+        { id: operationId, actorId: request.actorId, now },
+        "undo",
+        sql<number>`(select count(*) from operation_item item where ${restoring})`,
+      ),
+    ),
   ]);
 
   const [counted] = await db

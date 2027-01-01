@@ -1,10 +1,12 @@
+import type { KEY_ACTIONS, TILE_ACTIONS } from "./bulk";
 import type { TextChange } from "./formats/diff";
 import type { FileBody } from "./formats/file-body";
 import type { Entry, FormatId, FormatLoss } from "./formats/types";
 import type { FileLoss } from "./formats/write-languages";
 import type { TmxSkipReason } from "./memory/tmx";
 import type { CheckId, CheckLevel } from "./qa/check-catalog";
-import type { TranslationStatus } from "./status";
+import type { GLOSSARY_KINDS } from "./qa/index";
+import type { Origin, TileStatus, TranslationStatus } from "./status";
 
 export type Sample<Item> = { total: number; items: Item[] };
 
@@ -175,6 +177,177 @@ export type ApiCommentRequest = {
 };
 
 export type ApiThreadSaid = { commentId: string; thread: ApiThread };
+
+export const KEY_NAME_LENGTH = 200;
+export const TEXT_LENGTH = 10_000;
+export const CONTEXT_LENGTH = 1000;
+export const SEARCH_LENGTH = 200;
+export const KEYS_PER_PAGE = 50;
+export const KEYS_PER_REQUEST = 500;
+export const GLOSSARY_TERM_LENGTH = 200;
+export const GLOSSARY_TEXT_LENGTH = 500;
+
+export type ApiTranslation = {
+  text: string;
+  status: TranslationStatus;
+  origin: Origin;
+  stale: boolean;
+};
+
+export type ApiKeyEntry = {
+  id: string;
+  key: string;
+  namespace: string;
+  sourceText: string;
+  context: string | null;
+  maxLength: number | null;
+  tags: string[];
+  translations: Record<string, ApiTranslation>;
+  openThreads: number;
+};
+
+export type ApiKeys = { keys: ApiKeyEntry[]; nextCursor: string | null };
+
+export type ApiKeyRequest = {
+  key: string;
+  sourceText: string;
+  namespace?: string;
+  context?: string | null;
+  maxLength?: number | null;
+  tags?: string[];
+};
+
+export type ApiKeyChange = {
+  sourceText?: string;
+  context?: string | null;
+  maxLength?: number | null;
+  tags?: string[];
+};
+
+export type ApiKeyChanged = { key: ApiKeyEntry; sentBackToReview: number };
+
+export type ApiTranslationRequest = { text?: string; status: TranslationStatus };
+
+export type ApiTranslationSaved = { lang: string; translation: ApiTranslation };
+
+export type ApiHistory = {
+  entries: { text: string; status: TranslationStatus; origin: Origin; createdAt: string }[];
+};
+
+export type ApiSuggestions = {
+  suggestions: {
+    source: string;
+    text: string;
+    similarity: number;
+    from: { kind: "key"; project: string; key: string } | { kind: "file"; name: string };
+  }[];
+};
+
+export const SKIP_REASONS = [
+  "no-translation",
+  "has-translation",
+  "not-in-memory",
+  "differs-in-memory",
+  "failed-check",
+  "nothing-to-fix",
+  "too-many-tags",
+  "already-there",
+  "name-taken",
+  "changed-meanwhile",
+] as const;
+export type SkipReason = (typeof SKIP_REASONS)[number];
+
+export type ApiKeyFilter = {
+  status?: TileStatus;
+  languages?: string[];
+  search?: string;
+  tags?: string;
+  namespace?: string;
+  comments?: "open";
+};
+
+export type ApiBulkRequest = {
+  action: (typeof TILE_ACTIONS)[number] | (typeof KEY_ACTIONS)[number];
+  keyIds?: string[];
+  filter?: ApiKeyFilter;
+  cursor?: string | null;
+  languages?: string[];
+  status?: TileStatus;
+  checks?: CheckId[];
+  tags?: string[];
+  namespace?: string;
+  dryRun?: boolean;
+  operation?: string;
+};
+
+export type ApiBulk = {
+  operation: string;
+  dryRun: boolean;
+  changed: number;
+  skipped: Partial<Record<SkipReason, number>>;
+  nextCursor: string | null;
+};
+
+export type ApiOperations = {
+  operations: {
+    id: string;
+    action: string;
+    createdAt: string;
+    undone: boolean;
+    items: number;
+  }[];
+};
+
+export type ApiUndone = { restored: number; kept: number };
+
+export type ApiTrash = {
+  total: number;
+  keys: {
+    id: string;
+    key: string;
+    namespace: string;
+    sourceText: string;
+    deletedAt: string;
+    translations: number;
+  }[];
+};
+
+export type ApiKeyIds = { keyIds: string[] };
+export type ApiRestored = { restored: number };
+export type ApiPurged = { purged: number };
+
+export type ApiTags = { tags: { tag: string; keys: number }[] };
+
+export type ApiTermRequest = {
+  term: string;
+  kind: (typeof GLOSSARY_KINDS)[number];
+  caseSensitive?: boolean;
+  note?: string | null;
+  translations?: Record<string, string>;
+};
+
+export type ApiTerm = {
+  id: string;
+  term: string;
+  kind: (typeof GLOSSARY_KINDS)[number];
+  caseSensitive: boolean;
+  note: string | null;
+  translations: Record<string, string>;
+};
+
+export type ApiGlossary = { terms: ApiTerm[] };
+
+export type ApiFindingChange = {
+  keyId: string;
+  lang: string;
+  check: CheckId;
+  detail: string;
+  ignored: boolean;
+};
+
+export type ApiFindingChanged = { ignored: boolean };
+
+export type ApiThreadChange = { open: boolean };
 
 export type ApiError = { error: string };
 

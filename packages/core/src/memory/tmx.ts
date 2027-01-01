@@ -8,8 +8,15 @@ export type TmxUnit = {
   translations: { lang: string; text: string }[];
 };
 
-export type TmxSkipReason =
-  "no-source" | "no-language" | "empty" | "repeated-language" | "lost-placeholder" | "too-long";
+export const TMX_SKIP_REASONS = [
+  "no-source",
+  "no-language",
+  "empty",
+  "repeated-language",
+  "lost-placeholder",
+  "too-long",
+] as const;
+export type TmxSkipReason = (typeof TMX_SKIP_REASONS)[number];
 
 export type TmxFile = { units: TmxUnit[]; skipped: Partial<Record<TmxSkipReason, number>> };
 

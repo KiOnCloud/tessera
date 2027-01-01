@@ -349,29 +349,6 @@ To keep a release from shipping untranslated, add
 
 ## The HTTP API
 
-The command is a thin client of these endpoints, which other tools may call
-directly. Send the key as `Authorization: Bearer <key>`. `<project>` is the
-project's name in its address.
-
-| Request | Does |
-|---|---|
-| `GET /api/v1/projects/<project>/status` | Returns the project, its languages and the coverage of each language |
-| `POST /api/v1/projects/<project>/import` | Imports a file. The JSON body has `kind`, `filename`, and the file as `text` or, when it is not UTF-8 text, as `base64`. `kind` is `source`, `translation` with a `lang` and a `status` (`review` or `approved`), or `every-language` with a `status`, for a file that holds the source and its translations. `format` is the format of the file when it is not that of the project. A file with the source may set `deleteRemoved`. `namespace` names the file of the project, `default` when left out. With `?dryRun=1` it returns the preview and writes nothing |
-| `GET /api/v1/projects/<project>/export?lang=<code>` | Returns the file of one language. `approvedOnly=1` leaves out translations in review, `namespace=<name>` picks another file of the project than `default`, and `format=<format>` writes another format than that of the project. The header `x-tessera-losses` counts the texts that do not fit the format |
-| `GET /api/v1/projects/<project>/entries?lang=<code>` | Returns `entries`, each with `name`, `text` and, in the source language, `context`. Takes `approvedOnly` and `namespace` too |
-| `GET /api/v1/projects/<project>/checks` | Returns `findings`, how many translations were `checked`, and `nextCursor`. `?lang=<code>` looks at one language; pass `?cursor=` with `nextCursor` until it is null |
-| `GET /api/v1/projects/<project>/comments` | Returns `threads`, each with its `key`, `lang` (null for the whole string), `open` and `comments`, and `nextCursor`. `?state=` takes `open` (the default), `closed` or `all`; `?lang=<code>` looks at one language and `?lang=` at whole strings |
-| `POST /api/v1/projects/<project>/comments` | Writes a comment. The JSON body has `text` and either `thread`, to answer, or `key` with an optional `namespace` and `lang`, to start a thread. Returns `commentId` and the `thread` |
-| `PATCH /api/v1/projects/<project>/comments/<thread>` | Closes a thread with `{"open": false}` or opens it again with `{"open": true}` |
-| `GET /api/v1/projects/<project>/memory?part=<n>` | Returns one part of the translation memory as TMX. The header `x-tessera-parts` says how many parts there are |
-| `POST /api/v1/projects/<project>/memory` | Adds a TMX file to the memory. The JSON body has `filename` and `text`. Returns how many translations were `saved` and how many were `skipped` for each reason |
-
-```sh
-curl -H "Authorization: Bearer $TESSERA_API_KEY" http://localhost:3000/api/v1/projects/my-app/status
-```
-
-A refused request answers with JSON `{ "error": "…" }`: 400 for a request that
-cannot be read, 401 for a missing, unknown or revoked key, 403 for a key of
-another project, and 429 with a `Retry-After` header after more than 120
-requests with one key in a minute. A key of another project gets the same 403
-whether or not the project it asked for exists.
+The command is a thin client of the HTTP API, which your own programs may call
+directly. [api.md](api.md) describes it, and the webhooks that tell a program
+what changed.

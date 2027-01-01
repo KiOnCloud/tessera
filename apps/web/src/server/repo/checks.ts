@@ -172,7 +172,7 @@ export async function ignoreFinding(
   db: Db,
   target: Project,
   at: FindingRef,
-  by: { actorId: string; mayIgnoreErrors: boolean; now: Date },
+  by: { actorId: string | null; mayIgnoreErrors: boolean; now: Date },
 ): Promise<void> {
   if (!isConfigurable(at.check)) {
     throw new Refusal(400, "refusal.cannotIgnore");

@@ -11,5 +11,6 @@ declare namespace Cloudflare {
     GOOGLE_CLIENT_SECRET?: string;
     GITHUB_CLIENT_ID?: string;
     GITHUB_CLIENT_SECRET?: string;
+    WEBHOOK_PRIVATE_HOSTS?: string;
   }
 }

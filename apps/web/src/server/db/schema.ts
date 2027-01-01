@@ -2,6 +2,7 @@ import { NOTIFICATION_KINDS } from "@tessera/core/comments";
 import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
 import type { CheckId, CheckSettings } from "@tessera/core/qa/index";
 import { ORIGINS, type Origin } from "@tessera/core/status";
+import type { WebhookEventType } from "@tessera/core/webhooks";
 import { sql } from "drizzle-orm";
 import {
   type AnySQLiteColumn,
@@ -586,4 +587,58 @@ export const job = sqliteTable(
     createdAt: timestamp("created_at").notNull(),
   },
   (table) => [index("job_due_idx").on(table.failedAt, table.runAt)],
+);
+
+export const DELIVERY_PROBLEMS = [
+  "refused",
+  "timeout",
+  "unreachable",
+  "private-address",
+  "lost-secret",
+  "switched-off",
+] as const;
+export type DeliveryProblem = (typeof DELIVERY_PROBLEMS)[number];
+
+export const webhook = sqliteTable(
+  "webhook",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    events: text("events", { mode: "json" }).$type<WebhookEventType[]>().notNull(),
+    sealedSecret: text("sealed_secret").notNull(),
+    active: integer("active", { mode: "boolean" }).notNull().default(true),
+    failures: integer("failures").notNull().default(0),
+    heldUntil: timestamp("held_until"),
+    createdAt: timestamp("created_at").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  },
+  (table) => [index("webhook_project_idx").on(table.projectId)],
+);
+
+export const webhookDelivery = sqliteTable(
+  "webhook_delivery",
+  {
+    id: text("id").primaryKey(),
+    webhookId: text("webhook_id")
+      .notNull()
+      .references(() => webhook.id, { onDelete: "cascade" }),
+    eventId: text("event_id").notNull(),
+    type: text("type").notNull(),
+    body: text("body").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    responseStatus: integer("response_status"),
+    problem: text("problem", { enum: DELIVERY_PROBLEMS }),
+    createdAt: timestamp("created_at").notNull(),
+    attemptedAt: timestamp("attempted_at"),
+    deliveredAt: timestamp("delivered_at"),
+    gaveUpAt: timestamp("gave_up_at"),
+  },
+  (table) => [
+    index("webhook_delivery_webhook_idx").on(table.webhookId, table.createdAt),
+    index("webhook_delivery_event_idx").on(table.eventId),
+    index("webhook_delivery_created_idx").on(table.createdAt),
+  ],
 );

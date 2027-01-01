@@ -1,4 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
+import {
+  CONTEXT_LENGTH,
+  KEY_NAME_LENGTH,
+  KEYS_PER_PAGE,
+  SEARCH_LENGTH,
+  TEXT_LENGTH,
+} from "@tessera/core/api";
+import { TILE_STATUSES } from "@tessera/core/status";
 import { mayTranslate, requireLanguage } from "../authz";
 import { guardedProject } from "../guard";
 import {
@@ -28,16 +36,10 @@ import {
   getHistory,
   getString,
   listStrings,
-  MAX_PAGE_SIZE,
   saveTranslation,
   updateSource,
 } from "../repo/strings";
 import { listTags, replaceKeyTags } from "../repo/tags";
-
-const KEY_NAME_LENGTH = 200;
-const TEXT_LENGTH = 10_000;
-const CONTEXT_LENGTH = 1000;
-const tileStatuses = ["missing", "review", "approved"] as const;
 
 const keyOf = (input: ProjectInput) => ({
   ...slugOf(input),
@@ -59,17 +61,17 @@ export const listStringsFn = createServerFn({ method: "GET" })
     return {
       ...slugOf(input),
       status:
-        body.status === undefined ? undefined : oneOf(body.status, tileStatuses, "field.status"),
+        body.status === undefined ? undefined : oneOf(body.status, TILE_STATUSES, "field.status"),
       languages:
         body.languages === undefined ? undefined : languageList(body.languages, "field.languages"),
-      search: optionalText(body.search, "field.search", 200) ?? undefined,
+      search: optionalText(body.search, "field.search", SEARCH_LENGTH) ?? undefined,
       tags: tagFilter(body.tags),
       namespace: optionalNamespace(body.namespace),
       comments:
         body.comments === undefined ? undefined : oneOf(body.comments, ["open"], "field.comment"),
       cursor: cursorOf(body.cursor),
       limit:
-        optionalWholeNumber(body.limit, "field.pageSize", { min: 1, max: MAX_PAGE_SIZE }) ??
+        optionalWholeNumber(body.limit, "field.pageSize", { min: 1, max: KEYS_PER_PAGE }) ??
         undefined,
     };
   })
@@ -162,8 +164,8 @@ export const updateSourceFn = createServerFn({ method: "POST" })
 export const deleteKeyFn = createServerFn({ method: "POST" })
   .validator((input: ProjectInput) => keyOf(input))
   .handler(
-    guardedProject("key.delete", ({ data, project }) =>
-      deleteKey(platform.db, project, data.keyId, new Date()),
+    guardedProject("key.delete", ({ data, project, user }) =>
+      deleteKey(platform.db, project, data.keyId, user.id, new Date()),
     ),
   );
 

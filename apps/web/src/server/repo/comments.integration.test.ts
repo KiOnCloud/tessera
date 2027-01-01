@@ -1,7 +1,7 @@
 import { createTestStorage } from "tessera:test-db";
 import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
-import { addUser, createProjectFixture } from "../../../test/project-fixture";
+import { addUser, createProjectFixture, nothingLeaves } from "../../../test/project-fixture";
 import { openedByKey, readThreads, saidByKey } from "../api-comments";
 import { type Access, accessTo, type Role } from "../authz";
 import { readStopEmailsToken, stopEmailsToken } from "../comment-emails";
@@ -100,6 +100,7 @@ async function setUp() {
       },
     },
     secret: SECRET,
+    sendOutbound: nothingLeaves,
     clock,
   };
   return {
@@ -195,7 +196,7 @@ describe("who hears about a comment", () => {
     });
     expect(await countUnread(db, linh)).toBe(1);
 
-    await deleteKey(db, project, key.id, clock());
+    await deleteKey(db, project, key.id, null, clock());
     expect(await countUnread(db, linh)).toBe(0);
     await expect(ask(dao, "Hello?")).rejects.toMatchObject({ status: 404 });
   });

@@ -62,3 +62,10 @@ test("a sign-in provider is on when both its id and its secret are set", () => {
     "GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET",
   );
 });
+
+test("webhooks reach no private host unless the operator names it", () => {
+  expect(readSettings({}).webhookPrivateHosts).toEqual([]);
+  expect(readSettings({ WEBHOOK_PRIVATE_HOSTS: " CI.internal, ,10.0.0.8" })).toMatchObject({
+    webhookPrivateHosts: ["ci.internal", "10.0.0.8"],
+  });
+});

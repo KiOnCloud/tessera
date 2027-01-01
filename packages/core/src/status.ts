@@ -12,7 +12,8 @@ export type Translation = {
 };
 
 export type Cell = Translation | null;
-export type TileStatus = "missing" | TranslationStatus;
+export const TILE_STATUSES = ["missing", ...TRANSLATION_STATUSES] as const;
+export type TileStatus = (typeof TILE_STATUSES)[number];
 export type HistoryEntry = { text: string; status: TranslationStatus; origin: Origin };
 
 export type Transition =

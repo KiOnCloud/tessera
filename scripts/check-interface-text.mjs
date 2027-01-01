@@ -334,7 +334,7 @@ export function findUsedKeys(parser, file, text) {
     const tails = (node.templateSpans ?? []).map((span) => span.literal?.text ?? "");
     patterns.push(
       new RegExp(
-        `^${[head, ...tails].map((part) => part.replaceAll(".", "\\.")).join("[\\w-]+")}$`,
+        `^${[head, ...tails].map((part) => part.replaceAll(".", "\\.")).join("[\\w.-]+")}$`,
       ),
     );
   });

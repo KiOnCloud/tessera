@@ -1,4 +1,5 @@
 import { type CommentPart, commentParts, MAX_ANSWERS, WHOLE_STRING } from "@tessera/core/comments";
+import type { KeyName } from "@tessera/core/webhooks";
 import {
   and,
   asc,
@@ -64,6 +65,7 @@ export type ThreadQuery = {
 };
 
 export type StoredComment = typeof comment.$inferSelect;
+export type FoundComment = StoredComment & KeyName;
 
 const isFirst = isNull(comment.threadId);
 
@@ -219,17 +221,21 @@ export async function findComment(
   db: Db,
   target: Project,
   commentId: string,
-): Promise<StoredComment> {
+): Promise<FoundComment> {
   const [row] = await db
-    .select({ comment })
+    .select({ comment, key: stringKey.name, namespace: stringKey.namespace })
     .from(comment)
     .innerJoin(stringKey, eq(stringKey.id, comment.keyId))
     .where(and(eq(comment.id, commentId), eq(comment.projectId, target.id), inLivePlace(db)));
   if (row === undefined) throw new Refusal(404, "refusal.commentGone");
-  return row.comment;
+  return { ...row.comment, key: row.key, namespace: row.namespace };
 }
 
-export type CommentPlace = { keyId: string; lang: string | null; threadId: string | null };
+export type CommentPlace = KeyName & {
+  keyId: string;
+  lang: string | null;
+  threadId: string | null;
+};
 
 export async function placeOf(
   db: Db,
@@ -239,7 +245,13 @@ export async function placeOf(
   if ("keyId" in asked) {
     const key = await findKey(db, target, asked.keyId);
     if (asked.lang !== null) requireTargetLanguage(target, asked.lang);
-    return { keyId: key.id, lang: asked.lang, threadId: null };
+    return {
+      keyId: key.id,
+      key: key.name,
+      namespace: key.namespace,
+      lang: asked.lang,
+      threadId: null,
+    };
   }
   const answered = await findComment(db, target, asked.threadId);
   const threadId = answered.threadId ?? answered.id;
@@ -250,7 +262,8 @@ export async function placeOf(
   if ((answers?.total ?? 0) >= MAX_ANSWERS) {
     throw new Refusal(409, "refusal.threadFull", { max: MAX_ANSWERS });
   }
-  return { keyId: answered.keyId, lang: answered.lang, threadId };
+  const { keyId, key, namespace, lang } = answered;
+  return { keyId, key, namespace, lang, threadId };
 }
 
 const idOf = (by: Author) => (by.kind === "person" ? by.id : null);
@@ -266,7 +279,9 @@ export function commentInsert(
   const insert = db.insert(comment).values({
     id,
     projectId: target.id,
-    ...place,
+    keyId: place.keyId,
+    lang: place.lang,
+    threadId: place.threadId,
     text: stored,
     authorId: idOf(by),
     authorKey: keyOf(by),
@@ -279,14 +294,14 @@ export function commentInsert(
 export const commentChange = (db: Db, commentId: string, stored: string, now: Date): Statement =>
   db.update(comment).set({ text: stored, editedAt: now }).where(eq(comment.id, commentId));
 
-export async function closeThread(
+export const closeThread = (
   db: Db,
   threadId: string,
   closed: boolean,
   by: Author,
   now: Date,
-): Promise<void> {
-  await db
+): Statement =>
+  db
     .update(comment)
     .set(closed ? { closedAt: now, closedById: idOf(by), closedByKey: keyOf(by) } : OPENED)
     .where(
@@ -295,7 +310,6 @@ export async function closeThread(
         closed ? isNull(comment.closedAt) : isNotNull(comment.closedAt),
       ),
     );
-}
 
 export async function deleteComment(db: Db, { id, threadId }: StoredComment): Promise<void> {
   const answer = alias(comment, "answer");

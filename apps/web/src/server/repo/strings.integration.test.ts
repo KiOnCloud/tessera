@@ -313,14 +313,14 @@ test("a deleted key leaves the list and the coverage, and its name can be used a
     now,
   );
 
-  await deleteKey(db, project, key.id, later);
+  await deleteKey(db, project, key.id, null, later);
 
   expect((await listStrings(db, project)).rows).toEqual([]);
   expect(await getCoverage(db, project)).toMatchObject([
     { lang: "vi", total: 0, approved: 0, percent: 0 },
     { lang: "ja", total: 0 },
   ]);
-  await expect(deleteKey(db, project, key.id, later)).rejects.toMatchObject({ status: 404 });
+  await expect(deleteKey(db, project, key.id, null, later)).rejects.toMatchObject({ status: 404 });
 
   const restored = await createKey(
     db,
@@ -357,7 +357,9 @@ test("a key of another workspace cannot be read or changed", async () => {
   await expect(
     updateSource(db, otherProject, { keyId: key.id, sourceText: "x" }, actorId, now),
   ).rejects.toMatchObject({ status: 404 });
-  await expect(deleteKey(db, otherProject, key.id, now)).rejects.toMatchObject({ status: 404 });
+  await expect(deleteKey(db, otherProject, key.id, null, now)).rejects.toMatchObject({
+    status: 404,
+  });
   await expect(
     saveTranslation(db, otherProject, { ...at, text: "x" }, actorId, now),
   ).rejects.toMatchObject({ status: 404 });
@@ -471,7 +473,7 @@ test("one key is read with its tiles, and not from another workspace or after it
   });
   await expect(getString(db, otherProject, key.id)).rejects.toMatchObject({ status: 404 });
 
-  await deleteKey(db, project, key.id, later);
+  await deleteKey(db, project, key.id, null, later);
   await expect(getString(db, project, key.id)).rejects.toMatchObject({ status: 404 });
 });
 

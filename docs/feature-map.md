@@ -6,7 +6,7 @@ Built so far: accounts, workspaces, Team, projects with their target languages,
 the Glossary, Files, the Strings board with its Editor and History, comments and
 notifications, tags,
 actions on many keys with Undo, the Trash, AI draft,
-API keys and the CLI. [self-hosting.md](self-hosting.md) and
+API keys with an HTTP API, webhooks and the CLI. [self-hosting.md](self-hosting.md) and
 [deploy-cloudflare.md](deploy-cloudflare.md) describe the two ways it runs.
 
 ## People
@@ -30,7 +30,7 @@ permission includes the ones above it. An owner is never limited.
 | Translate | Write translations, in every language or only in those listed |
 | Translate and review | Also approve them |
 | Edit keys and files | Also change keys and the glossary, and import and export files, in every language |
-| Manage | Also change the project's settings and its API keys |
+| Manage | Also change the project's settings, its API keys and its webhooks |
 
 A project a member may not open does not appear for them, and its address
 answers as if it did not exist. Translation memory shared between projects
@@ -72,6 +72,9 @@ with the permission to manage it; only an owner deletes a project.
 | Coverage | The share of a language's keys that are approved |
 | API key | A secret that lets a program act on one project within its scopes |
 | Scope | What an API key may do: `read`, `write` or `translate` |
+| Webhook | An address that Tessera tells about changes in one project, with the events it wants and a signing secret |
+| Event | Something that happened in a project, such as `translation.updated` |
+| Delivery | One event on its way to one webhook, with its attempts and the outcome |
 | Interface language | The language of the web app itself, English or Vietnamese. It is not a language of a project |
 
 ## Features
@@ -96,6 +99,8 @@ with the permission to manage it; only an owner deletes a project.
 | Projects | Creates a project with a source language and a file format, renames it, adds and removes target languages, sees coverage per language. Removing a language hides its translations; adding it again brings them back |
 | Team | Invites members by link or email, assigns roles and languages, limits a member to chosen projects, renews or cancels invitations, removes members |
 | API keys | A person who manages a project creates a named key for it in its Settings, chooses its scopes, sees it once, and revokes it |
+| API | A program reads and changes keys, translations, tags, glossary, memory, checks, comments and files of one project, and undoes its changes to many strings |
+| Webhooks | A person who manages a project adds an address and chooses the events, sees the signing secret once, sends a test, sees what was delivered, sends again, turns it off or deletes it |
 | CLI | Runs `tessera` in a repository to push the source file, pull translations, and check coverage in a pipeline |
 
 ## Signing in
@@ -227,7 +232,7 @@ leading hyphen leaves out the keys with that tag, as in `ios, -old`.
 
 | What | Who | What happens |
 |---|---|---|
-| A project | Owner, after typing its name | It disappears and its API keys stop at once. A job then deletes everything in it |
+| A project | Owner, after typing its name | It disappears and its API keys and webhooks stop at once. A job then deletes everything in it |
 | A workspace | Owner, after typing its name | Every member loses it at once. A job then deletes its projects |
 | An account | The person, with their password, or within 15 minutes of signing in when they have none | They are signed out and removed everywhere. Workspaces where they are the only member are deleted. Translations stay, without their name. The only owner of a workspace with other members first makes another member an owner or deletes the workspace |
 
@@ -298,9 +303,9 @@ created it leaves. A key may make 120 requests a minute.
 
 | Scope | What the key may do |
 |---|---|
-| `read` | Read the status and the checks, export files and the translation memory |
-| `write` | Import source files, translations and translation memory |
-| `translate` | Import translations, and nothing else |
+| `read` | Read everything the API offers, and export files and the translation memory |
+| `write` | Change everything the API offers: keys, translations, tags, files, glossary, memory, ignored findings and comments |
+| `translate` | Import, write and approve translations and write comments, and nothing else |
 
 | Command | What it does |
 |---|---|
@@ -314,7 +319,22 @@ created it leaves. A key may make 120 requests a minute.
 The key is read from the `TESSERA_API_KEY` environment variable and is never
 written to the config file. A translation imported with a key has the origin
 Import and no person in its History. [cli.md](cli.md) has the commands, a
-GitHub Actions example and the HTTP API.
+GitHub Actions example. [api.md](api.md) describes the HTTP API. AI draft is
+not part of it.
+
+## Webhooks
+
+A project has up to 10 webhooks. An event is stored in the same write as the
+change it tells of, so no change is missed, and a job sends it. A delivery that
+is not accepted is tried up to five times within a day. Deliveries are kept for
+seven days. A change to many strings is one event, or a few for a large one.
+
+A message holds keys and texts, says whether a person or an API key made the
+change, and names nobody. It is signed with the secret of the webhook, which is
+stored encrypted with the secret of the server: after `BETTER_AUTH_SECRET`
+changes, each webhook has to be made again. A webhook keeps working after the
+person who added it leaves. [api.md](api.md#webhooks) says what a receiver has
+to do.
 
 ## Checks
 

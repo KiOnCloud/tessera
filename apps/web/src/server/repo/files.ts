@@ -38,6 +38,7 @@ import {
   sample,
   type UploadedFile,
 } from "./uploaded-file";
+import { announce } from "./webhook-events";
 
 const STRING_KEY_COLUMNS = 11;
 const TRANSLATION_COLUMNS = 9;
@@ -242,6 +243,20 @@ function cellStatements(
   ];
 }
 
+function imported(
+  db: Db,
+  target: Project,
+  file: UploadedFile,
+  lang: string,
+  counted: { added: number; changed: number; deleted: number },
+  actorId: string | null,
+  now: Date,
+): Statement[] {
+  if (counted.added + counted.changed + counted.deleted === 0) return [];
+  const data = { file: file.filename, namespace: namespaceOf(file), lang, ...counted };
+  return announce(db, target, { event: { type: "import.completed", data }, actorId, now });
+}
+
 export async function applySourceImport(
   db: Db,
   target: Project,
@@ -295,6 +310,12 @@ export async function applySourceImport(
         }),
     );
   }
+  const counted = {
+    added: plan.diff.added.length,
+    changed: plan.diff.changed.length + plan.diff.contextChanged.length,
+    deleted: removedIds.length,
+  };
+  statements.push(...imported(db, target, file, target.sourceLang, counted, actorId, now));
   await runBatch(db, statements);
 
   const reworded = new Set([...plan.diff.added, ...plan.diff.changed.map((change) => change.name)]);
@@ -455,7 +476,15 @@ export async function applyTranslationImport(
           },
         ];
   });
-  await runBatch(db, cellStatements(db, writes, actorId, now));
+  const counted = {
+    added: diff.added.length,
+    changed: diff.changed.length + diff.statusOnly.length,
+    deleted: 0,
+  };
+  await runBatch(db, [
+    ...cellStatements(db, writes, actorId, now),
+    ...imported(db, target, file, options.lang, counted, actorId, now),
+  ]);
   return {
     added: diff.added.length,
     changed: diff.changed.length,

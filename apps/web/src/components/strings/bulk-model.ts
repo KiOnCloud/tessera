@@ -1,6 +1,7 @@
+import { SKIP_REASONS, type SkipReason } from "@tessera/core/api";
 import { KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
 import type { Translate } from "~/i18n/text";
-import type { BulkResult, KeyAction, SkipReason, TileAction } from "~/server/repo/operations";
+import type { BulkResult, KeyAction, TileAction } from "~/server/repo/operations";
 import type { Cursor } from "~/server/repo/string-filter";
 
 export type BulkAction = TileAction | KeyAction;
@@ -32,19 +33,6 @@ export const selectionTitle = (t: Translate, selection: BoardSelection) =>
   selection.kind === "all"
     ? t("strings.allSelected")
     : t("strings.selection", { count: selection.ids.size });
-
-const SKIP_REASONS: readonly SkipReason[] = [
-  "no-translation",
-  "has-translation",
-  "not-in-memory",
-  "differs-in-memory",
-  "nothing-to-fix",
-  "failed-check",
-  "too-many-tags",
-  "already-there",
-  "name-taken",
-  "changed-meanwhile",
-];
 
 export const skippedLines = (t: Translate, skipped: BulkResult["skipped"]): string[] =>
   SKIP_REASONS.flatMap((reason) => {

@@ -51,7 +51,11 @@ the only limit on what a workspace can spend on the Claude API key.
 
 `FEATURES` in `vars` turns optional features on, as in
 [self-hosting](self-hosting.md#settings). A cron trigger starts background work
-every minute, such as deleting a project in parts.
+every minute, such as deleting a project in parts and sending webhooks again.
+
+A Worker cannot look up where a host name leads, so a webhook address is checked
+as it is written: private addresses and `http` are refused, and a public name
+that leads to a private address is not noticed.
 
 ## Email
 

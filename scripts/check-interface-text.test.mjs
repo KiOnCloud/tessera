@@ -107,8 +107,12 @@ describe("values", () => {
 });
 
 test("a key counts as used when it is written in full or fits a template", () => {
-  const used = findUsedKeys(parser, page, `t("a.one"); t(\`b.\${kind}.title\`);`);
-  expect(unusedKeys(["a.one", "a.two", "b.x.title", "b.x.button"], used)).toEqual([
+  const used = findUsedKeys(
+    parser,
+    page,
+    `t("a.one"); t(\`b.\${kind}.title\`); t(\`c.\${event}\`);`,
+  );
+  expect(unusedKeys(["a.one", "a.two", "b.x.title", "b.x.button", "c.key.added"], used)).toEqual([
     "a.two",
     "b.x.button",
   ]);

@@ -21,6 +21,7 @@ services:
       ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
       AI_MODEL: ${AI_MODEL:-}
       AI_MONTHLY_CELL_LIMIT: ${AI_MONTHLY_CELL_LIMIT:-}
+      WEBHOOK_PRIVATE_HOSTS: ${WEBHOOK_PRIVATE_HOSTS:-}
       FEATURES: ${FEATURES:-}
     volumes:
       - tessera-data:/data

@@ -1,3 +1,4 @@
+import type { SendOutbound } from "../outbound";
 import type { Db, Mailer } from "../platform";
 import type { FileStorage } from "../platform/storage";
 import {
@@ -16,9 +17,10 @@ export type JobDeps = {
   storage: FileStorage;
   mailer: Mailer | null;
   secret: string | undefined;
+  sendOutbound: SendOutbound;
   clock: () => Date;
 };
-export type JobOutcome = "done" | "again";
+export type JobOutcome = "done" | "again" | { againAt: Date };
 export type JobHandler = (
   payload: Readonly<Record<string, string>>,
   deps: JobDeps,
@@ -39,6 +41,7 @@ async function runClaimed(deps: JobDeps, work: Work, claimed: ClaimedJob): Promi
     if (claimed.attempts > MAX_ATTEMPTS) throw new Error("the lease ended on the last attempt");
     const outcome = await handler(claimed.payload, deps);
     if (outcome === "again") await repeatJob(deps.db, claimed, deps.clock());
+    else if (outcome !== "done") await repeatJob(deps.db, claimed, outcome.againAt);
     else if (every !== undefined) await repeatJob(deps.db, claimed, next());
     else await finishJob(deps.db, claimed);
   } catch (error) {

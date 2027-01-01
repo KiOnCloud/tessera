@@ -61,6 +61,7 @@ from the Team page.
 | `ANTHROPIC_API_KEY` | Claude API key. Without it AI draft is off and its buttons are hidden. | none |
 | `AI_MODEL` | Claude model that writes AI drafts | `claude-sonnet-5-6` |
 | `AI_MONTHLY_CELL_LIMIT` | AI drafts one workspace may request in a calendar month. `0` turns AI draft off. | no limit |
+| `WEBHOOK_PRIVATE_HOSTS` | Comma-separated hosts of your own network that webhooks may be sent to, such as `ci.internal` | none |
 | `FEATURES` | Comma-separated optional features to turn on: `ai-vendors`, `public-pages`, `guide-emails`, `billing`. An unknown name stops the server. | empty |
 
 Without `MAIL_FROM` and `SMTP_URL` the server sends no email. Invitations are
@@ -83,6 +84,19 @@ A wrong password is counted per email address: 100 an hour. Set
 ten an address and network in 15 minutes count as well, and codes are limited
 per network. Set it only to a header that your proxy always writes itself: a
 visitor who can write it can get around these limits.
+
+### Webhooks
+
+A webhook is an address that a person who manages a project chooses, so the
+server sends only to the public internet: it looks the name up, refuses it when
+one of its addresses is private, and connects to the address it checked. To let
+webhooks reach a service in your own network, put its host name in
+`WEBHOOK_PRIVATE_HOSTS`; `http` is allowed there too. Everyone who manages a
+project can then make the server send a `POST` to that host. Link-local
+addresses, where clouds keep the credentials of a machine, are never allowed.
+
+The signing secrets are stored encrypted with `BETTER_AUTH_SECRET`. When you
+change it, make each webhook again.
 
 ### AI draft
 

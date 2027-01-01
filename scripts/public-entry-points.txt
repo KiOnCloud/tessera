@@ -4,6 +4,7 @@
 apps/web/src/routes/api/auth/$.ts GET
 apps/web/src/routes/api/auth/$.ts POST
 apps/web/src/routes/api/health.ts GET
+apps/web/src/routes/api/v1/openapi[.]json.ts GET
 apps/web/src/server/functions/account.ts getAppContext
 apps/web/src/server/functions/account.ts getSignInOptions
 apps/web/src/server/functions/account.ts signIn

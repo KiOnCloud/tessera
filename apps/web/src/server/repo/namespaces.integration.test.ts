@@ -110,7 +110,7 @@ test("keys move with their translations, a taken name stays, and undo brings the
     null,
     now,
   );
-  await deleteKey(db, project, gone.id, now);
+  await deleteKey(db, project, gone.id, null, now);
   const free = (await listStrings(db, project, { search: "free" })).rows[0]?.id ?? "";
   await saveTranslation(db, project, { keyId: free, lang: "vi", text: "Miễn phí" }, null, now);
 

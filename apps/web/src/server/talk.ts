@@ -6,6 +6,8 @@ import {
   MAX_MENTIONS,
   type NotificationKind,
   namePeople,
+  SOMEONE,
+  spokenComment,
 } from "@tessera/core/comments";
 import { type Access, allows, mayTranslate } from "./authz";
 import { runBatch, type Statement } from "./db/batch";
@@ -38,6 +40,7 @@ import {
 import { listWorkspacePeople, type ProjectPerson } from "./repo/project-people";
 import type { Project } from "./repo/projects";
 import { readLastWriter } from "./repo/strings";
+import { announce } from "./repo/webhook-events";
 
 export const EMAIL_DELAY_MS = 60_000;
 const COMMENTS_AN_HOUR = 120;
@@ -158,6 +161,19 @@ export async function say(
       ? [readThreadUpdate(db, by.id, place.threadId, now)]
       : []),
     ...(await tell(talk, id, people, [mentions, others])),
+    ...announce(db, project, {
+      event: {
+        type: "comment.created",
+        data: {
+          ...threadOf(place),
+          thread: place.threadId ?? id,
+          comment: id,
+          text: spokenComment(named.stored, () => SOMEONE),
+        },
+      },
+      actorId: readerOf(talk),
+      now,
+    }),
   ]);
   return {
     commentId: id,
@@ -166,6 +182,20 @@ export async function say(
     unclear: named.unclear,
   };
 }
+
+const threadOf = ({
+  key,
+  namespace,
+  lang,
+}: {
+  key: string;
+  namespace: string;
+  lang: string | null;
+}) => ({
+  key,
+  namespace,
+  lang,
+});
 
 const wrote = ({ by }: Talk, stored: StoredComment) =>
   by.kind === "person" && stored.authorId === by.id;
@@ -218,6 +248,18 @@ export async function setClosed(
   if (first.threadId !== null) throw new Refusal(400, "refusal.closeTheThread");
   const allowed = access === null || mayClose(access, first.lang);
   if (!allowed && !wrote(talk, first)) throw new Refusal(403, "refusal.mayNotClose");
-  await closeThread(db, first.id, input.closed, by, now);
+  if (input.closed !== (first.closedAt !== null)) {
+    await runBatch(db, [
+      closeThread(db, first.id, input.closed, by, now),
+      ...announce(db, project, {
+        event: {
+          type: input.closed ? "thread.closed" : "thread.reopened",
+          data: { ...threadOf(first), thread: first.id },
+        },
+        actorId: readerOf(talk),
+        now,
+      }),
+    ]);
+  }
   return findThread(db, project, first.id, readerOf(talk));
 }

@@ -1057,6 +1057,7 @@ code {
 }
 
 .check-box {
+  flex: none;
   width: 20px;
   height: 20px;
   accent-color: var(--color-primary);
@@ -1192,6 +1193,44 @@ code {
 .card h3 {
   margin: 24px 0 8px;
   font-size: 16px;
+}
+
+.webhooks {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.webhook {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-fill);
+}
+
+.webhook p {
+  margin: 0;
+}
+
+.webhook-url {
+  overflow-wrap: anywhere;
+}
+
+.webhook-failing {
+  color: var(--color-danger);
+}
+
+.webhook-events {
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+}
+
+.webhook-events .check-field {
+  margin: 0;
 }
 
 .stack-form {

@@ -8,7 +8,10 @@ import {
 } from "../repo/deletion";
 import { forgetLoginCodes } from "../repo/login-codes";
 import { forgetNotifications } from "../repo/notifications";
+import { DELIVERY_JOB } from "../repo/webhook-events";
+import { forgetDeliveries } from "../repo/webhooks";
 import type { JobHandler, Work } from "./run";
+import { sendWebhook } from "./send-webhook";
 
 const handlers = {
   "project.delete": ({ projectId = "" }, { db, storage }) =>
@@ -23,6 +26,11 @@ const handlers = {
     return "done";
   },
   "comment.email": sendCommentEmails,
+  [DELIVERY_JOB]: sendWebhook,
+  "webhook.forget": async (_, { db, clock }) => {
+    await forgetDeliveries(db, clock());
+    return "done";
+  },
   "notification.forget": async (_, { db, clock }) => {
     await forgetNotifications(db, clock());
     return "done";
@@ -36,5 +44,6 @@ export const work: Work = {
     "operation.forget": 60,
     "sign-in.forget": 60,
     "notification.forget": 60,
+    "webhook.forget": 60,
   },
 };

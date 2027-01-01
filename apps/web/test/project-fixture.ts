@@ -1,5 +1,6 @@
 import { createTestDb } from "tessera:test-db";
 import { user, workspace } from "../src/server/db/schema";
+import { OutboundFailure, type SendOutbound } from "../src/server/outbound";
 import type { Db } from "../src/server/platform";
 import { createProject, findProjectById, type Project } from "../src/server/repo/projects";
 
@@ -42,3 +43,5 @@ export async function reloadProject(db: Db, target: Project): Promise<Project> {
   if (found === null) throw new Error("the project is gone");
   return found;
 }
+
+export const nothingLeaves: SendOutbound = () => Promise.reject(new OutboundFailure("unreachable"));

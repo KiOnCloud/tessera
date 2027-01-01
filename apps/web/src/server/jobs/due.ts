@@ -7,6 +7,7 @@ const deps: JobDeps = {
   storage: platform.storage,
   mailer: platform.mailer,
   secret: platform.env.authSecret,
+  sendOutbound: platform.sendOutbound,
   clock: () => new Date(),
 };
 

@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
+import { KEYS_PER_REQUEST } from "@tessera/core/api";
 import { isReview, KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
 import { CHECK_IDS } from "@tessera/core/qa/index";
+import { TILE_STATUSES } from "@tessera/core/status";
 import { AuthzError, allows, mayTranslate } from "../authz";
 import { guardedProject } from "../guard";
 import {
@@ -25,17 +27,14 @@ import { purgeKeys } from "../repo/deletion";
 import {
   changeKeys,
   changeTiles,
-  KEYS_PER_REQUEST,
   listRecentOperations,
   type Selection,
   undoOperation,
 } from "../repo/operations";
 import { listTrash, restoreKeys } from "../repo/trash";
 
-const STATUSES = ["missing", "review", "approved"] as const;
-
 const statusOf = (value: unknown) =>
-  value === undefined ? undefined : oneOf(value, STATUSES, "field.status");
+  value === undefined ? undefined : oneOf(value, TILE_STATUSES, "field.status");
 
 function selectionOf(value: unknown): Selection {
   const given = fields(value);
@@ -190,7 +189,7 @@ export const restoreKeysFn = createServerFn({ method: "POST" })
     };
   })
   .handler(
-    guardedProject("key.restore", async ({ data, project }) => {
-      await restoreKeys(platform.db, project, data.keyIds);
+    guardedProject("key.restore", async ({ data, project, user }) => {
+      await restoreKeys(platform.db, project, data.keyIds, user.id, new Date());
     }),
   );

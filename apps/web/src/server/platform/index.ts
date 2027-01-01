@@ -1,6 +1,7 @@
 import type { BatchItem, BatchResponse } from "drizzle-orm/batch";
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 import type * as schema from "../db/schema";
+import type { SendOutbound } from "../outbound";
 import type { Settings } from "./settings";
 import type { FileStorage } from "./storage";
 
@@ -31,6 +32,7 @@ export type Platform = {
   env: Env;
   mailer: Mailer | null;
   storage: FileStorage;
+  sendOutbound: SendOutbound;
   afterResponse(task: Promise<unknown>): void;
   everyMinute(task: () => Promise<void>): void;
 };

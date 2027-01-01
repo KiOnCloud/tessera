@@ -5,6 +5,7 @@ export type Settings = {
   appUrl: string | undefined;
   signupMode: "invite" | "open";
   signupAllowlist: readonly string[];
+  webhookPrivateHosts: readonly string[];
   mailFrom: string | undefined;
   ai: AiSettings;
   providers: ProviderSettings;
@@ -35,6 +36,12 @@ const present = (value: string | undefined) => {
   const trimmed = value?.trim();
   return trimmed === "" ? undefined : trimmed;
 };
+
+const readList = (value = "") =>
+  value
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter((entry) => entry !== "");
 
 function readTileLimit(value: string | undefined): number | null {
   if (value === undefined) return null;
@@ -71,10 +78,8 @@ export function readSettings(source: Source): Settings {
     authSecret: present(source.BETTER_AUTH_SECRET),
     appUrl: present(source.APP_URL)?.replace(/\/+$/, ""),
     signupMode,
-    signupAllowlist: (source.SIGNUP_ALLOWLIST ?? "")
-      .split(",")
-      .map((email) => email.trim().toLowerCase())
-      .filter((email) => email !== ""),
+    signupAllowlist: readList(source.SIGNUP_ALLOWLIST),
+    webhookPrivateHosts: readList(source.WEBHOOK_PRIVATE_HOSTS),
     mailFrom: present(source.MAIL_FROM),
     ai: {
       apiKey: present(source.ANTHROPIC_API_KEY),
