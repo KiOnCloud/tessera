@@ -76,6 +76,13 @@ test("an invited translator joins by link and cannot manage the team", async ({
   expect(forged.status()).toBe(403);
   expect(await forged.text()).toContain("Your role (translator) is not allowed");
 
+  const fromAnotherSite = await page.context().request.fetch(ownerRequest.url(), {
+    method: "POST",
+    headers: { ...headers, origin: "https://elsewhere.test", "sec-fetch-site": "cross-site" },
+    data: (ownerRequest.postData() ?? "").replace('"ko"', '"ja"'),
+  });
+  expect(fromAnotherSite.status()).toBe(403);
+
   await page.reload({ waitUntil: "networkidle" });
   const linhRow = page.getByRole("row", { name: /Linh Translator/ });
   await expect(linhRow).toContainText("ko");
