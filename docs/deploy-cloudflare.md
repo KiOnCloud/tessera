@@ -23,10 +23,13 @@ The steps are the same for `staging` and `production`; they are shown for
 1. Sign in: `pnpm exec wrangler login`.
 2. Create the database: `pnpm exec wrangler d1 create tessera-staging`. Put the
    `database_id` it prints into `env.staging.d1_databases` in `wrangler.jsonc`.
-3. In `env.staging.vars`, set `APP_URL` to the public address and `MAIL_FROM`
+3. Create the bucket for uploaded files:
+   `pnpm exec wrangler r2 bucket create tessera-staging-files`. Without it the
+   deploy fails. An installation from before file storage needs this once too.
+4. In `env.staging.vars`, set `APP_URL` to the public address and `MAIL_FROM`
    to the sender address. Keep `SIGNUP_MODE` at `invite`: open sign-up needs
    terms of use that the service does not have yet.
-4. Store the secrets. `BETTER_AUTH_SECRET` signs sessions and is required;
+5. Store the secrets. `BETTER_AUTH_SECRET` signs sessions and is required;
    `ANTHROPIC_API_KEY` turns AI draft on.
 
    ```sh
@@ -34,14 +37,18 @@ The steps are the same for `staging` and `production`; they are shown for
    pnpm exec wrangler secret put ANTHROPIC_API_KEY --env staging
    ```
 
-5. Set up email, described below.
-6. Deploy, described below. To serve the app on its own domain, add
+6. Set up email, described below.
+7. Deploy, described below. To serve the app on its own domain, add
    `"routes": [{ "pattern": "app.example.org", "custom_domain": true }]` to the
    environment before deploying.
 
 `AI_MONTHLY_CELL_LIMIT` in `vars` is how many AI drafts one workspace may
 request in a calendar month. While the service has no billing, this number is
 the only limit on what a workspace can spend on the Claude API key.
+
+`FEATURES` in `vars` turns optional features on, as in
+[self-hosting](self-hosting.md#settings). A cron trigger starts background work
+every minute, such as deleting a project in parts.
 
 ## Email
 
@@ -78,7 +85,8 @@ The script does four things in order and stops at the first failure:
 3. builds the Worker for that environment (`CLOUDFLARE_ENV=staging`);
 4. uploads it with `wrangler deploy`.
 
-The exported file contains everything users stored. The `backups` folder is
+The exported file contains everything users stored in the database; uploaded
+files stay in the R2 bucket and are not exported. The `backups` folder is
 ignored by git; keep the files somewhere private and never attach them to an
 issue or a workflow run. Deploying to production is always this command, run by
 a person: the release workflow builds the Docker image and does not deploy.

@@ -1,9 +1,10 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { EditMemberDialog } from "~/components/team/edit-member-dialog";
 import { InviteDialog, InviteLink } from "~/components/team/invite-dialog";
 import { LanguageChips } from "~/components/team/language-chips";
 import { Button } from "~/components/ui/button";
+import { DeleteSection } from "~/components/ui/delete-section";
 import { Dialog } from "~/components/ui/dialog";
 import { FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
@@ -13,6 +14,7 @@ import {
   removeMemberFn,
   renewInviteLinkFn,
 } from "~/server/functions/team";
+import { deleteWorkspaceFn } from "~/server/functions/workspaces";
 import type { TeamMember } from "~/server/repo/members";
 
 export const Route = createFileRoute("/_app/team")({
@@ -20,12 +22,17 @@ export const Route = createFileRoute("/_app/team")({
   component: TeamPage,
 });
 
+const appRoute = getRouteApi("/_app");
+
 type OpenDialog =
   { kind: "invite" } | { kind: "edit"; member: TeamMember } | { kind: "link"; link: string } | null;
 
 function TeamPage() {
   const team = Route.useLoaderData();
+  const { app } = appRoute.useRouteContext();
   const router = useRouter();
+  const navigate = useNavigate();
+  const workspace = app.workspaces.find(({ id }) => id === app.active?.workspaceId);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const refresh = () => router.invalidate();
   const close = () => setDialog(null);
@@ -162,6 +169,19 @@ function TeamPage() {
             </table>
           )}
         </section>
+      ) : null}
+
+      {app.active?.role === "owner" && workspace !== undefined ? (
+        <DeleteSection
+          title="Delete workspace"
+          explanation="Every project in this workspace is deleted, and all its members lose access at once."
+          proof={{ label: "Workspace name", hint: `Type ${workspace.name} to confirm.` }}
+          onDelete={async (name) => {
+            await deleteWorkspaceFn({ data: { name } });
+            await navigate({ to: "/" });
+            await router.invalidate();
+          }}
+        />
       ) : null}
 
       {dialog?.kind === "invite" ? <InviteDialog onClose={close} onInvited={refresh} /> : null}

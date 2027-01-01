@@ -58,6 +58,7 @@ from the Team page.
 | `ANTHROPIC_API_KEY` | Claude API key. Without it AI draft is off and its buttons are hidden. | none |
 | `AI_MODEL` | Claude model that writes AI drafts | `claude-sonnet-5-6` |
 | `AI_MONTHLY_CELL_LIMIT` | AI drafts one workspace may request in a calendar month. `0` turns AI draft off. | no limit |
+| `FEATURES` | Comma-separated optional features to turn on: `ai-vendors`, `public-pages`, `guide-emails`, `billing`. An unknown name stops the server. | empty |
 
 Without `MAIL_FROM` and `SMTP_URL` the server sends no email. Invitations are
 then shared as links that the owner copies from the Team page, and the password
@@ -77,11 +78,13 @@ in front of port 3000 and set `APP_URL` to the public `https://` address.
 ## Where the data is
 
 Everything is in the Docker volume `tessera-data`, mounted at `/data`: the
-database `tessera.db` and the folder `backups`. Deleting the volume deletes
+database `tessera.db`, the folder `files` with uploaded files, and the folder
+`backups`. Deleting the volume deletes
 the workspace, so `docker compose down --volumes` is the one command to avoid.
 
 `GET /api/health` answers `{"ok":true,...}` when the server and the database
-work. The image uses it as its health check.
+work. The image uses it as its health check. `failedJobs` in the answer counts
+background work that stopped after five attempts; the log names each one.
 
 ## Upgrade
 
@@ -109,7 +112,11 @@ It never overwrites a backup. Copy the backups off the machine regularly:
 
 ```sh
 docker compose cp tessera:/data/backups ./tessera-backups
+docker compose cp tessera:/data/files ./tessera-files
 ```
+
+The database refers to the uploaded files, so copy both at the same time and
+restore them together.
 
 ## Restore
 
@@ -137,6 +144,7 @@ BETTER_AUTH_SECRET=... pnpm --filter @tessera/web start
 ```
 
 It listens on port 3000 and keeps its database in `apps/web/data/tessera.db`;
-set `DATABASE_URL=file:/some/path/tessera.db` to move it. Back it up with
+set `DATABASE_URL=file:/some/path/tessera.db` to move it. Uploaded files are in
+`apps/web/data/files`; set `STORAGE_DIR` to move them. Back it up with
 `pnpm --filter @tessera/web run db:backup`. The automatic copy before a
 migration works the same way.

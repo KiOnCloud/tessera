@@ -3,9 +3,15 @@ import { nameInProject } from "@tessera/core/namespaces";
 import { useState } from "react";
 import { describeOperation, describeUndo } from "~/components/strings/bulk-model";
 import { Button } from "~/components/ui/button";
+import { Dialog } from "~/components/ui/dialog";
 import { FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
-import { getActivityFn, restoreKeysFn, undoOperationFn } from "~/server/functions/bulk";
+import {
+  getActivityFn,
+  purgeKeysFn,
+  restoreKeysFn,
+  undoOperationFn,
+} from "~/server/functions/bulk";
 
 const projectRoute = getRouteApi("/_app/p/$slug");
 
@@ -41,6 +47,14 @@ function ActivityPage() {
     setMessage(null);
     await restoreKeysFn({ data: { slug, keyIds: [key.id] } });
     setMessage(`${key.name} is back on the board.`);
+    await router.invalidate();
+  });
+  const [purging, setPurging] = useState<{ id: string; name: string } | null>(null);
+  const purge = useSubmit(async (key: { id: string; name: string }) => {
+    setMessage(null);
+    await purgeKeysFn({ data: { slug, keyIds: [key.id] } });
+    setPurging(null);
+    setMessage(`${key.name} is deleted for good.`);
     await router.invalidate();
   });
 
@@ -102,7 +116,8 @@ function ActivityPage() {
         <section className="card" aria-labelledby="trash-heading">
           <h2 id="trash-heading">Trash</h2>
           <p className="muted">
-            Deleted keys keep their translations here until somebody restores them.
+            Deleted keys keep their translations here for 30 days. After that they are deleted for
+            good.
             {trash.total > trash.keys.length
               ? ` Showing the latest ${trash.keys.length} of ${trash.total}.`
               : ""}
@@ -117,7 +132,7 @@ function ActivityPage() {
                   <th scope="col">Key</th>
                   <th scope="col">Translations</th>
                   <th scope="col">Deleted</th>
-                  <th scope="col">Restore</th>
+                  <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -132,14 +147,24 @@ function ActivityPage() {
                       {key.deletedAt === null ? null : <Moment at={key.deletedAt} />}
                     </td>
                     <td>
-                      <Button
-                        className="btn-small"
-                        disabled={restore.pending}
-                        aria-label={`Restore ${key.name}`}
-                        onClick={() => void restore.run(key)}
-                      >
-                        Restore
-                      </Button>
+                      <div className="row-actions">
+                        <Button
+                          className="btn-small"
+                          disabled={restore.pending}
+                          aria-label={`Restore ${key.name}`}
+                          onClick={() => void restore.run(key)}
+                        >
+                          Restore
+                        </Button>
+                        <Button
+                          className="btn-small"
+                          variant="danger"
+                          aria-label={`Delete ${key.name} for good`}
+                          onClick={() => setPurging(key)}
+                        >
+                          Delete for good
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -147,6 +172,22 @@ function ActivityPage() {
             </table>
           )}
         </section>
+      )}
+      {purging === null ? null : (
+        <Dialog title={`Delete ${purging.name} for good`} onClose={() => setPurging(null)}>
+          <p>The key, its translations and their history are deleted. This cannot be undone.</p>
+          <FormError message={purge.error} />
+          <div className="dialog-actions">
+            <Button onClick={() => setPurging(null)}>Cancel</Button>
+            <Button
+              variant="danger"
+              disabled={purge.pending}
+              onClick={() => void purge.run(purging)}
+            >
+              Delete for good
+            </Button>
+          </div>
+        </Dialog>
       )}
     </>
   );

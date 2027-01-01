@@ -2,6 +2,7 @@ import type { BatchItem, BatchResponse } from "drizzle-orm/batch";
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 import type * as schema from "../db/schema";
 import type { Settings } from "./settings";
+import type { FileStorage } from "./storage";
 
 type BatchQueries = readonly [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]];
 
@@ -28,7 +29,9 @@ export type Platform = {
   db: Db;
   env: Env;
   mailer: Mailer | null;
+  storage: FileStorage;
   afterResponse(task: Promise<unknown>): void;
+  everyMinute(task: () => Promise<void>): void;
 };
 
 export { platform } from "tessera:platform-runtime";

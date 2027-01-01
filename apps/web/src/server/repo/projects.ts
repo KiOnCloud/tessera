@@ -1,6 +1,6 @@
 import { type FileFormatId, isFileFormatId } from "@tessera/core/formats/types";
 import { type CheckSettings, keepCheckSettings } from "@tessera/core/qa/index";
-import { and, eq, max } from "drizzle-orm";
+import { and, eq, isNull, max } from "drizzle-orm";
 import { runBatch } from "../db/batch";
 import { project, projectLanguage } from "../db/schema";
 import type { Db } from "../platform";
@@ -69,7 +69,7 @@ export async function listProjects(db: Db, workspaceId: string): Promise<Project
     })
     .from(project)
     .leftJoin(projectLanguage, eq(projectLanguage.projectId, project.id))
-    .where(eq(project.workspaceId, workspaceId))
+    .where(and(eq(project.workspaceId, workspaceId), isNull(project.deletedAt)))
     .orderBy(project.name, project.id, projectLanguage.position);
 
   const projects = new Map<string, Project>();

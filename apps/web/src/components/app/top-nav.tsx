@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "~/components/ui/button";
 import type { AppContext } from "~/server/functions/account";
 import { signOut } from "~/server/functions/account";
@@ -23,7 +23,9 @@ export function TopNav({ app }: { app: AppContext }) {
       <ProjectPicker projects={app.projects} />
       <div className="top-nav-account">
         <ThemeToggle />
-        <span className="top-nav-user">{app.user.name}</span>
+        <Link to="/account" className="top-nav-user">
+          {app.user.name}
+        </Link>
         <Button onClick={leave}>Sign out</Button>
       </div>
     </header>

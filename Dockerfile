@@ -18,7 +18,8 @@ LABEL org.opencontainers.image.title="Tessera" \
       org.opencontainers.image.licenses="PolyForm-Noncommercial-1.0.0"
 ENV NODE_ENV=production \
     PORT=3000 \
-    DATABASE_URL=file:/data/tessera.db
+    DATABASE_URL=file:/data/tessera.db \
+    STORAGE_DIR=/data/files
 WORKDIR /app
 COPY LICENSE ./
 COPY --from=build /repo/apps/web/.output ./.output

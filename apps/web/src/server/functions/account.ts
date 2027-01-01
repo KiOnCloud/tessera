@@ -1,10 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { INVITE_TOKEN_HEADER } from "../auth";
 import type { Role } from "../authz";
+import type { Feature } from "../features";
 import { guarded, publicFn } from "../guard";
 import { resolveIdentity } from "../identity";
 import { fields, text } from "../input";
+import { runJobsSoon } from "../jobs/due";
 import { platform } from "../platform";
+import { type AccountEnd, deleteAccount, readAccountEnd } from "../repo/deletion";
 import { listWorkspacesOf, type WorkspaceSummary } from "../repo/members";
 import { listProjects, type Project } from "../repo/projects";
 import { auth, team } from "../request";
@@ -15,6 +18,7 @@ export type AppContext = {
   workspaces: WorkspaceSummary[];
   active: { workspaceId: string; role: Role; languages: readonly string[] } | null;
   projects: Project[];
+  features: readonly Feature[];
 };
 
 export const getAppContext = createServerFn({ method: "GET" }).handler(
@@ -34,6 +38,7 @@ export const getAppContext = createServerFn({ method: "GET" }).handler(
         identity.membership ?? (first ? { workspaceId: first.id, role: first.role } : null);
       return {
         user: identity.user,
+        features: platform.env.features,
         workspaces,
         projects: membership ? await listProjects(platform.db, membership.workspaceId) : [],
         active: membership && {
@@ -97,6 +102,31 @@ export const signOut = createServerFn({ method: "POST" }).handler(
     await auth.api.signOut({ headers });
   }),
 );
+
+export const getAccountEndFn = createServerFn({ method: "GET" }).handler(
+  guarded(
+    "account.delete",
+    ({ user }): Promise<AccountEnd> => readAccountEnd(platform.db, user.id),
+  ),
+);
+
+export const renameAccountFn = createServerFn({ method: "POST" })
+  .validator((input: unknown) => ({ name: text(fields(input).name, "Name", 80).trim() }))
+  .handler(
+    guarded("account.update", async ({ data, headers }) => {
+      await auth.api.updateUser({ body: { name: data.name }, headers });
+    }),
+  );
+
+export const deleteAccountFn = createServerFn({ method: "POST" })
+  .validator((input: unknown) => ({ password: text(fields(input).password, "Password") }))
+  .handler(
+    guarded("account.delete", async ({ data, headers, user }) => {
+      await auth.api.verifyPassword({ body: data, headers });
+      await deleteAccount(platform.db, user.id, new Date());
+      runJobsSoon();
+    }),
+  );
 
 export const requestPasswordReset = createServerFn({ method: "POST" })
   .validator((input: unknown) => ({ email: text(fields(input).email, "Email") }))

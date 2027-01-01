@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tessera",
-  "main": "@tanstack/react-start/server-entry",
+  "main": "./src/server.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
   "vars": {
@@ -10,8 +10,11 @@
     "SIGNUP_ALLOWLIST": "",
     "MAIL_FROM": "",
     "AI_MODEL": "claude-sonnet-5-6",
-    "AI_MONTHLY_CELL_LIMIT": "2000"
+    "AI_MONTHLY_CELL_LIMIT": "2000",
+    "FEATURES": ""
   },
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "tessera-files" }],
+  "triggers": { "crons": ["* * * * *"] },
   "send_email": [{ "name": "EMAIL" }],
   "d1_databases": [
     {
@@ -30,8 +33,11 @@
         "SIGNUP_ALLOWLIST": "",
         "MAIL_FROM": "",
         "AI_MODEL": "claude-sonnet-5-6",
-        "AI_MONTHLY_CELL_LIMIT": "2000"
+        "AI_MONTHLY_CELL_LIMIT": "2000",
+        "FEATURES": ""
       },
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "tessera-staging-files" }],
+      "triggers": { "crons": ["* * * * *"] },
       "send_email": [{ "name": "EMAIL" }],
       "d1_databases": [
         {
@@ -50,8 +56,11 @@
         "SIGNUP_ALLOWLIST": "",
         "MAIL_FROM": "",
         "AI_MODEL": "claude-sonnet-5-6",
-        "AI_MONTHLY_CELL_LIMIT": "2000"
+        "AI_MONTHLY_CELL_LIMIT": "2000",
+        "FEATURES": ""
       },
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "tessera-production-files" }],
+      "triggers": { "crons": ["* * * * *"] },
       "send_email": [{ "name": "EMAIL" }],
       "d1_databases": [
         {

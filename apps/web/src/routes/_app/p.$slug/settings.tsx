@@ -1,16 +1,18 @@
-import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import { FILE_FORMAT_NAMES } from "@tessera/core/formats/types";
 import { AiContextSection } from "~/components/settings/ai-context-section";
 import { AiSection } from "~/components/settings/ai-section";
 import { ApiKeysSection } from "~/components/settings/api-keys-section";
 import { MemorySection } from "~/components/settings/memory-section";
 import { Button } from "~/components/ui/button";
+import { DeleteSection } from "~/components/ui/delete-section";
 import { Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
 import { getAiStatusFn } from "~/server/functions/ai";
 import { getMemoryFn } from "~/server/functions/memory";
 import {
   addProjectLanguageFn,
+  deleteProjectFn,
   getProjectFn,
   removeProjectLanguageFn,
   renameProjectFn,
@@ -32,9 +34,10 @@ export const Route = createFileRoute("/_app/p/$slug/settings")({
 });
 
 function ProjectSettings() {
-  const { project, canManage } = projectRoute.useLoaderData();
+  const { project, canManage, canDelete } = projectRoute.useLoaderData();
   const { ai, memory } = Route.useLoaderData();
   const router = useRouter();
+  const navigate = useNavigate();
   const slug = project.slug;
 
   const rename = useSubmit(async (form: HTMLFormElement) => {
@@ -155,6 +158,18 @@ function ProjectSettings() {
         </>
       )}
       {canManage ? <ApiKeysSection slug={slug} /> : null}
+      {canDelete ? (
+        <DeleteSection
+          title="Delete project"
+          explanation="Every key, translation, glossary term, memory entry and API key of this project is deleted for everyone."
+          proof={{ label: "Project name", hint: `Type ${project.name} to confirm.` }}
+          onDelete={async (name) => {
+            await deleteProjectFn({ data: { slug, name } });
+            await navigate({ to: "/" });
+            await router.invalidate();
+          }}
+        />
+      ) : null}
     </>
   );
 }

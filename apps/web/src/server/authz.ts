@@ -1,13 +1,21 @@
+import type { Feature } from "./features";
+
 export const ROLES = ["owner", "developer", "translator"] as const;
 export type Role = (typeof ROLES)[number];
 
-type Rule = { scope: "account" } | { scope: "workspace"; roles: readonly Role[] };
+type Rule = { feature?: Feature } & (
+  | { scope: "account" }
+  | { scope: "workspace"; roles: readonly Role[] }
+);
 
 export const RULES = {
   "account.signOut": { scope: "account" },
+  "account.update": { scope: "account" },
+  "account.delete": { scope: "account" },
   "workspace.create": { scope: "account" },
   "workspace.switch": { scope: "account" },
   "invitation.accept": { scope: "account" },
+  "workspace.delete": { scope: "workspace", roles: ["owner"] },
   "member.list": { scope: "workspace", roles: ROLES },
   "member.invite": { scope: "workspace", roles: ["owner"] },
   "member.update": { scope: "workspace", roles: ["owner"] },
@@ -16,12 +24,14 @@ export const RULES = {
   "project.list": { scope: "workspace", roles: ROLES },
   "project.create": { scope: "workspace", roles: ["owner", "developer"] },
   "project.update": { scope: "workspace", roles: ["owner", "developer"] },
+  "project.delete": { scope: "workspace", roles: ["owner"] },
   "string.list": { scope: "workspace", roles: ROLES },
   "key.create": { scope: "workspace", roles: ["owner", "developer"] },
   "key.update": { scope: "workspace", roles: ["owner", "developer"] },
   "key.delete": { scope: "workspace", roles: ["owner", "developer"] },
   "key.bulk": { scope: "workspace", roles: ["owner", "developer"] },
   "key.restore": { scope: "workspace", roles: ["owner", "developer"] },
+  "key.purge": { scope: "workspace", roles: ["owner", "developer"] },
   "translation.bulk": { scope: "workspace", roles: ROLES },
   "operation.list": { scope: "workspace", roles: ROLES },
   "operation.undo": { scope: "workspace", roles: ROLES },
@@ -87,6 +97,11 @@ export function mayTranslate(
   lang: string,
 ): boolean {
   return membership.role !== "translator" || membership.languages.includes(lang);
+}
+
+export function featureOf(action: Action): Feature | undefined {
+  const rule: Rule = RULES[action];
+  return rule.feature;
 }
 
 export function authorize<A extends Action>(action: A, identity: Identity | null): Authorized<A>;

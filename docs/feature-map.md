@@ -46,7 +46,9 @@ language of a project.
 | Tag | A short label on a key, such as `ios` or `release-2`, for grouping and filtering. Upper and lower case count as the same tag |
 | Action | One change to many keys or tiles at once. It is recorded as one operation and can be undone as one |
 | Translation memory | The approved translations of a project and the entries of imported TMX files, looked up by source text |
-| Trash | The deleted keys of a project, with their translations |
+| Trash | The keys of a project deleted in the last 30 days, with their translations |
+| Job | Work the server does in the background, tried up to five times |
+| Feature | An optional part of Tessera that the operator turns on with `FEATURES` |
 | Check | A rule a translation is tested against. An error blocks approval; a warning does not |
 | Coverage | The share of a language's keys that are approved |
 | API key | A secret that lets a program act on one project with the rights of a developer over its files |
@@ -59,7 +61,8 @@ language of a project.
 | Editor | Opens a tile, reads the source and context, writes a translation, sees checks update while typing, saves a draft or approves |
 | History | Sees who changed a translation and when |
 | Actions | Selects keys on the Strings board and approves, sends back to review, clears or fills their tiles; an owner or developer also tags and deletes keys |
-| Activity | Sees the actions of the last 24 hours and undoes them; an owner or developer restores deleted keys from the Trash |
+| Activity | Sees the actions of the last 24 hours and undoes them; an owner or developer restores deleted keys from the Trash or deletes them for good |
+| Account | Changes their name and deletes their account |
 | Files | An owner or developer imports a source or translation file after a preview of what will change, and exports one language or all languages as a zip |
 | Checks | Sees what the checks found in every language, fixes or ignores a finding, and, as an owner or developer, sets what is an error, a warning or off |
 | Glossary | An owner or developer adds, edits and deletes terms; everyone reads them. A term found in a source text is underlined on the board and in the Editor |
@@ -137,6 +140,16 @@ every item that changed since.
 The tag filter takes tags separated by commas and keeps the keys that have any
 of them. `release-*` stands for every tag that starts with `release-`, and a
 leading hyphen leaves out the keys with that tag, as in `ios, -old`.
+
+## Deleting
+
+| What | Who | What happens |
+|---|---|---|
+| A project | Owner, after typing its name | It disappears and its API keys stop at once. A job then deletes everything in it |
+| A workspace | Owner, after typing its name | Every member loses it at once. A job then deletes its projects |
+| An account | The person, with their password | They are signed out and removed everywhere. Workspaces where they are the only member are deleted. Translations stay, without their name. The only owner of a workspace with other members first makes another member an owner or deletes the workspace |
+
+Keys stay in the Trash for 30 days and are then deleted for good.
 
 ## Translation memory
 

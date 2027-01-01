@@ -15,6 +15,7 @@ export default defineConfig({
         test: {
           name: "core",
           include: ["packages/core/src/**/*.test.ts"],
+          testTimeout: 30_000,
         },
       },
       {

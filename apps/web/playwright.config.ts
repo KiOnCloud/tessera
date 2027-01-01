@@ -1,4 +1,7 @@
 import { randomBytes } from "node:crypto";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { CLAUDE_STUB_KEY, CLAUDE_STUB_PORT, MONTHLY_LIMIT } from "./e2e/claude-stub";
 
@@ -8,12 +11,15 @@ const deployedUrl = process.env.E2E_BASE_URL?.replace(/\/+$/, "");
 const baseURL = deployedUrl ?? `http://localhost:${port}`;
 const inCi = Boolean(process.env.CI);
 
+const filesFolder = mkdtempSync(join(tmpdir(), "tessera-e2e-"));
+
 const nodeServer = {
   command: "node .output/server/index.mjs",
   env: {
     PORT: String(port),
     APP_URL: baseURL,
     DATABASE_URL: ":memory:",
+    STORAGE_DIR: filesFolder,
     BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
     SIGNUP_MODE: "invite",
     ANTHROPIC_API_KEY: CLAUDE_STUB_KEY,
@@ -57,6 +63,12 @@ export default defineConfig({
     {
       name: "namespaces",
       testMatch: "namespaces.spec.ts",
+      dependencies: ["project"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "deletion",
+      testMatch: "deletion.spec.ts",
       dependencies: ["project"],
       use: { ...devices["Desktop Chrome"] },
     },

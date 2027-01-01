@@ -20,6 +20,7 @@ import {
   text,
 } from "../input";
 import { platform } from "../platform";
+import { purgeKeys } from "../repo/deletion";
 import {
   changeKeys,
   changeTiles,
@@ -160,6 +161,21 @@ export const getActivityFn = createServerFn({ method: "GET" })
         })),
         trash,
       };
+    }),
+  );
+
+export const purgeKeysFn = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const body = fields(input);
+    return {
+      slug: text(body.slug, "Project", 60),
+      keyIds: idList(body.keyIds, "Keys", KEYS_PER_REQUEST),
+    };
+  })
+  .handler(
+    guarded("key.purge", async ({ data, membership }) => {
+      const project = await projectOf(membership, data.slug);
+      await purgeKeys(platform.db, project, data.keyIds);
     }),
   );
 

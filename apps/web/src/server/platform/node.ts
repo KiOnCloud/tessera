@@ -5,11 +5,13 @@ import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { createTransport } from "nodemailer";
 import * as schema from "../db/schema";
+import { createDirectoryStorage } from "./directory-storage";
 import type { Mailer, Platform } from "./index";
 import { readSettings } from "./settings";
 import { backUpBeforeMigrating } from "./sqlite-backup";
 
 const databaseUrl = process.env.DATABASE_URL ?? "file:./data/tessera.db";
+const storageFolder = process.env.STORAGE_DIR ?? "./data/files";
 const migrationsFolder = process.env.MIGRATIONS_DIR ?? "./drizzle";
 const settings = readSettings(process.env);
 
@@ -41,9 +43,19 @@ export const platform: Platform = {
   db,
   env: { runtime: "node", ...settings },
   mailer: createSmtpMailer(),
+  storage: createDirectoryStorage(storageFolder),
   afterResponse: (task) => {
     task.catch(() => {
       console.error("background task failed");
     });
+  },
+  everyMinute: (task) => {
+    const run = () => {
+      task().catch((error: unknown) => {
+        console.error("scheduled work failed", error instanceof Error ? error.name : "unknown");
+      });
+    };
+    setInterval(run, 60_000).unref();
+    run();
   },
 };

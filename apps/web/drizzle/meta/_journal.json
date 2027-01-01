@@ -78,6 +78,13 @@
       "when": 1798823219749,
       "tag": "0010_add_namespaces",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798823912422,
+      "tag": "0011_add_jobs_and_deletion",
+      "breakpoints": true
     }
   ]
 }

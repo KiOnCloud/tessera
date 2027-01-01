@@ -56,7 +56,7 @@ function whoOf(event: HistoryEvent): string {
   if (event.origin === "memory") {
     return event.actor === null ? "From memory" : `From memory, by ${event.actor}`;
   }
-  return event.actor ?? "Someone";
+  return event.actor ?? "Former member";
 }
 
 function History({ slug, at, lang }: { slug: string; at: TileRef; lang: string }) {

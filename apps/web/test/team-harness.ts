@@ -24,6 +24,7 @@ export async function createTeamHarness(overrides: Partial<Settings> = {}, withM
     authSecret: "integration-test-secret-not-used-anywhere-else",
     appUrl: "http://tessera.test",
     signupMode: "invite",
+    features: [],
     signupAllowlist: [],
     mailFrom: "tessera@tessera.test",
     ai: {

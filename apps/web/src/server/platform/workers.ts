@@ -1,6 +1,7 @@
 import { env as bindings, waitUntil } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../db/schema";
+import { createBucketStorage } from "./bucket-storage";
 import type { Mailer, Platform } from "./index";
 import { readSettings } from "./settings";
 
@@ -14,6 +15,7 @@ const settings = readSettings({
   ANTHROPIC_BASE_URL: bindings.ANTHROPIC_BASE_URL,
   AI_MODEL: bindings.AI_MODEL,
   AI_MONTHLY_CELL_LIMIT: bindings.AI_MONTHLY_CELL_LIMIT,
+  FEATURES: bindings.FEATURES,
 });
 
 function createEmailSendingMailer(): Mailer | null {
@@ -30,5 +32,7 @@ export const platform: Platform = {
   db: drizzle(bindings.DB, { schema }),
   env: { runtime: "workers", ...settings },
   mailer: createEmailSendingMailer(),
+  storage: createBucketStorage(bindings.FILES),
   afterResponse: (task) => waitUntil(task),
+  everyMinute: () => {},
 };

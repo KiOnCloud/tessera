@@ -1,3 +1,5 @@
+import { type Feature, readFeatures } from "../features";
+
 export type Settings = {
   authSecret: string | undefined;
   appUrl: string | undefined;
@@ -5,6 +7,7 @@ export type Settings = {
   signupAllowlist: readonly string[];
   mailFrom: string | undefined;
   ai: AiSettings;
+  features: readonly Feature[];
 };
 
 export type AiSettings = {
@@ -53,5 +56,6 @@ export function readSettings(source: Source): Settings {
       model: present(source.AI_MODEL) ?? DEFAULT_AI_MODEL,
       monthlyTileLimit: readTileLimit(present(source.AI_MONTHLY_CELL_LIMIT)),
     },
+    features: readFeatures(source.FEATURES),
   };
 }

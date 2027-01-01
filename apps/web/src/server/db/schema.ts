@@ -25,6 +25,7 @@ export const user = sqliteTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
   image: text("image"),
+  locale: text("locale"),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
 });
@@ -168,6 +169,7 @@ export const project = sqliteTable(
     memoryFill: integer("memory_fill", { mode: "boolean" }).notNull().default(true),
     sharesMemory: integer("shares_memory", { mode: "boolean" }).notNull().default(false),
     checks: text("checks", { mode: "json" }).$type<CheckSettings>().notNull().default({}),
+    deletedAt: timestamp("deleted_at"),
   },
   (table) => [uniqueIndex("project_workspace_slug_idx").on(table.workspaceId, table.slug)],
 );
@@ -227,6 +229,7 @@ export const stringKey = sqliteTable(
     ),
     index("string_key_project_order_idx").on(table.projectId, table.name),
     index("string_key_source_hash_idx").on(table.sourceHash),
+    index("string_key_trash_idx").on(table.deletedAt).where(sql`${table.deletedAt} is not null`),
   ],
 );
 
@@ -431,4 +434,19 @@ export const glossaryTranslation = sqliteTable(
     text: text("text").notNull(),
   },
   (table) => [primaryKey({ columns: [table.termId, table.lang] })],
+);
+
+export const job = sqliteTable(
+  "job",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    payload: text("payload", { mode: "json" }).$type<Record<string, string>>().notNull(),
+    runAt: timestamp("run_at").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    leaseUntil: timestamp("lease_until"),
+    failedAt: timestamp("failed_at"),
+    createdAt: timestamp("created_at").notNull(),
+  },
+  (table) => [index("job_due_idx").on(table.failedAt, table.runAt)],
 );

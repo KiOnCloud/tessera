@@ -3,7 +3,9 @@ import { FILE_FORMAT_IDS } from "@tessera/core/formats/types";
 import { can } from "../authz";
 import { guarded } from "../guard";
 import { fields, language, languageList, oneOf, text } from "../input";
+import { runJobsSoon } from "../jobs/due";
 import { platform } from "../platform";
+import { deleteProject } from "../repo/deletion";
 import {
   addProjectLanguage,
   createProject,
@@ -16,7 +18,7 @@ import { type Coverage, getCoverage } from "../repo/strings";
 
 const PROJECT_NAME_LENGTH = 80;
 
-export type ProjectPage = { project: Project; canManage: boolean };
+export type ProjectPage = { project: Project; canManage: boolean; canDelete: boolean };
 
 const slugOf = (input: unknown) => ({ slug: text(fields(input).slug, "Project", 60) });
 
@@ -27,6 +29,7 @@ export const getProjectFn = createServerFn({ method: "GET" })
       return {
         project: await requireProject(platform.db, membership.workspaceId, data.slug),
         canManage: can(membership.role, "project.update"),
+        canDelete: can(membership.role, "project.delete"),
       };
     }),
   );
@@ -70,6 +73,19 @@ export const renameProjectFn = createServerFn({ method: "POST" })
     guarded("project.update", async ({ data, membership }) => {
       const project = await requireProject(platform.db, membership.workspaceId, data.slug);
       await renameProject(platform.db, project, data.name);
+    }),
+  );
+
+export const deleteProjectFn = createServerFn({ method: "POST" })
+  .validator((input: unknown) => ({
+    ...slugOf(input),
+    name: text(fields(input).name, "Project name", PROJECT_NAME_LENGTH),
+  }))
+  .handler(
+    guarded("project.delete", async ({ data, membership }) => {
+      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+      await deleteProject(platform.db, project, data.name, new Date());
+      runJobsSoon();
     }),
   );
 

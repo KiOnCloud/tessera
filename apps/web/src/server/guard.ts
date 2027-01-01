@@ -7,8 +7,10 @@ import {
   AuthzError,
   authorize,
   can,
+  featureOf,
   type WorkspaceAction,
 } from "./authz";
+import { type Feature, FeatureOff, requireFeature } from "./features";
 import { resolveIdentity } from "./identity";
 import { InputError } from "./input";
 import { platform } from "./platform";
@@ -21,6 +23,7 @@ type Request<Input> = { data: Input; headers: Headers };
 function refusal(error: unknown): { status: number; message: string } | null {
   if (
     error instanceof AuthzError ||
+    error instanceof FeatureOff ||
     error instanceof TeamError ||
     error instanceof InputError ||
     error instanceof Refusal
@@ -55,6 +58,7 @@ export function guarded<A extends Action, Input, Result>(
 ): (context: { data: Input }) => Promise<Result> {
   return ({ data }) =>
     answering(async () => {
+      requireFeature(featureOf(action), platform.env.features);
       const headers = getRequestHeaders();
       const identity = await resolveIdentity({ auth, db: platform.db }, headers);
       return handler({ data, headers, ...authorize(action, identity) });
@@ -64,8 +68,13 @@ export function guarded<A extends Action, Input, Result>(
 export function publicFn<Input, Result>(
   _reason: string,
   handler: (request: Request<Input>) => Promise<Result>,
+  feature?: Feature,
 ): (context: { data: Input }) => Promise<Result> {
-  return ({ data }) => answering(() => handler({ data, headers: getRequestHeaders() }));
+  return ({ data }) =>
+    answering(async () => {
+      requireFeature(feature, platform.env.features);
+      return handler({ data, headers: getRequestHeaders() });
+    });
 }
 
 type RouteContext = { request: globalThis.Request; params: Record<string, string> };
@@ -76,6 +85,7 @@ export function guardedRoute<A extends Action>(
 ): (context: RouteContext) => Promise<Response> {
   return async (context) => {
     try {
+      requireFeature(featureOf(action), platform.env.features);
       const identity = await resolveIdentity({ auth, db: platform.db }, context.request.headers);
       return await handler({ ...context, ...authorize(action, identity) });
     } catch (error) {
@@ -112,6 +122,7 @@ export function guardedKeyRoute(
 ): (context: RouteContext) => Promise<Response> {
   return async (context) => {
     try {
+      requireFeature(featureOf(action), platform.env.features);
       const access = await authenticateApiKey(
         platform.db,
         context.request.headers,
@@ -130,7 +141,13 @@ export function guardedKeyRoute(
 
 export function publicRoute(
   _reason: string,
-  handler: (context: { request: globalThis.Request }) => Promise<Response>,
-): (context: { request: globalThis.Request }) => Promise<Response> {
-  return handler;
+  handler: (context: RouteContext) => Promise<Response>,
+  feature?: Feature,
+): (context: RouteContext) => Promise<Response> {
+  return async (context) => {
+    if (feature !== undefined && !platform.env.features.includes(feature)) {
+      return new Response("Not found", { status: 404 });
+    }
+    return handler(context);
+  };
 }
