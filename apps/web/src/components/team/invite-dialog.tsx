@@ -3,6 +3,7 @@ import { Button } from "~/components/ui/button";
 import { Dialog } from "~/components/ui/dialog";
 import { Field, FormError, SelectField } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { inviteMemberFn, type ProjectChoice } from "~/server/functions/team";
 import type { ChosenProjects } from "~/server/repo/members";
 import { splitLanguages } from "./language-chips";
@@ -16,6 +17,7 @@ type InviteDialogProps = {
 
 export function InviteDialog({ projects, onClose, onInvited }: InviteDialogProps) {
   const [chosen, setChosen] = useState<ChosenProjects>(null);
+  const t = useText();
   const [created, setCreated] = useState<{ link: string; emailed: boolean } | null>(null);
   const { run, pending, error } = useSubmit(async (form: FormData) => {
     const result = await inviteMemberFn({
@@ -32,11 +34,11 @@ export function InviteDialog({ projects, onClose, onInvited }: InviteDialogProps
 
   if (created !== null) {
     return (
-      <Dialog title="Invitation created" onClose={onClose}>
+      <Dialog title={t("team.invitationCreated")} onClose={onClose}>
         <InviteLink link={created.link} emailed={created.emailed} />
         <div className="dialog-actions">
           <Button variant="primary" onClick={onClose}>
-            Done
+            {t("common.done")}
           </Button>
         </div>
       </Dialog>
@@ -44,7 +46,7 @@ export function InviteDialog({ projects, onClose, onInvited }: InviteDialogProps
   }
 
   return (
-    <Dialog title="Invite a member" onClose={onClose}>
+    <Dialog title={t("team.inviteTitle")} onClose={onClose}>
       <form
         method="post"
         onSubmit={(event) => {
@@ -52,30 +54,30 @@ export function InviteDialog({ projects, onClose, onInvited }: InviteDialogProps
           void run(new FormData(event.currentTarget));
         }}
       >
-        <Field label="Email" name="email" type="email" required />
+        <Field label={t("common.email")} name="email" type="email" required />
         <SelectField
-          label="Role"
+          label={t("common.role")}
           name="role"
           defaultValue="translator"
           options={[
-            { value: "translator", label: "Translator" },
-            { value: "developer", label: "Developer" },
+            { value: "translator", label: t("role.translator") },
+            { value: "developer", label: t("role.developer") },
           ]}
         />
         {chosen === null ? (
           <Field
-            label="Languages"
+            label={t("common.languages")}
             name="languages"
-            placeholder="vi, ja"
-            hint="Language codes a translator may edit, separated by commas."
+            placeholder={t("projects.languagesExample")}
+            hint={t("team.languagesHint")}
           />
         ) : null}
         <ProjectAccessFields projects={projects} value={chosen} onChange={setChosen} />
         <FormError message={error} />
         <div className="dialog-actions">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button type="submit" variant="primary" disabled={pending}>
-            {pending ? "Creating…" : "Create invitation"}
+            {pending ? t("common.creating") : t("team.createInvitation")}
           </Button>
         </div>
       </form>
@@ -84,6 +86,7 @@ export function InviteDialog({ projects, onClose, onInvited }: InviteDialogProps
 }
 
 export function InviteLink({ link, emailed }: { link: string; emailed: boolean }) {
+  const t = useText();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     await navigator.clipboard.writeText(link);
@@ -92,13 +95,10 @@ export function InviteLink({ link, emailed }: { link: string; emailed: boolean }
   return (
     <div className="invite-link">
       <p>
-        {emailed
-          ? "An email with this link is on its way. You can also send the link yourself."
-          : "This server does not send email. Send this link to the person yourself."}{" "}
-        It works once, expires in 7 days, and is shown only now.
+        {emailed ? t("team.emailed") : t("team.notEmailed")} {t("team.linkLifetime")}
       </p>
-      <output aria-label="Invite link">{link}</output>
-      <Button onClick={copy}>{copied ? "Copied" : "Copy link"}</Button>
+      <output aria-label={t("team.inviteLink")}>{link}</output>
+      <Button onClick={copy}>{copied ? t("common.copied") : t("team.copyLink")}</Button>
     </div>
   );
 }

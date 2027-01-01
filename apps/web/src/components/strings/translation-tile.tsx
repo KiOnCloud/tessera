@@ -1,5 +1,6 @@
 import { findMarks, type PlaceholderSyntax } from "@tessera/core/qa/index";
 import { tileStatus } from "@tessera/core/status";
+import { useText } from "~/hooks/use-text";
 import type { Tile } from "~/server/repo/strings";
 import { tileLabel } from "./board-model";
 import type { TileFill } from "./fill-model";
@@ -22,14 +23,17 @@ type TranslationTileProps = {
 const NO_TERMS = [] as const;
 
 export function TranslationTile(props: TranslationTileProps) {
+  const t = useText();
   const { id, keyName, lang, tile, fill, syntax, selected, dimmed, onPick } = props;
   const status = tileStatus(tile);
   const drafting = fill?.state === "drafting";
   const failure = fill?.state === "failed" ? fill.reason : null;
-  const label = drafting ? "Drafting…" : tileLabel(tile);
+  const label = drafting ? t("ai.drafting") : tileLabel(t, tile);
   const text = tile === null || status === "missing" ? null : tile.text;
   const said = failure ?? text;
-  const name = `${keyName}, ${languageName(lang)}, ${label}${said === null ? "" : `: ${said}`}`;
+  const named = { key: keyName, language: languageName(lang), label };
+  const name =
+    said === null ? t("tile.name", named) : t("tile.nameWithText", { ...named, text: said });
 
   return (
     <button
@@ -59,7 +63,7 @@ export function TranslationTile(props: TranslationTileProps) {
       ) : failure !== null ? (
         <span className="tile-failed">{failure}</span>
       ) : text === null ? (
-        <span className="tile-empty">Add translation</span>
+        <span className="tile-empty">{t("tile.add")}</span>
       ) : (
         <span className="tile-text" lang={lang}>
           <MarkedText text={text} marks={findMarks(text, NO_TERMS, syntax)} />

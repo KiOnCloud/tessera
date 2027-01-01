@@ -16,9 +16,9 @@ export const listApiKeysFn = createServerFn({ method: "GET" })
 export const createApiKeyFn = createServerFn({ method: "POST" })
   .validator((input: ProjectInput) => ({
     ...slugOf(input),
-    name: text(fields(input).name, "Key name", KEY_NAME_LENGTH).trim(),
-    scopes: idList(fields(input).scopes, "Scopes", KEY_SCOPES.length).map((scope) =>
-      oneOf(scope, KEY_SCOPES, "Scope"),
+    name: text(fields(input).name, "field.keyName", KEY_NAME_LENGTH).trim(),
+    scopes: idList(fields(input).scopes, "field.scopes", KEY_SCOPES.length).map((scope) =>
+      oneOf(scope, KEY_SCOPES, "field.scope"),
     ),
   }))
   .handler(
@@ -30,7 +30,7 @@ export const createApiKeyFn = createServerFn({ method: "POST" })
 export const revokeApiKeyFn = createServerFn({ method: "POST" })
   .validator((input: ProjectInput) => ({
     ...slugOf(input),
-    keyId: text(fields(input).keyId, "API key", 60),
+    keyId: text(fields(input).keyId, "field.apiKey", 60),
   }))
   .handler(
     guardedProject("apiKey.revoke", async ({ data, project }) => {

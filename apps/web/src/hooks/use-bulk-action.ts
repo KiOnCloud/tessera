@@ -6,7 +6,9 @@ import {
   type BulkOutcome,
   runThroughPages,
 } from "~/components/strings/bulk-model";
+import type { Translate } from "~/i18n/text";
 import { changeKeysFn, changeTilesFn } from "~/server/functions/bulk";
+import { useText } from "./use-text";
 
 export type BulkRequest = {
   operationId: string;
@@ -26,9 +28,9 @@ const isKeyAction = (action: BulkAction) => (KEY_ACTIONS as readonly string[]).i
 
 export type BulkNames = { tags?: readonly string[]; namespace?: string };
 
-function send(slug: string, request: BulkRequest, names: BulkNames, dryRun: boolean) {
+function send(t: Translate, slug: string, request: BulkRequest, names: BulkNames, dryRun: boolean) {
   const { operationId, action, selection, filter, languages } = request;
-  return runThroughPages((cursor) => {
+  return runThroughPages(t, (cursor) => {
     const shared = {
       slug,
       operationId,
@@ -45,10 +47,11 @@ function send(slug: string, request: BulkRequest, names: BulkNames, dryRun: bool
 }
 
 export function useBulkPreview(slug: string, request: BulkRequest, enabled: boolean) {
+  const t = useText();
   return useQuery({
     queryKey: ["bulk-preview", slug, request.operationId],
     queryFn: async () => {
-      const outcome = await send(slug, request, {}, true);
+      const outcome = await send(t, slug, request, {}, true);
       if (outcome.stopped !== null) throw new Error(outcome.stopped);
       return outcome;
     },
@@ -64,8 +67,9 @@ export function useBulkRun(
   request: BulkRequest,
   onFinished: (outcome: BulkOutcome) => void,
 ) {
+  const t = useText();
   return useMutation({
-    mutationFn: (names: BulkNames) => send(slug, request, names, false),
+    mutationFn: (names: BulkNames) => send(t, slug, request, names, false),
     onSuccess: (outcome) => {
       if (outcome.stopped === null || outcome.changed > 0) onFinished(outcome);
     },

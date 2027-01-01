@@ -4,6 +4,7 @@ import { languageName } from "~/components/strings/language-name";
 import { Button } from "~/components/ui/button";
 import { FormError, TextAreaField } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import {
   ABOUT_LENGTH,
   LANGUAGE_NOTE_LENGTH,
@@ -14,6 +15,7 @@ import type { Project, ProjectContext } from "~/server/repo/projects";
 type AiContextSectionProps = { project: Project; context: ProjectContext };
 
 export function AiContextSection({ project, context }: AiContextSectionProps) {
+  const t = useText();
   const router = useRouter();
   const [saved, setSaved] = useState(false);
   const save = useSubmit(async (form: HTMLFormElement) => {
@@ -33,7 +35,7 @@ export function AiContextSection({ project, context }: AiContextSectionProps) {
   });
   return (
     <section className="card" aria-labelledby="ai-context-heading">
-      <h2 id="ai-context-heading">What AI should know</h2>
+      <h2 id="ai-context-heading">{t("settings.context.heading")}</h2>
       <form
         method="post"
         className="stack-form"
@@ -43,31 +45,31 @@ export function AiContextSection({ project, context }: AiContextSectionProps) {
         }}
       >
         <TextAreaField
-          label="About this product"
+          label={t("settings.context.about")}
           name="about"
           rows={3}
           maxLength={ABOUT_LENGTH}
           defaultValue={context.about ?? ""}
-          placeholder="A food ordering app for office workers. Friendly and short."
-          hint="What the product does, who uses it and how it speaks."
+          placeholder={t("settings.context.aboutExample")}
+          hint={t("settings.context.aboutHint")}
         />
         {project.languages.map((lang) => (
           <TextAreaField
             key={lang}
-            label={`Note for ${languageName(lang)}`}
+            label={t("settings.context.noteFor", { language: languageName(lang) })}
             name={`note:${lang}`}
             rows={2}
             maxLength={LANGUAGE_NOTE_LENGTH}
             defaultValue={context.notes[lang] ?? ""}
-            hint={`Wording rules for ${lang}, such as how to address the reader.`}
+            hint={t("settings.context.noteHint", { lang })}
           />
         ))}
         <div className="form-actions">
           <Button type="submit" disabled={save.pending}>
-            {save.pending ? "Saving…" : "Save notes"}
+            {save.pending ? t("common.saving") : t("settings.context.save")}
           </Button>
           <span role="status" className="muted">
-            {saved ? "Notes saved." : ""}
+            {saved ? t("settings.context.saved") : ""}
           </span>
         </div>
       </form>

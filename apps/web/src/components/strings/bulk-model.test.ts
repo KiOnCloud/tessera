@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import { textIn } from "~/i18n/text";
 import {
   describeOperation,
   describeUndo,
@@ -11,10 +12,12 @@ import {
   toggleSelected,
 } from "./bulk-model";
 
+const t = textIn("en");
+
 test("taking one key out of every matching key keeps the other listed keys", () => {
   const rest = toggleSelected({ kind: "all" }, "b", ["a", "b", "c"]);
   expect(["a", "b", "c"].filter((id) => isSelected(rest, id))).toEqual(["a", "c"]);
-  expect(selectionTitle(rest)).toBe("2 keys selected");
+  expect(selectionTitle(t, rest)).toBe("2 keys selected");
 });
 
 test("a key can be picked and dropped, and picking stops at the limit of one request", () => {
@@ -36,7 +39,7 @@ test("a run adds up every page and follows the cursor", async () => {
     .mockResolvedValueOnce({ changed: 7, skipped: { "failed-check": 1 }, nextCursor: null });
   const progress = vi.fn();
 
-  expect(await runThroughPages(request, progress)).toEqual({
+  expect(await runThroughPages(t, request, progress)).toEqual({
     changed: 507,
     skipped: { "failed-check": 3 },
     stopped: null,
@@ -50,7 +53,7 @@ test("a run that is refused half way reports what it did before", async () => {
     .fn()
     .mockResolvedValueOnce({ changed: 500, skipped: {}, nextCursor: { name: "m", id: "1" } })
     .mockRejectedValueOnce(new Error("The server is busy."));
-  expect(await runThroughPages(request)).toEqual({
+  expect(await runThroughPages(t, request)).toEqual({
     changed: 500,
     skipped: {},
     stopped: "The server is busy.",
@@ -58,14 +61,14 @@ test("a run that is refused half way reports what it did before", async () => {
 });
 
 test("messages name what happened in whole sentences", () => {
-  expect(skippedLines({ "failed-check": 3, "no-translation": 1 })).toEqual([
+  expect(skippedLines(t, { "failed-check": 3, "no-translation": 1 })).toEqual([
     "1 tile has no translation yet.",
     "3 translations have an error and are left out.",
   ]);
-  expect(describeOperation("delete", 1)).toBe("1 key deleted.");
-  expect(describeOperation("somethingNew", 4)).toBe("4 changed.");
-  expect(describeUndo({ restored: 2, kept: 0 })).toBe("Undone: 2 changes taken back.");
-  expect(describeUndo({ restored: 0, kept: 1 })).toBe(
+  expect(describeOperation(t, "delete", 1)).toBe("1 key deleted.");
+  expect(describeOperation(t, "somethingNew", 4)).toBe("4 changed.");
+  expect(describeUndo(t, { restored: 2, kept: 0 })).toBe("Undone: 2 changes taken back.");
+  expect(describeUndo(t, { restored: 0, kept: 1 })).toBe(
     "Undone: 0 changes taken back. 1 item was changed since and stays as it is.",
   );
 });

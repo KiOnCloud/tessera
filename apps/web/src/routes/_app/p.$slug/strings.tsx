@@ -37,8 +37,8 @@ import {
 import { BulkDialog } from "~/components/strings/bulk-dialog";
 import {
   type BoardSelection,
-  BULK_WORDING,
   type BulkAction,
+  describeOperation,
   NOTHING_SELECTED,
   skippedLines,
   toggleSelected,
@@ -56,11 +56,13 @@ import { StringBoard } from "~/components/strings/string-board";
 import { checksOf } from "~/components/strings/tile-checks";
 import { type DoneOperation, UndoNote } from "~/components/strings/undo-note";
 import { Button } from "~/components/ui/button";
+import { RichText } from "~/components/ui/rich-text";
 import { useAiFill } from "~/hooks/use-ai-fill";
 import type { BulkRequest } from "~/hooks/use-bulk-action";
 import { useDebouncedCallback } from "~/hooks/use-debounced-callback";
 import { useFocusReturn } from "~/hooks/use-focus-return";
 import { useShortcut } from "~/hooks/use-shortcut";
+import { useText } from "~/hooks/use-text";
 import { FILL_RUN_LIMIT } from "~/server/ai/usage";
 import { allows, mayTranslate } from "~/server/authz";
 import { getAiStatusFn } from "~/server/functions/ai";
@@ -107,6 +109,7 @@ const sameTile = (a: TileRef | null, b: TileRef | null) =>
   a?.keyId === b?.keyId && a?.lang === b?.lang;
 
 function StringsPage() {
+  const t = useText();
   const { project, access } = projectRoute.useLoaderData();
   const { app } = appRoute.useRouteContext();
   const canManage = allows(access, "edit");
@@ -184,8 +187,10 @@ function StringsPage() {
       });
     },
     onRefused: (refused: TileChange, why) => {
-      const name = rows.find((row) => row.id === refused.keyId)?.name ?? "This translation";
-      setNotice(`${name} in ${languageName(refused.lang)} was not saved. ${why}`);
+      const name = rows.find((row) => row.id === refused.keyId)?.name ?? {
+        key: "strings.thisTranslation" as const,
+      };
+      setNotice(t("strings.notSaved", { name, language: languageName(refused.lang), why }));
     },
   });
 
@@ -258,7 +263,7 @@ function StringsPage() {
   const fillLanguages = shown.filter((lang) => translatable.includes(lang));
   const offer =
     ai?.available === true && fillLanguages.length > 0
-      ? fillOffer(coverage, fillLanguages, ai, FILL_RUN_LIMIT)
+      ? fillOffer(t, coverage, fillLanguages, ai, FILL_RUN_LIMIT)
       : null;
   const editorFill = at === null ? undefined : aiFill.marks[at.keyId]?.[at.lang];
   const maySelect = canManage || fillLanguages.length > 0;
@@ -304,13 +309,18 @@ function StringsPage() {
   if (project.languages.length === 0) {
     return (
       <section className="card">
-        <h2>Strings</h2>
+        <h2>{t("nav.strings")}</h2>
         <p className="muted">
-          This project has no target language yet.{" "}
-          <Link to="/p/$slug/settings" params={{ slug }}>
-            Add one in Settings
-          </Link>{" "}
-          to start translating.
+          <RichText
+            id="strings.noLanguage"
+            parts={{
+              link: (text) => (
+                <Link to="/p/$slug/settings" params={{ slug }}>
+                  {text}
+                </Link>
+              ),
+            }}
+          />
         </p>
       </section>
     );
@@ -329,14 +339,14 @@ function StringsPage() {
 
       <div className="strings-toolbar">
         <label className="visually-hidden" htmlFor="strings-search">
-          Search keys and text
+          {t("strings.search")}
         </label>
         <input
           id="strings-search"
           ref={searchInput}
           type="search"
           className="strings-search"
-          placeholder="Search keys and text"
+          placeholder={t("strings.search")}
           defaultValue={view.search}
           onChange={(event) => applySearch.call(event.target.value)}
           onKeyDown={(event) => {
@@ -346,7 +356,7 @@ function StringsPage() {
         {namespaces.length > 1 || view.namespace !== null ? (
           <select
             className="strings-search strings-namespace"
-            aria-label="Filter by namespace"
+            aria-label={t("strings.filterByNamespace")}
             value={view.namespace ?? ""}
             onChange={(event) =>
               void show({
@@ -355,7 +365,7 @@ function StringsPage() {
               })
             }
           >
-            <option value="">Every namespace</option>
+            <option value="">{t("strings.everyNamespace")}</option>
             {[
               ...new Set([...namespaces, ...(view.namespace === null ? [] : [view.namespace])]),
             ].map((namespace) => (
@@ -368,14 +378,14 @@ function StringsPage() {
         {tags.length > 0 || view.tags !== "" ? (
           <>
             <label className="visually-hidden" htmlFor="strings-tags">
-              Filter by tag
+              {t("strings.filterByTag")}
             </label>
             <input
               id="strings-tags"
               ref={tagInput}
               type="search"
               className="strings-search strings-tags"
-              placeholder="Tags: ios, -old"
+              placeholder={t("strings.tagsExample")}
               list="strings-known-tags"
               autoComplete="off"
               defaultValue={view.tags}
@@ -401,10 +411,13 @@ function StringsPage() {
           <>
             <span className="fill-progress" role="status">
               {aiFill.progress === null
-                ? "Finding missing tiles…"
-                : `Drafting ${Math.min(aiFill.progress.done + 1, aiFill.progress.total)} of ${aiFill.progress.total}…`}
+                ? t("strings.findingMissing")
+                : t("strings.draftingOf", {
+                    at: Math.min(aiFill.progress.done + 1, aiFill.progress.total),
+                    total: aiFill.progress.total,
+                  })}
             </span>
-            <Button onClick={aiFill.stop}>Stop</Button>
+            <Button onClick={aiFill.stop}>{t("strings.stop")}</Button>
           </>
         ) : offer !== null && (offer.count > 0 || offer.blocked !== null) ? (
           <Button
@@ -417,10 +430,14 @@ function StringsPage() {
             }}
           >
             <SparkIcon />
-            {offer.blocked === null ? `Draft ${offer.count} missing with AI` : "Draft with AI"}
+            {offer.blocked === null
+              ? t("strings.draftMissing", { count: offer.count })
+              : t("ai.draftWithAi")}
           </Button>
         ) : null}
-        {canManage ? <Button onClick={() => setDialog({ kind: "new-key" })}>New key</Button> : null}
+        {canManage ? (
+          <Button onClick={() => setDialog({ kind: "new-key" })}>{t("strings.newKey")}</Button>
+        ) : null}
       </div>
 
       {offer?.blocked != null ? <p className="fill-note">{offer.blocked}</p> : null}
@@ -435,7 +452,7 @@ function StringsPage() {
             slug={slug}
             done={{
               id: aiFill.summary.operationId,
-              message: fillSummary(aiFill.summary),
+              message: fillSummary(t, aiFill.summary),
               details: [],
             }}
             onUndone={finishUndo}
@@ -443,7 +460,7 @@ function StringsPage() {
           />
         ) : (
           <p className="fill-note" role="status">
-            {fillSummary(aiFill.summary)}
+            {fillSummary(t, aiFill.summary)}
           </p>
         )
       ) : null}
@@ -474,7 +491,7 @@ function StringsPage() {
           ) : null}
           {board.isPending ? (
             <div className="board-loading" aria-busy="true">
-              <span className="visually-hidden">Loading strings…</span>
+              <span className="visually-hidden">{t("strings.loading")}</span>
               <span className="shimmer" />
               <span className="shimmer" />
               <span className="shimmer" />
@@ -505,17 +522,15 @@ function StringsPage() {
             <div className="board-empty">
               {filtered ? (
                 <>
-                  <p className="board-empty-title">Nothing left here</p>
-                  <p className="muted">No string matches this filter in the languages shown.</p>
-                  <Button onClick={showAll}>Show all strings</Button>
+                  <p className="board-empty-title">{t("strings.nothingLeft")}</p>
+                  <p className="muted">{t("strings.noMatch")}</p>
+                  <Button onClick={showAll}>{t("strings.showAll")}</Button>
                 </>
               ) : (
                 <>
-                  <p className="board-empty-title">No keys yet</p>
+                  <p className="board-empty-title">{t("strings.noKeys")}</p>
                   <p className="muted">
-                    {canManage
-                      ? "Import a source file in Files, or add the first key here."
-                      : "A developer adds keys by importing a file or creating them here."}
+                    {canManage ? t("strings.emptyMayAdd") : t("strings.emptyMayNotAdd")}
                   </p>
                 </>
               )}
@@ -541,9 +556,9 @@ function StringsPage() {
               ? {
                   drafting: editorFill?.state === "drafting",
                   blocked: ai.limitReached
-                    ? "This workspace has used all its AI drafts for this month."
+                    ? t("ai.limitReached")
                     : aiFill.running
-                      ? "AI is drafting the missing tiles. Wait for it to finish."
+                      ? t("ai.waitForFill")
                       : null,
                   failure: editorFill?.state === "failed" ? editorFill.reason : null,
                 }
@@ -598,10 +613,12 @@ function StringsPage() {
             setTyped({});
             setDone({
               id: operationId,
-              message: BULK_WORDING[action].did(outcome.changed),
+              message: describeOperation(t, action, outcome.changed),
               details: [
-                ...skippedLines(outcome.skipped),
-                ...(outcome.stopped === null ? [] : [`Stopped early. ${outcome.stopped}`]),
+                ...skippedLines(t, outcome.skipped),
+                ...(outcome.stopped === null
+                  ? []
+                  : [t("strings.stoppedEarly", { reason: outcome.stopped })]),
               ],
             });
             void refresh();

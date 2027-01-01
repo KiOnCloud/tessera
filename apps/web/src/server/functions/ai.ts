@@ -1,9 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
+import { textIn } from "~/i18n/text";
 import { draftCell } from "../ai/draft-cell";
 import { describeUsage, FILL_RUN_LIMIT, usageMonth } from "../ai/usage";
 import { mayTranslate, requireLanguage } from "../authz";
 import { guarded, guardedProject } from "../guard";
 import { fields, language, languageList, newId, type ProjectInput, text } from "../input";
+import { localeOf } from "../locale";
 import { platform } from "../platform";
 import { readUsage } from "../repo/ai-usage";
 import { listMissingTiles } from "../repo/strings";
@@ -23,8 +25,8 @@ export const listMissingTilesFn = createServerFn({ method: "GET" })
   .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
-      slug: text(body.slug, "Project", 60),
-      languages: languageList(body.languages, "Languages"),
+      slug: text(body.slug, "field.project", 60),
+      languages: languageList(body.languages, "field.languages"),
     };
   })
   .handler(
@@ -42,18 +44,18 @@ export const draftTranslationFn = createServerFn({ method: "POST" })
   .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
-      slug: text(body.slug, "Project", 60),
-      keyId: text(body.keyId, "Key", 60),
-      lang: language(body.lang, "Language"),
+      slug: text(body.slug, "field.project", 60),
+      keyId: text(body.keyId, "field.key", 60),
+      lang: language(body.lang, "field.language"),
       operationId:
-        body.operationId === undefined ? undefined : newId(body.operationId, "Operation"),
+        body.operationId === undefined ? undefined : newId(body.operationId, "field.operation"),
     };
   })
   .handler(
-    guardedProject("translation.draft", async ({ data, user, project, access }) => {
+    guardedProject("translation.draft", async ({ data, user, project, access, headers }) => {
       requireLanguage(access, data.lang);
       return draftCell(
-        { db: platform.db, ai: platform.env.ai },
+        { db: platform.db, ai: platform.env.ai, t: textIn(localeOf(headers)) },
         project,
         { keyId: data.keyId, lang: data.lang },
         user,

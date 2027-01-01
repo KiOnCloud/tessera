@@ -25,8 +25,8 @@ export const suggestFn = createServerFn({ method: "GET" })
     const body = fields(input);
     return {
       ...slugOf(input),
-      keyId: text(body.keyId, "Key", 60),
-      lang: language(body.lang, "Language"),
+      keyId: text(body.keyId, "field.key", 60),
+      lang: language(body.lang, "field.language"),
     };
   })
   .handler(
@@ -58,11 +58,11 @@ export const saveProjectContextFn = createServerFn({ method: "POST" })
     const body = fields(input);
     return {
       ...slugOf(input),
-      about: optionalText(body.about, "About this product", ABOUT_LENGTH),
+      about: optionalText(body.about, "field.about", ABOUT_LENGTH),
       notes: Object.fromEntries(
         Object.entries(fields(body.notes)).map(([lang, note]) => [
-          language(lang, "Language"),
-          optionalText(note, `The note for ${lang}`, LANGUAGE_NOTE_LENGTH),
+          language(lang, "field.language"),
+          optionalText(note, { key: "field.noteFor", values: { lang } }, LANGUAGE_NOTE_LENGTH),
         ]),
       ),
     };
@@ -78,8 +78,8 @@ export const saveMemorySettingsFn = createServerFn({ method: "POST" })
     const body = fields(input);
     return {
       ...slugOf(input),
-      memoryFill: flag(body.memoryFill, "Fill new keys"),
-      sharesMemory: flag(body.sharesMemory, "Share with other projects"),
+      memoryFill: flag(body.memoryFill, "field.fillNewKeys"),
+      sharesMemory: flag(body.sharesMemory, "field.shareWithOthers"),
     };
   })
   .handler(
@@ -94,8 +94,8 @@ export const importMemoryFn = createServerFn({ method: "POST" })
     const body = fields(input);
     return {
       ...slugOf(input),
-      filename: text(body.filename, "File name", 255),
-      text: wholeText(body.text, "This file", MAX_FILE_BYTES),
+      filename: text(body.filename, "field.fileName", 255),
+      text: wholeText(body.text, "field.thisFile", MAX_FILE_BYTES),
     };
   })
   .handler(
@@ -107,7 +107,7 @@ export const importMemoryFn = createServerFn({ method: "POST" })
 export const forgetMemoryFileFn = createServerFn({ method: "POST" })
   .validator((input: ProjectInput) => ({
     ...slugOf(input),
-    filename: text(fields(input).filename, "File name", 255),
+    filename: text(fields(input).filename, "field.fileName", 255),
   }))
   .handler(
     guardedProject("memory.update", async ({ data, project }) => {

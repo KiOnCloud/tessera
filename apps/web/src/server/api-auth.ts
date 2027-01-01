@@ -1,3 +1,4 @@
+import { untranslated } from "~/i18n/text";
 import { AuthzError, type KeyScope } from "./authz";
 import type { Db } from "./platform";
 import { Refusal } from "./refusal";
@@ -34,17 +35,20 @@ export async function authenticateApiKey(
 ): Promise<KeyAccess> {
   const secret = BEARER.exec(headers.get("authorization") ?? "")?.[1];
   if (secret === undefined) {
-    throw new AuthzError(401, "Send the project's API key as Authorization: Bearer <key>.");
+    throw new AuthzError(
+      401,
+      untranslated("Send the project's API key as Authorization: Bearer <key>."),
+    );
   }
   const owner = await findKeyOwner(db, secret);
   const project = owner === null ? null : await findProjectById(db, owner.projectId);
   if (owner === null || project === null) {
-    throw new AuthzError(401, "This API key is not valid. It may have been revoked.");
+    throw new AuthzError(401, untranslated("This API key is not valid. It may have been revoked."));
   }
   const counted = await countRequest(db, owner.id, now, limit);
   if (!counted.allowed) throw new RateLimited(counted.retryAfterSeconds);
   if (projectRef !== project.slug && projectRef !== project.id) {
-    throw new Refusal(403, "This API key belongs to another project.");
+    throw new Refusal(403, untranslated("This API key belongs to another project."));
   }
   return { project, apiKey: { id: owner.id, name: owner.name }, scopes: owner.scopes };
 }

@@ -1,8 +1,10 @@
 import type { TextChange } from "@tessera/core/formats/diff";
-import { FILE_FORMAT_NAMES } from "@tessera/core/formats/types";
 import { type ReactNode, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { FormError } from "~/components/ui/field";
+import { RichText } from "~/components/ui/rich-text";
+import { useText } from "~/hooks/use-text";
+import type { Message, TextKey } from "~/i18n/text";
 import type { ImportPreview as Preview } from "~/server/functions/files";
 import type { Sample } from "~/server/repo/files";
 
@@ -13,11 +15,6 @@ type ImportPreviewProps = {
   onApply: (deleteRemoved: boolean) => void;
   onCancel: () => void;
 };
-
-const STATUS_NAMES = { review: "To review", approved: "Approved" } as const;
-
-const counted = (count: number, one: string, many: string) =>
-  `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
 
 const sameLocale = (a: string, b: string) =>
   a.replaceAll("_", "-").toLowerCase() === b.replaceAll("_", "-").toLowerCase();
@@ -31,6 +28,7 @@ function Listed<Item>({
   sample: Sample<Item>;
   render: (item: Item) => { key: string; line: ReactNode };
 }) {
+  const t = useText();
   if (sample.total === 0) return null;
   const hidden = sample.total - sample.items.length;
   return (
@@ -41,7 +39,7 @@ function Listed<Item>({
           const { key, line } = render(item);
           return <li key={key}>{line}</li>;
         })}
-        {hidden > 0 ? <li className="muted">and {hidden.toLocaleString("en")} more</li> : null}
+        {hidden > 0 ? <li className="muted">{t("preview.andMore", { count: hidden })}</li> : null}
       </ul>
     </details>
   );
@@ -58,39 +56,25 @@ const change = (value: TextChange) => ({
   ),
 });
 
-function countsOf(preview: Preview): { count: number; label: string }[] {
+function countsOf(preview: Preview): { count: number; label: TextKey }[] {
   if (preview.kind === "source") {
     return [
-      { count: preview.added.total, label: counted(preview.added.total, "new key", "new keys") },
-      {
-        count: preview.changed.total,
-        label: counted(preview.changed.total, "changed source text", "changed source texts"),
-      },
-      {
-        count: preview.removed.total,
-        label: counted(preview.removed.total, "key not in this file", "keys not in this file"),
-      },
-      {
-        count: preview.contextChanged,
-        label: counted(preview.contextChanged, "context note updated", "context notes updated"),
-      },
+      { count: preview.added.total, label: "preview.newKeys" },
+      { count: preview.changed.total, label: "preview.changedSources" },
+      { count: preview.removed.total, label: "preview.removedKeys" },
+      { count: preview.contextChanged, label: "preview.contextNotes" },
     ];
   }
   return [
-    {
-      count: preview.added.total,
-      label: counted(preview.added.total, "new translation", "new translations"),
-    },
-    {
-      count: preview.changed.total,
-      label: counted(preview.changed.total, "changed translation", "changed translations"),
-    },
-    {
-      count: preview.statusOnly.total,
-      label: `${counted(preview.statusOnly.total, "translation keeps", "translations keep")} the same text and ${preview.statusOnly.total === 1 ? "becomes" : "become"} ${STATUS_NAMES[preview.status]}`,
-    },
+    { count: preview.added.total, label: "preview.newTranslations" },
+    { count: preview.changed.total, label: "preview.changedTranslations" },
+    { count: preview.statusOnly.total, label: "preview.statusOnly" },
   ];
 }
+
+const statusOf = (preview: Preview): Message => ({
+  key: `status.${preview.kind === "source" ? "review" : preview.status}`,
+});
 
 function hasWork(preview: Preview): boolean {
   const listed = countsOf(preview).some((entry) => entry.count > 0);
@@ -98,38 +82,41 @@ function hasWork(preview: Preview): boolean {
 }
 
 export function ImportPreview({ preview, pending, error, onApply, onCancel }: ImportPreviewProps) {
+  const t = useText();
   const [deleteRemoved, setDeleteRemoved] = useState(false);
   const counts = countsOf(preview).filter((entry) => entry.count > 0);
   const work = hasWork(preview);
 
   return (
     <section className="preview" aria-labelledby="preview-heading">
-      <h3 id="preview-heading">Preview of {preview.filename}</h3>
+      <h3 id="preview-heading">{t("preview.heading", { filename: preview.filename })}</h3>
       {work ? (
         <ul className="preview-counts">
           {counts.map((entry) => (
-            <li key={entry.label}>{entry.label}</li>
+            <li key={entry.label}>
+              {t(entry.label, { count: entry.count, status: statusOf(preview) })}
+            </li>
           ))}
-          <li className="muted">{counted(preview.unchanged, "unchanged", "unchanged")}</li>
+          <li className="muted">{t("preview.unchanged", { count: preview.unchanged })}</li>
         </ul>
       ) : (
-        <p>Nothing to import: Tessera already has everything in this file.</p>
+        <p>{t("preview.nothing")}</p>
       )}
 
       {preview.kind === "source" ? (
         <>
-          <Listed title="New keys" sample={preview.added} render={name} />
-          <Listed title="Changed source texts" sample={preview.changed} render={change} />
-          <Listed title="Keys not in this file" sample={preview.removed} render={name} />
+          <Listed title={t("preview.listNewKeys")} sample={preview.added} render={name} />
+          <Listed
+            title={t("preview.listChangedSources")}
+            sample={preview.changed}
+            render={change}
+          />
+          <Listed title={t("preview.listRemovedKeys")} sample={preview.removed} render={name} />
           {preview.changed.total > 0 ? (
-            <p className="note">
-              Approved translations of a changed source text go back to To review, marked Stale.
-            </p>
+            <p className="note">{t("preview.sourceChangeNote")}</p>
           ) : null}
           {preview.layoutChanged && counts.length === 0 ? (
-            <p className="note">
-              The key order or the file layout changed. Exports will follow this file.
-            </p>
+            <p className="note">{t("preview.layoutNote")}</p>
           ) : null}
           {preview.removed.total > 0 ? (
             <label className="check">
@@ -139,33 +126,38 @@ export function ImportPreview({ preview, pending, error, onApply, onCancel }: Im
                 checked={deleteRemoved}
                 onChange={(event) => setDeleteRemoved(event.target.checked)}
               />
-              Also delete the {counted(preview.removed.total, "key", "keys")} not in this file
+              {t("preview.deleteRemoved", { count: preview.removed.total })}
             </label>
           ) : null}
         </>
       ) : (
         <>
-          <Listed title="New translations" sample={preview.added} render={name} />
-          <Listed title="Changed translations" sample={preview.changed} render={change} />
+          <Listed title={t("preview.listNewTranslations")} sample={preview.added} render={name} />
           <Listed
-            title={`${counted(preview.heldForReview.total, "translation fails", "translations fail")} a check and will be imported as To review`}
+            title={t("preview.listChangedTranslations")}
+            sample={preview.changed}
+            render={change}
+          />
+          <Listed
+            title={t("preview.listHeld", { count: preview.heldForReview.total })}
             sample={preview.heldForReview}
             render={name}
           />
           <Listed
-            title={`${counted(preview.unknown.total, "key is", "keys are")} not in this project and will be skipped`}
+            title={t("preview.listUnknown", { count: preview.unknown.total })}
             sample={preview.unknown}
             render={name}
           />
           {preview.blank > 0 ? (
-            <p className="note">
-              {counted(preview.blank, "empty text is", "empty texts are")} skipped.
-            </p>
+            <p className="note">{t("preview.blank", { count: preview.blank })}</p>
           ) : null}
           {preview.locale !== null && !sameLocale(preview.locale, preview.lang) ? (
             <p className="note">
-              This file says its locale is <code>{preview.locale}</code>, and you are importing it
-              as <code>{preview.lang}</code>.
+              <RichText
+                id="preview.localeNote"
+                values={{ locale: preview.locale, lang: preview.lang }}
+                parts={{ code: (text) => <code>{text}</code> }}
+              />
             </p>
           ) : null}
         </>
@@ -173,23 +165,20 @@ export function ImportPreview({ preview, pending, error, onApply, onCancel }: Im
 
       {preview.format !== preview.exportsAs ? (
         <p className="note">
-          This file is {FILE_FORMAT_NAMES[preview.format]}. The project exports{" "}
-          {FILE_FORMAT_NAMES[preview.exportsAs]}, so its layout stays as it is.
+          {t("preview.formatNote", {
+            format: { key: `fileFormat.${preview.format}` },
+            exportsAs: { key: `fileFormat.${preview.exportsAs}` },
+          })}
         </p>
       ) : null}
-      {preview.reformatted ? (
-        <p className="note">
-          Tessera writes this file slightly differently, for example its indentation or escapes. The
-          first export will show those differences once.
-        </p>
-      ) : null}
+      {preview.reformatted ? <p className="note">{t("preview.reformattedNote")}</p> : null}
 
       <FormError message={error} />
       <div className="dialog-actions">
-        <Button onClick={onCancel}>Cancel</Button>
+        <Button onClick={onCancel}>{t("common.cancel")}</Button>
         {work ? (
           <Button variant="primary" disabled={pending} onClick={() => onApply(deleteRemoved)}>
-            {pending ? "Importing…" : "Apply import"}
+            {pending ? t("common.importing") : t("files.applyImport")}
           </Button>
         ) : null}
       </div>

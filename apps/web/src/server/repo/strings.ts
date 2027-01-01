@@ -13,6 +13,7 @@ import {
   type TranslationStatus,
 } from "@tessera/core/status";
 import { and, count, desc, eq, gt, inArray, isNull, lt, ne, notExists, sql } from "drizzle-orm";
+import { untranslated } from "~/i18n/text";
 import { runBatch, type Statement } from "../db/batch";
 import { chunkRows } from "../db/chunk";
 import { stringKey, translation, translationEvent, user } from "../db/schema";
@@ -124,7 +125,7 @@ export async function createKeys(
     keys.map(({ name, namespace = DEFAULT_NAMESPACE }) => nameInProject({ name, namespace })),
   );
   if (names.size !== keys.length) {
-    throw new Refusal(400, "The same key name appears more than once.");
+    throw new Refusal(400, "refusal.sameKeyTwice");
   }
   const rows = await toRows(target.id, keys);
   await runBatch(
@@ -159,7 +160,7 @@ export async function createKey(
     return row;
   }
   if (existing.deletedAt === null) {
-    throw new Refusal(409, `The key ${nameInProject(existing)} already exists in this project.`);
+    throw new Refusal(409, "refusal.keyExists", { key: nameInProject(existing) });
   }
   const restored = await writeSource(db, existing, key, actorId, now);
   return restored.key;
@@ -173,7 +174,7 @@ export async function findKey(db: Db, target: Project, keyId: string): Promise<K
       and(eq(stringKey.id, keyId), eq(stringKey.projectId, target.id), isNull(stringKey.deletedAt)),
     );
   if (key === undefined) {
-    throw new Refusal(404, "This key does not exist, or it was deleted.");
+    throw new Refusal(404, "refusal.keyGone");
   }
   return key;
 }
@@ -301,7 +302,7 @@ async function applyTransition(
 
 export function requireTargetLanguage(target: Project, lang: string): void {
   if (!target.languages.includes(lang)) {
-    throw new Refusal(400, `${lang} is not a target language of ${target.name}.`);
+    throw new Refusal(400, "refusal.notTargetOf", { lang, project: target.name });
   }
 }
 
@@ -316,7 +317,7 @@ export async function saveTranslation(
   const key = await findKey(db, target, input.keyId);
   const at = { keyId: key.id, lang: input.lang };
   const result = saveDraft(await readCell(db, key.id, input.lang), input.text, input.origin);
-  if (!result.ok) throw new Refusal(400, result.reason);
+  if (!result.ok) throw new Refusal(400, untranslated(result.reason));
   return applyTransition(db, at, result, actorId, now);
 }
 
@@ -344,7 +345,7 @@ export async function approveTranslation(
   const result = approve(current, { ...request, blockingErrors: blocking, text: input.text });
   if (!result.ok) {
     const status = !request.allowed ? 403 : blocking.length > 0 ? 422 : 400;
-    throw new Refusal(status, result.reason);
+    throw new Refusal(status, untranslated(result.reason));
   }
   return applyTransition(db, at, result, actorId, now);
 }

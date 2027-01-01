@@ -1,23 +1,11 @@
 import { CheckField, Field, SelectField } from "~/components/ui/field";
-import { type Access, PERMISSIONS, type Permission, takesLanguages } from "~/server/authz";
+import { useText } from "~/hooks/use-text";
+import { type Access, PERMISSIONS, takesLanguages } from "~/server/authz";
 import type { ProjectChoice } from "~/server/functions/team";
 import type { ChosenProjects } from "~/server/repo/members";
 import { splitLanguages } from "./language-chips";
 
 const NONE = "none";
-
-const WORDING: Record<Permission, string> = {
-  view: "View",
-  translate: "Translate",
-  review: "Translate and review",
-  edit: "Edit keys and files",
-  manage: "Manage",
-};
-
-const OPTIONS = [
-  { value: NONE, label: "No access" },
-  ...PERMISSIONS.map((value) => ({ value, label: WORDING[value] })),
-];
 
 type ProjectAccessFieldsProps = {
   projects: readonly ProjectChoice[];
@@ -26,16 +14,21 @@ type ProjectAccessFieldsProps = {
 };
 
 export function ProjectAccessFields({ projects, value, onChange }: ProjectAccessFieldsProps) {
+  const t = useText();
+  const options = [
+    { value: NONE, label: t("team.access.none") },
+    ...PERMISSIONS.map((value) => ({ value, label: t(`permission.${value}`) })),
+  ];
   const change = (projectId: string, access: Access | null) => {
     const { [projectId]: _before, ...others } = value ?? {};
     onChange(access === null ? others : { ...others, [projectId]: access });
   };
   return (
     <fieldset className="project-access">
-      <legend>Projects</legend>
+      <legend>{t("nav.projects")}</legend>
       <CheckField
-        label="Only chosen projects"
-        hint="Without this, the role applies to every project, also to new ones."
+        label={t("team.access.onlyChosen")}
+        hint={t("team.access.onlyChosenHint")}
         checked={value !== null}
         onChange={(chosen) => onChange(chosen ? {} : null)}
       />
@@ -49,7 +42,7 @@ export function ProjectAccessFields({ projects, value, onChange }: ProjectAccess
                   label={project.name}
                   name={`permission-${project.id}`}
                   value={access?.permission ?? NONE}
-                  options={OPTIONS}
+                  options={options}
                   onChange={(picked) => {
                     const permission = PERMISSIONS.find((known) => known === picked);
                     change(
@@ -62,11 +55,11 @@ export function ProjectAccessFields({ projects, value, onChange }: ProjectAccess
                 />
                 {access !== undefined && takesLanguages(access.permission) ? (
                   <Field
-                    label={`Languages for ${project.name}`}
+                    label={t("team.access.languagesFor", { project: project.name })}
                     name={`languages-${project.id}`}
                     defaultValue={access.languages?.join(", ") ?? ""}
                     placeholder={project.languages.join(", ")}
-                    hint="Leave empty for every language."
+                    hint={t("team.access.languagesHint")}
                     onChange={(event) => {
                       const languages = splitLanguages(event.target.value);
                       change(project.id, {

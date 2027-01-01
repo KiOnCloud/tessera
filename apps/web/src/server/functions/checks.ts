@@ -24,7 +24,7 @@ export const listFindingsFn = createServerFn({ method: "GET" })
     const body = fields(input);
     return {
       ...slugOf(input),
-      languages: languageList(body.languages, "Languages"),
+      languages: languageList(body.languages, "field.languages"),
       cursor: cursorOf(body.cursor),
     };
   })
@@ -47,11 +47,11 @@ export const ignoreFindingFn = createServerFn({ method: "POST" })
     const body = fields(input);
     return {
       ...slugOf(input),
-      keyId: text(body.keyId, "Key", 60),
-      lang: language(body.lang, "Language"),
-      check: oneOf(body.check, CHECK_IDS, "Check"),
-      detail: text(body.detail, "Finding", DETAIL_LENGTH),
-      ignored: flag(body.ignored, "Ignored"),
+      keyId: text(body.keyId, "field.key", 60),
+      lang: language(body.lang, "field.language"),
+      check: oneOf(body.check, CHECK_IDS, "field.check"),
+      detail: text(body.detail, "field.finding", DETAIL_LENGTH),
+      ignored: flag(body.ignored, "field.ignored"),
     };
   })
   .handler(
@@ -75,11 +75,11 @@ export const saveCheckSettingsFn = createServerFn({ method: "POST" })
     const body = fields(input);
     return {
       ...slugOf(input),
-      lang: body.lang === null ? null : language(body.lang, "Language"),
+      lang: body.lang === null ? null : language(body.lang, "field.language"),
       checks: Object.fromEntries(
         Object.entries(fields(body.checks)).map(([check, setting]) => [
-          oneOf(check, CONFIGURABLE_CHECKS, "Check"),
-          oneOf(setting, CHECK_SETTINGS, "Level"),
+          oneOf(check, CONFIGURABLE_CHECKS, "field.check"),
+          oneOf(setting, CHECK_SETTINGS, "field.level"),
         ]),
       ),
     };

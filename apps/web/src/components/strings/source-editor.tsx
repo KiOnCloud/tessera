@@ -4,10 +4,12 @@ import { Button } from "~/components/ui/button";
 import { Dialog } from "~/components/ui/dialog";
 import { Field, FormError, TextAreaField } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
+import type { Translate } from "~/i18n/text";
 import { deleteKeyFn, setKeyTagsFn, updateSourceFn } from "~/server/functions/strings";
 import type { StringRow } from "~/server/repo/strings";
 import { approvedCount } from "./board-model";
-import { TAGS_HINT, wholeNumberOrNull } from "./new-key-dialog";
+import { wholeNumberOrNull } from "./new-key-dialog";
 
 type SourceEditorProps = {
   slug: string;
@@ -17,18 +19,17 @@ type SourceEditorProps = {
   onDeleted: () => void;
 };
 
-function effectOf(row: StringRow): string {
+function effectOf(t: Translate, row: StringRow): string {
   const approved = approvedCount(row);
   const translations = Object.keys(row.tiles).length;
-  if (translations === 0) return "This key has no translation yet, so nothing else changes.";
-  const back =
-    approved === 0
-      ? "No approved translation is affected."
-      : `${approved} approved ${approved === 1 ? "translation goes" : "translations go"} back to To review.`;
-  return `${back} Every translation of this key is marked Stale.`;
+  if (translations === 0) return t("keyForm.effectNone");
+  return approved === 0
+    ? t("keyForm.effectNoApproved")
+    : t("keyForm.effectBack", { count: approved });
 }
 
 export function SourceEditor({ slug, row, onClose, onChanged, onDeleted }: SourceEditorProps) {
+  const t = useText();
   const [sourceText, setSourceText] = useState(row.sourceText);
   const [confirming, setConfirming] = useState(false);
   const save = useSubmit(async (form: FormData) => {
@@ -56,7 +57,7 @@ export function SourceEditor({ slug, row, onClose, onChanged, onDeleted }: Sourc
   });
 
   return (
-    <Dialog title={`Edit ${row.name}`} onClose={onClose}>
+    <Dialog title={t("common.editNamed", { name: row.name })} onClose={onClose}>
       <form
         method="post"
         onSubmit={(event) => {
@@ -65,7 +66,7 @@ export function SourceEditor({ slug, row, onClose, onChanged, onDeleted }: Sourc
         }}
       >
         <TextAreaField
-          label="Source text"
+          label={t("keyForm.sourceText")}
           name="sourceText"
           required
           rows={3}
@@ -75,18 +76,18 @@ export function SourceEditor({ slug, row, onClose, onChanged, onDeleted }: Sourc
         />
         {sourceText === row.sourceText ? null : (
           <p className="note" role="status">
-            {effectOf(row)}
+            {effectOf(t, row)}
           </p>
         )}
         <Field
-          label="Context"
+          label={t("keyForm.context")}
           name="context"
           maxLength={1000}
           defaultValue={row.context ?? ""}
-          hint="Where the string appears. Translators see this note."
+          hint={t("keyForm.contextHint")}
         />
         <Field
-          label="Maximum length"
+          label={t("keyForm.maxLength")}
           name="maxLength"
           type="number"
           min={1}
@@ -94,33 +95,30 @@ export function SourceEditor({ slug, row, onClose, onChanged, onDeleted }: Sourc
           defaultValue={row.maxLength ?? ""}
         />
         <Field
-          label="Tags"
+          label={t("keyForm.tags")}
           name="tags"
           autoComplete="off"
           maxLength={1300}
           defaultValue={row.tags.join(", ")}
-          hint={TAGS_HINT}
+          hint={t("keyForm.tagsHint")}
         />
         <FormError message={save.error ?? remove.error} />
         {confirming ? (
           <div className="dialog-actions">
-            <p className="dialog-question">
-              Delete {row.name}? Its translations leave the board and every export. You can restore
-              it in Activity.
-            </p>
-            <Button onClick={() => setConfirming(false)}>Keep key</Button>
+            <p className="dialog-question">{t("keyForm.deleteQuestion", { key: row.name })}</p>
+            <Button onClick={() => setConfirming(false)}>{t("keyForm.keep")}</Button>
             <Button variant="danger" disabled={remove.pending} onClick={() => void remove.run()}>
-              {remove.pending ? "Deleting…" : "Delete key"}
+              {remove.pending ? t("keyForm.deleting") : t("keyForm.delete")}
             </Button>
           </div>
         ) : (
           <div className="dialog-actions">
             <Button variant="danger" className="dialog-aside" onClick={() => setConfirming(true)}>
-              Delete key…
+              {t("keyForm.deleteAsk")}
             </Button>
-            <Button onClick={onClose}>Cancel</Button>
+            <Button onClick={onClose}>{t("common.cancel")}</Button>
             <Button type="submit" variant="primary" disabled={save.pending}>
-              {save.pending ? "Saving…" : "Save source"}
+              {save.pending ? t("common.saving") : t("keyForm.saveSource")}
             </Button>
           </div>
         )}

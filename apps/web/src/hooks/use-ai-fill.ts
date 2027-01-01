@@ -10,6 +10,7 @@ import {
   type TileAt,
   withMark,
 } from "~/components/strings/fill-model";
+import { useText } from "~/hooks/use-text";
 import { draftTranslationFn, listMissingTilesFn } from "~/server/functions/ai";
 import type { Tile } from "~/server/repo/strings";
 
@@ -21,14 +22,15 @@ type Handlers = {
   onSettled: () => void;
 };
 
-const reasonOf = (error: unknown) =>
-  error instanceof Error ? error.message : "The server did not answer. Try again.";
-
 export function useAiFill(slug: string, handlers: Handlers) {
+  const t = useText();
   const [marks, setMarks] = useState<FillMarks>({});
   const [progress, setProgress] = useState<FillProgress | null>(null);
   const [summary, setSummary] = useState<FillRun | null>(null);
   const stopRequested = useRef(false);
+
+  const reasonOf = (error: unknown) =>
+    error instanceof Error ? error.message : t("common.noAnswer");
 
   const draft = async (
     job: DraftJob,

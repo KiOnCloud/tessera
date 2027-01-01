@@ -3,6 +3,7 @@ import { AuthCard } from "~/components/app/auth-card";
 import { Button } from "~/components/ui/button";
 import { Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { getSignInOptions, signUp } from "~/server/functions/account";
 
 export const Route = createFileRoute("/sign-up")({
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/sign-up")({
 });
 
 function SignUpPage() {
+  const t = useText();
   const navigate = useNavigate();
   const { openSignUp } = Route.useLoaderData();
   const { run, pending, error } = useSubmit(async (form: FormData) => {
@@ -25,12 +27,8 @@ function SignUpPage() {
   });
 
   return (
-    <AuthCard title="Create an account">
-      {openSignUp ? null : (
-        <p className="auth-note">
-          Sign-up is by invitation. If a workspace owner sent you a link, open that link instead.
-        </p>
-      )}
+    <AuthCard title={t("account.createTitle")}>
+      {openSignUp ? null : <p className="auth-note">{t("account.signUpByInvitation")}</p>}
       <form
         method="post"
         onSubmit={(event) => {
@@ -38,24 +36,24 @@ function SignUpPage() {
           void run(new FormData(event.currentTarget));
         }}
       >
-        <Field label="Name" name="name" autoComplete="name" required maxLength={80} />
-        <Field label="Email" name="email" type="email" autoComplete="email" required />
+        <Field label={t("common.name")} name="name" autoComplete="name" required maxLength={80} />
+        <Field label={t("common.email")} name="email" type="email" autoComplete="email" required />
         <Field
-          label="Password"
+          label={t("common.password")}
           name="password"
           type="password"
           autoComplete="new-password"
           required
           minLength={10}
-          hint="At least 10 characters."
+          hint={t("common.passwordHint")}
         />
         <FormError message={error} />
         <Button type="submit" variant="primary" className="btn-large" disabled={pending}>
-          {pending ? "Creating…" : "Create account"}
+          {pending ? t("common.creating") : t("account.create")}
         </Button>
       </form>
       <p className="auth-links">
-        <Link to="/sign-in">I already have an account</Link>
+        <Link to="/sign-in">{t("account.haveAccount")}</Link>
       </p>
     </AuthCard>
   );

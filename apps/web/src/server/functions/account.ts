@@ -1,11 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
+import { setResponseHeader } from "@tanstack/react-start/server";
+import { LOCALES } from "~/i18n/text";
 import { INVITE_TOKEN_HEADER } from "../auth";
 import type { Access, Role } from "../authz";
 import type { Feature } from "../features";
 import { guarded, publicFn } from "../guard";
 import { resolveIdentity } from "../identity";
-import { fields, text } from "../input";
+import { fields, oneOf, text } from "../input";
 import { runJobsSoon } from "../jobs/due";
+import { localeCookie, localeOf } from "../locale";
 import { platform } from "../platform";
 import { type AccountEnd, deleteAccount, readAccountEnd } from "../repo/deletion";
 import { listWorkspacesOf, type WorkspaceSummary } from "../repo/members";
@@ -63,7 +66,10 @@ export const getSignInOptions = createServerFn({ method: "GET" }).handler(
 export const signIn = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     const body = fields(input);
-    return { email: text(body.email, "Email"), password: text(body.password, "Password") };
+    return {
+      email: text(body.email, "field.email"),
+      password: text(body.password, "field.password"),
+    };
   })
   .handler(
     publicFn("visitors sign in with email and password", async ({ data, headers }) => {
@@ -75,10 +81,11 @@ export const signUp = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     const body = fields(input);
     return {
-      name: text(body.name, "Name", 80),
-      email: text(body.email, "Email"),
-      password: text(body.password, "Password"),
-      inviteToken: body.inviteToken === undefined ? null : text(body.inviteToken, "Invite link"),
+      name: text(body.name, "field.name", 80),
+      email: text(body.email, "field.email"),
+      password: text(body.password, "field.password"),
+      inviteToken:
+        body.inviteToken === undefined ? null : text(body.inviteToken, "field.inviteLink"),
     };
   })
   .handler(
@@ -110,7 +117,7 @@ export const getAccountEndFn = createServerFn({ method: "GET" }).handler(
 );
 
 export const renameAccountFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => ({ name: text(fields(input).name, "Name", 80).trim() }))
+  .validator((input: unknown) => ({ name: text(fields(input).name, "field.name", 80).trim() }))
   .handler(
     guarded("account.update", async ({ data, headers }) => {
       await auth.api.updateUser({ body: { name: data.name }, headers });
@@ -118,7 +125,7 @@ export const renameAccountFn = createServerFn({ method: "POST" })
   );
 
 export const deleteAccountFn = createServerFn({ method: "POST" })
-  .validator((input: unknown) => ({ password: text(fields(input).password, "Password") }))
+  .validator((input: unknown) => ({ password: text(fields(input).password, "field.password") }))
   .handler(
     guarded("account.delete", async ({ data, headers, user }) => {
       await auth.api.verifyPassword({ body: data, headers });
@@ -128,7 +135,7 @@ export const deleteAccountFn = createServerFn({ method: "POST" })
   );
 
 export const requestPasswordReset = createServerFn({ method: "POST" })
-  .validator((input: unknown) => ({ email: text(fields(input).email, "Email") }))
+  .validator((input: unknown) => ({ email: text(fields(input).email, "field.email") }))
   .handler(
     publicFn(
       "a visitor who forgot their password asks for a reset link",
@@ -142,8 +149,8 @@ export const resetPassword = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     const body = fields(input);
     return {
-      token: text(body.token, "Reset link"),
-      newPassword: text(body.newPassword, "Password"),
+      token: text(body.token, "field.resetLink"),
+      newPassword: text(body.newPassword, "field.password"),
     };
   })
   .handler(
@@ -159,7 +166,7 @@ export type InvitePage = {
 };
 
 export const getInvite = createServerFn({ method: "GET" })
-  .validator((input: unknown) => ({ token: text(fields(input).token, "Invite link") }))
+  .validator((input: unknown) => ({ token: text(fields(input).token, "field.inviteLink") }))
   .handler(
     publicFn(
       "the invite page shows the invitation before the visitor has an account",
@@ -172,4 +179,21 @@ export const getInvite = createServerFn({ method: "GET" })
         };
       },
     ),
+  );
+
+export const getLocale = createServerFn({ method: "GET" }).handler(
+  publicFn(
+    "every page is written in the language of the visitor, who may not be signed in",
+    async ({ headers }) => localeOf(headers),
+  ),
+);
+
+export const chooseLocale = createServerFn({ method: "POST" })
+  .validator((input: unknown) => ({
+    locale: oneOf(fields(input).locale, LOCALES, "field.interfaceLanguage"),
+  }))
+  .handler(
+    publicFn("visitors choose the language of the pages before they sign in", async ({ data }) => {
+      setResponseHeader("set-cookie", localeCookie(data.locale));
+    }),
   );

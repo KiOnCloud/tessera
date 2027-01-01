@@ -3,7 +3,9 @@ import { AiDataNote } from "~/components/app/ai-data-note";
 import { AuthCard } from "~/components/app/auth-card";
 import { Button } from "~/components/ui/button";
 import { Field, FormError } from "~/components/ui/field";
+import { RichText } from "~/components/ui/rich-text";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { getInvite, signOut, signUp } from "~/server/functions/account";
 import { acceptInviteFn } from "~/server/functions/workspaces";
 
@@ -13,6 +15,7 @@ export const Route = createFileRoute("/invite/$token")({
 });
 
 function InvitePage() {
+  const t = useText();
   const { token } = Route.useParams();
   const { invite, signedInEmail, aiDraft } = Route.useLoaderData();
   const navigate = useNavigate();
@@ -41,38 +44,50 @@ function InvitePage() {
 
   if (invite === null) {
     return (
-      <AuthCard title="This invite link is not valid">
-        <p className="auth-note">Ask the workspace owner to send you a new link.</p>
+      <AuthCard title={t("invite.notValid")}>
+        <p className="auth-note">{t("invite.askNewLink")}</p>
       </AuthCard>
     );
   }
   if (invite.state === "expired" || invite.state === "canceled") {
     return (
-      <AuthCard title="This invitation is no longer open">
+      <AuthCard title={t("invite.noLongerOpen")}>
         <p className="auth-note">
-          Ask the owner of {invite.workspaceName} to invite {invite.email} again.
+          {t("invite.askAgain", { workspace: invite.workspaceName, email: invite.email })}
         </p>
       </AuthCard>
     );
   }
 
+  const invited = {
+    workspace: invite.workspaceName,
+    role: { key: `roleName.${invite.role}` },
+    email: invite.email,
+  } as const;
+  const strong = { strong: (text: string) => <strong>{text}</strong> };
   const summary = (
     <p className="auth-note">
-      You are invited to <strong>{invite.workspaceName}</strong> as {invite.role}
-      {invite.languages.length > 0 ? ` for ${invite.languages.join(", ")}` : ""}. The invitation is
-      for {invite.email}.
+      {invite.languages.length > 0 ? (
+        <RichText
+          id="invite.summaryWithLanguages"
+          values={{ ...invited, languages: invite.languages.join(", ") }}
+          parts={strong}
+        />
+      ) : (
+        <RichText id="invite.summary" values={invited} parts={strong} />
+      )}
     </p>
   );
   const aiNote = aiDraft ? (
     <>
-      <p className="auth-note">This workspace can ask Claude for first drafts of translations.</p>
+      <p className="auth-note">{t("invite.aiNote")}</p>
       <AiDataNote className="auth-note" />
     </>
   ) : null;
 
   if (signedInEmail !== null && signedInEmail.toLowerCase() === invite.email.toLowerCase()) {
     return (
-      <AuthCard title={`Join ${invite.workspaceName}`}>
+      <AuthCard title={t("invite.join", { workspace: invite.workspaceName })}>
         {summary}
         {aiNote}
         <FormError message={accept.error} />
@@ -82,35 +97,35 @@ function InvitePage() {
           disabled={accept.pending}
           onClick={() => void accept.run()}
         >
-          {invite.state === "accepted" ? "Open workspace" : "Accept invitation"}
+          {invite.state === "accepted" ? t("invite.openWorkspace") : t("invite.accept")}
         </Button>
       </AuthCard>
     );
   }
   if (signedInEmail !== null) {
     return (
-      <AuthCard title={`Join ${invite.workspaceName}`}>
+      <AuthCard title={t("invite.join", { workspace: invite.workspaceName })}>
         {summary}
-        <p className="auth-note">You are signed in as {signedInEmail}.</p>
+        <p className="auth-note">{t("invite.signedInAs", { email: signedInEmail })}</p>
         <FormError message={switchAccount.error} />
         <Button disabled={switchAccount.pending} onClick={() => void switchAccount.run()}>
-          Sign out to use this invitation
+          {t("invite.signOutToUse")}
         </Button>
       </AuthCard>
     );
   }
   if (invite.state === "accepted") {
     return (
-      <AuthCard title="This invitation was already accepted">
+      <AuthCard title={t("invite.alreadyAccepted")}>
         <p className="auth-links">
-          <Link to="/sign-in">Sign in</Link>
+          <Link to="/sign-in">{t("account.signIn")}</Link>
         </p>
       </AuthCard>
     );
   }
 
   return (
-    <AuthCard title={`Join ${invite.workspaceName}`}>
+    <AuthCard title={t("invite.join", { workspace: invite.workspaceName })}>
       {summary}
       {aiNote}
       <form
@@ -120,25 +135,25 @@ function InvitePage() {
           void register.run(new FormData(event.currentTarget), invite.email);
         }}
       >
-        <Field label="Email" name="email" type="email" value={invite.email} readOnly />
-        <Field label="Name" name="name" autoComplete="name" required maxLength={80} />
+        <Field label={t("common.email")} name="email" type="email" value={invite.email} readOnly />
+        <Field label={t("common.name")} name="name" autoComplete="name" required maxLength={80} />
         <Field
-          label="Password"
+          label={t("common.password")}
           name="password"
           type="password"
           autoComplete="new-password"
           required
           minLength={10}
-          hint="At least 10 characters."
+          hint={t("common.passwordHint")}
         />
         <FormError message={register.error} />
         <Button type="submit" variant="primary" className="btn-large" disabled={register.pending}>
-          {register.pending ? "Joining…" : "Create account and join"}
+          {register.pending ? t("invite.joining") : t("invite.register")}
         </Button>
       </form>
       <p className="auth-links">
         <Link to="/sign-in" search={{ next: `/invite/${token}` }}>
-          I already have an account
+          {t("account.haveAccount")}
         </Link>
       </p>
     </AuthCard>

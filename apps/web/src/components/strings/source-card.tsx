@@ -1,5 +1,6 @@
 import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
 import type { Mark } from "@tessera/core/qa/index";
+import { useText } from "~/hooks/use-text";
 import type { StringRow } from "~/server/repo/strings";
 import { MarkedText } from "./marked-text";
 
@@ -11,6 +12,7 @@ type SourceCardProps = {
 };
 
 export function SourceCard({ row, marks, picked, onToggle }: SourceCardProps) {
+  const t = useText();
   return (
     <div className="source-card" data-picked={picked}>
       {onToggle === null ? (
@@ -20,7 +22,7 @@ export function SourceCard({ row, marks, picked, onToggle }: SourceCardProps) {
           <input
             type="checkbox"
             checked={picked}
-            aria-label={`Select ${row.name}`}
+            aria-label={t("strings.selectKey", { key: row.name })}
             onChange={() => onToggle(row.id)}
           />
           <span>{row.name}</span>
@@ -30,11 +32,13 @@ export function SourceCard({ row, marks, picked, onToggle }: SourceCardProps) {
         <MarkedText text={row.sourceText} marks={marks} />
       </span>
       {row.namespace === DEFAULT_NAMESPACE ? null : (
-        <span className="source-card-context">Namespace {row.namespace}</span>
+        <span className="source-card-context">
+          {t("namespace.of", { namespace: row.namespace })}
+        </span>
       )}
       {row.context === null ? null : <span className="source-card-context">{row.context}</span>}
       {row.tags.length === 0 ? null : (
-        <ul className="tags" aria-label={`Tags of ${row.name}`}>
+        <ul className="tags" aria-label={t("strings.tagsOf", { key: row.name })}>
           {row.tags.map((tag) => (
             <li key={tag} className="tag">
               {tag}

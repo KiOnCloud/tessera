@@ -42,7 +42,7 @@ export async function spellAsProject(
   const spelling = new Map(known.map(({ tag }) => [foldTag(tag), tag]));
   const added = tags.filter((tag) => !spelling.has(foldTag(tag)));
   if (spelling.size + added.length > TAGS_PER_PROJECT) {
-    throw new Refusal(400, `A project has at most ${TAGS_PER_PROJECT} tags.`);
+    throw new Refusal(400, "refusal.projectTags", { max: TAGS_PER_PROJECT });
   }
   return tags.map((tag) => spelling.get(foldTag(tag)) ?? tag);
 }
@@ -88,7 +88,7 @@ export async function replaceKeyTags(
     add: wanted,
     remove: current.filter((tag) => !kept.has(foldTag(tag))),
   });
-  if (plan === null) throw new Refusal(400, `A key has at most ${TAGS_PER_KEY} tags.`);
+  if (plan === null) throw new Refusal(400, "refusal.keyTags", { max: TAGS_PER_KEY });
   if (plan.added.length + plan.removed.length === 0) return;
   await runBatch(db, tagStatements(db, target, [{ keyId, ...plan }]));
 }

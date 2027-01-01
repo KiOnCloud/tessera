@@ -4,6 +4,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { organization } from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
 import { defaultStatements, ownerAc } from "better-auth/plugins/organization/access";
+import { textIn } from "~/i18n/text";
 import * as schema from "./db/schema";
 import { hashInviteToken } from "./invite-token";
 import type { Db, Mailer } from "./platform";
@@ -66,12 +67,13 @@ export function createAuth(deps: AuthDeps, requestPlugins: BetterAuthPlugin[] = 
       sendResetPassword: async ({ user, token }) => {
         if (deps.mailer === null) return;
         const url = deps.resetPasswordUrl(token);
+        const t = textIn("en");
         deps.afterResponse(
           deps.mailer.send({
             to: user.email,
-            subject: "Reset your Tessera password",
-            text: `Open this link to choose a new password. It works once and expires in one hour.\n\n${url}\n\nIf you did not ask for this, ignore this email.`,
-            html: `<p>Open this link to choose a new password. It works once and expires in one hour.</p><p><a href="${url}">${url}</a></p><p>If you did not ask for this, ignore this email.</p>`,
+            subject: t("email.reset.subject"),
+            text: `${t("email.reset.open")}\n\n${url}\n\n${t("email.reset.ignore")}`,
+            html: `<p>${t("email.reset.open")}</p><p><a href="${url}">${url}</a></p><p>${t("email.reset.ignore")}</p>`,
           }),
         );
       },
@@ -83,8 +85,8 @@ export function createAuth(deps: AuthDeps, requestPlugins: BetterAuthPlugin[] = 
         const inviteToken = ctx.headers?.get(INVITE_TOKEN_HEADER) ?? null;
         if (!(await maySignUp(deps, email, inviteToken))) {
           throw new APIError("FORBIDDEN", {
-            message:
-              "Sign-up is by invitation only. Ask a workspace owner for an invite link, then open it to create your account.",
+            code: "SIGN_UP_BY_INVITATION",
+            message: textIn("en")("authError.SIGN_UP_BY_INVITATION"),
           });
         }
       }),

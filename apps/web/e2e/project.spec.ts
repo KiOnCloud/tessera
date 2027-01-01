@@ -99,7 +99,7 @@ test("a developer creates a project and manages its languages; a translator cann
     data: (developerRequest.postData() ?? "").replace('"ja"', '"de"'),
   });
   expect(forged.status()).toBe(403);
-  expect(await forged.text()).toContain("this takes the right to manage");
+  expect(await forged.text()).toContain("This takes the right to manage it");
   await translator.page.reload({ waitUntil: "networkidle" });
   await open(translator.page, "/p/demo/settings");
   await expect(readOnly.getByRole("row", { name: "de" })).toHaveCount(0);

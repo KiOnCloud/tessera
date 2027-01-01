@@ -9,6 +9,7 @@ import {
   writeTmx,
 } from "@tessera/core/memory/tmx";
 import { and, count, desc, eq, sql } from "drizzle-orm";
+import { untranslated } from "~/i18n/text";
 import { runBatch } from "../db/batch";
 import { memoryEntry } from "../db/schema";
 import type { Db } from "../platform";
@@ -133,7 +134,7 @@ function parse(text: string, sourceLang: string) {
   try {
     return readTmx(text, sourceLang);
   } catch (error) {
-    if (error instanceof TmxError) throw new Refusal(400, error.message);
+    if (error instanceof TmxError) throw new Refusal(400, untranslated(error.message));
     throw error;
   }
 }
@@ -222,7 +223,7 @@ export async function exportMemory(db: Db, target: Project, part: number): Promi
   );
   const parts = Math.max(1, Math.ceil(Number(total?.entries ?? 0) / TMX_TRANSLATIONS_PER_FILE));
   if (part > parts) {
-    throw new Refusal(404, `This memory has only ${parts} ${parts === 1 ? "part" : "parts"}.`);
+    throw new Refusal(404, "refusal.memoryParts", { parts });
   }
   const rows = await db.all<{ hash: string; source: string; lang: string; text: string }>(
     sql`${ownMemory(target)} order by source, hash, lang

@@ -44,10 +44,10 @@ export const createProjectFn = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     const body = fields(input);
     return {
-      name: text(body.name, "Project name", PROJECT_NAME_LENGTH),
-      sourceLang: language(body.sourceLang, "Source language"),
-      fileFormat: oneOf(body.fileFormat, FILE_FORMAT_IDS, "File format"),
-      languages: languageList(body.languages, "Target languages"),
+      name: text(body.name, "field.projectName", PROJECT_NAME_LENGTH),
+      sourceLang: language(body.sourceLang, "field.sourceLanguage"),
+      fileFormat: oneOf(body.fileFormat, FILE_FORMAT_IDS, "field.fileFormat"),
+      languages: languageList(body.languages, "field.targetLanguages"),
     };
   })
   .handler(
@@ -65,7 +65,7 @@ export const createProjectFn = createServerFn({ method: "POST" })
 export const renameProjectFn = createServerFn({ method: "POST" })
   .validator((input: ProjectInput) => ({
     ...slugOf(input),
-    name: text(fields(input).name, "Project name", PROJECT_NAME_LENGTH),
+    name: text(fields(input).name, "field.projectName", PROJECT_NAME_LENGTH),
   }))
   .handler(
     guardedProject("project.update", async ({ data, project }) => {
@@ -76,7 +76,7 @@ export const renameProjectFn = createServerFn({ method: "POST" })
 export const deleteProjectFn = createServerFn({ method: "POST" })
   .validator((input: ProjectInput) => ({
     ...slugOf(input),
-    name: text(fields(input).name, "Project name", PROJECT_NAME_LENGTH),
+    name: text(fields(input).name, "field.projectName", PROJECT_NAME_LENGTH),
   }))
   .handler(
     guardedProject("project.delete", async ({ data, project }) => {
@@ -87,7 +87,7 @@ export const deleteProjectFn = createServerFn({ method: "POST" })
 
 const languageOfProject = (input: ProjectInput) => ({
   ...slugOf(input),
-  lang: language(fields(input).lang, "Language"),
+  lang: language(fields(input).lang, "field.language"),
 });
 
 export const addProjectLanguageFn = createServerFn({ method: "POST" })

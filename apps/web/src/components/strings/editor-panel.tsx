@@ -9,6 +9,8 @@ import { useId, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { LanguageBadge } from "~/components/ui/language-badge";
 import { matchesShortcut } from "~/hooks/use-shortcut";
+import { useFormats, useText } from "~/hooks/use-text";
+import type { TextKey, Translate } from "~/i18n/text";
 import type { Project } from "~/server/repo/projects";
 import type { HistoryEvent, StringRow } from "~/server/repo/strings";
 import { useHistory } from "./board-data";
@@ -46,37 +48,30 @@ export type EditorAi = { drafting: boolean; blocked: string | null; failure: str
 
 const focusWhenShown = (node: HTMLTextAreaElement | null) => node?.focus({ preventScroll: true });
 
-const when = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
-
-function whoOf(event: HistoryEvent): string {
-  if (event.origin === "ai")
-    return event.actor === null ? "AI draft" : `AI draft, by ${event.actor}`;
-  if (event.origin === "import") {
-    return event.actor === null ? "Imported" : `Imported by ${event.actor}`;
+function whoOf(t: Translate, { origin, actor }: HistoryEvent): string {
+  if (origin === "ai" || origin === "import" || origin === "memory") {
+    return actor === null ? t(`history.${origin}`) : t(`history.${origin}By`, { name: actor });
   }
-  if (event.origin === "memory") {
-    return event.actor === null ? "From memory" : `From memory, by ${event.actor}`;
-  }
-  return event.actor ?? "Former member";
+  return actor ?? t("history.someone");
 }
 
 function History({ slug, at, lang }: { slug: string; at: TileRef; lang: string }) {
+  const t = useText();
+  const { moment } = useFormats();
   const [opened, setOpened] = useState(false);
   const history = useHistory(slug, at, opened);
   return (
     <details className="history" onToggle={(event) => setOpened(event.currentTarget.open)}>
-      <summary>History</summary>
-      {history.isPending ? <p className="muted">Loading…</p> : null}
+      <summary>{t("history.heading")}</summary>
+      {history.isPending ? <p className="muted">{t("common.loading")}</p> : null}
       {history.isError ? <p className="form-error">{history.error.message}</p> : null}
-      {history.data?.length === 0 ? <p className="muted">No change yet.</p> : null}
+      {history.data?.length === 0 ? <p className="muted">{t("history.none")}</p> : null}
       <ol>
         {history.data?.map((event) => (
           <li key={event.id}>
             <span className="history-meta">
-              {whoOf(event)} · {outcomeOf(event)} ·{" "}
-              <time dateTime={new Date(event.at).toISOString()}>
-                {when.format(new Date(event.at))}
-              </time>
+              {whoOf(t, event)} · {t(outcomeOf(event))} ·{" "}
+              <time dateTime={new Date(event.at).toISOString()}>{moment(new Date(event.at))}</time>
             </span>
             <span lang={lang}>{event.text}</span>
           </li>
@@ -86,16 +81,21 @@ function History({ slug, at, lang }: { slug: string; at: TileRef; lang: string }
   );
 }
 
-const outcomeOf = (event: { text: string; status: string }) =>
-  event.text === "" ? "Cleared" : event.status === "approved" ? "Approved" : "To review";
+const outcomeOf = (event: { text: string; status: string }): TextKey =>
+  event.text === ""
+    ? "history.cleared"
+    : event.status === "approved"
+      ? "status.approved"
+      : "status.review";
 
 export function EditorPanel(props: EditorPanelProps) {
+  const t = useText();
   const { open, project, at, row, terms, mayTranslate, mayReview, canManage, hasNext, notice, ai } =
     props;
   const fieldId = useId();
 
   if (at === null || row === null) {
-    return <aside className="editor" data-open="false" aria-label="Translation editor" inert />;
+    return <aside className="editor" data-open="false" aria-label={t("editor.label")} inert />;
   }
 
   const tile = tileOf(row, at.lang);
@@ -117,7 +117,7 @@ export function EditorPanel(props: EditorPanelProps) {
     <aside
       className="editor"
       data-open={open}
-      aria-label="Translation editor"
+      aria-label={t("editor.label")}
       inert={!open}
       data-tone={languageTone(project.languages, at.lang)}
     >
@@ -133,20 +133,20 @@ export function EditorPanel(props: EditorPanelProps) {
           <button
             type="button"
             className="editor-close"
-            aria-label="Close editor"
+            aria-label={t("editor.close")}
             onClick={props.onClose}
           >
             <CloseIcon />
           </button>
         </header>
         <div key={`${at.keyId}:${at.lang}:${props.focusKey}`} className="editor-body">
-          <p className="editor-status">{statusLine(tile)}</p>
+          <p className="editor-status">{statusLine(t, tile)}</p>
           <div>
             <div className="editor-section-head">
-              <p className="editor-section-title">Source</p>
+              <p className="editor-section-title">{t("strings.source")}</p>
               {canManage ? (
                 <Button className="btn-small" onClick={props.onEditSource}>
-                  Edit source
+                  {t("editor.editSource")}
                 </Button>
               ) : null}
             </div>
@@ -158,7 +158,7 @@ export function EditorPanel(props: EditorPanelProps) {
           <div>
             <div className="editor-section-head">
               <label className="editor-section-title" htmlFor={fieldId}>
-                Translation
+                {t("common.translation")}
               </label>
               {offersAi ? (
                 <Button
@@ -168,7 +168,7 @@ export function EditorPanel(props: EditorPanelProps) {
                   onClick={props.onDraft}
                 >
                   <SparkIcon />
-                  {ai.drafting ? "Drafting…" : "Draft with AI"}
+                  {ai.drafting ? t("ai.drafting") : t("ai.draftWithAi")}
                 </Button>
               ) : null}
             </div>
@@ -182,7 +182,7 @@ export function EditorPanel(props: EditorPanelProps) {
               lang={at.lang}
               value={draft}
               readOnly={!mayTranslate}
-              placeholder="Type the translation"
+              placeholder={t("editor.placeholder")}
               ref={open ? focusWhenShown : undefined}
               onChange={(event) => props.onType(event.target.value)}
               onKeyDown={(event) => {
@@ -193,7 +193,7 @@ export function EditorPanel(props: EditorPanelProps) {
             />
           </div>
           {draft.trim() === "" ? (
-            <p className="muted">Type a translation to see its checks.</p>
+            <p className="muted">{t("editor.seeChecks")}</p>
           ) : (
             <CheckList
               checks={checks}
@@ -222,7 +222,7 @@ export function EditorPanel(props: EditorPanelProps) {
                 disabled={!canSave}
                 onClick={() => props.onSave(draft)}
               >
-                Save draft
+                {t("editor.saveDraft")}
               </Button>
               {mayReview ? (
                 <Button
@@ -231,14 +231,18 @@ export function EditorPanel(props: EditorPanelProps) {
                   disabled={!canApprove}
                   onClick={() => props.onApprove(draft)}
                 >
-                  {settled ? "Approved" : hasNext ? "Approve and next" : "Approve"}
+                  {settled
+                    ? t("status.approved")
+                    : hasNext
+                      ? t("editor.approveNext")
+                      : t("editor.approve")}
                 </Button>
               ) : (
-                <p className="note">A reviewer approves it.</p>
+                <p className="note">{t("editor.reviewerApproves")}</p>
               )}
             </div>
           ) : (
-            <p className="note">You are not assigned to translate {languageName(at.lang)}.</p>
+            <p className="note">{t("editor.notAssigned", { language: languageName(at.lang) })}</p>
           )}
           <p className="form-error" role="alert">
             {notice ?? ai?.failure ?? null}

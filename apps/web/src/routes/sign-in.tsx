@@ -3,6 +3,7 @@ import { AuthCard } from "~/components/app/auth-card";
 import { Button } from "~/components/ui/button";
 import { Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { signIn } from "~/server/functions/account";
 
 export const Route = createFileRoute("/sign-in")({
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/sign-in")({
 });
 
 function SignInPage() {
+  const t = useText();
   const navigate = useNavigate();
   const { next } = Route.useSearch();
   const { run, pending, error } = useSubmit(async (form: FormData) => {
@@ -22,7 +24,7 @@ function SignInPage() {
   });
 
   return (
-    <AuthCard title="Sign in">
+    <AuthCard title={t("account.signIn")}>
       <form
         method="post"
         onSubmit={(event) => {
@@ -30,9 +32,9 @@ function SignInPage() {
           void run(new FormData(event.currentTarget));
         }}
       >
-        <Field label="Email" name="email" type="email" autoComplete="email" required />
+        <Field label={t("common.email")} name="email" type="email" autoComplete="email" required />
         <Field
-          label="Password"
+          label={t("common.password")}
           name="password"
           type="password"
           autoComplete="current-password"
@@ -40,12 +42,12 @@ function SignInPage() {
         />
         <FormError message={error} />
         <Button type="submit" variant="primary" className="btn-large" disabled={pending}>
-          {pending ? "Signing in…" : "Sign in"}
+          {pending ? t("account.signingIn") : t("account.signIn")}
         </Button>
       </form>
       <p className="auth-links">
-        <Link to="/forgot-password">Forgot password?</Link>
-        <Link to="/sign-up">Create an account</Link>
+        <Link to="/forgot-password">{t("account.forgot")}</Link>
+        <Link to="/sign-up">{t("account.createTitle")}</Link>
       </p>
     </AuthCard>
   );

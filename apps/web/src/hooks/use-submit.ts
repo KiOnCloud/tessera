@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { useText } from "./use-text";
 
 export function useSubmit<Args extends unknown[]>(action: (...args: Args) => Promise<void>) {
+  const t = useText();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -10,7 +12,7 @@ export function useSubmit<Args extends unknown[]>(action: (...args: Args) => Pro
     try {
       await action(...args);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Something went wrong. Try again.");
+      setError(caught instanceof Error ? caught.message : t("common.somethingWrong"));
     } finally {
       setPending(false);
     }

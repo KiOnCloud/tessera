@@ -3,6 +3,7 @@ import { Button } from "~/components/ui/button";
 import { Dialog } from "~/components/ui/dialog";
 import { Field, FormError, SelectField } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { type ProjectChoice, updateMemberFn } from "~/server/functions/team";
 import type { TeamMember } from "~/server/repo/members";
 import { splitLanguages } from "./language-chips";
@@ -18,6 +19,7 @@ type EditMemberDialogProps = {
 export function EditMemberDialog({ member, projects, onClose, onSaved }: EditMemberDialogProps) {
   const [role, setRole] = useState<string>(member.role);
   const [chosen, setChosen] = useState(member.projects);
+  const t = useText();
   const { run, pending, error } = useSubmit(async (form: FormData) => {
     await updateMemberFn({
       data: {
@@ -32,7 +34,7 @@ export function EditMemberDialog({ member, projects, onClose, onSaved }: EditMem
   });
 
   return (
-    <Dialog title={`Edit ${member.name}`} onClose={onClose}>
+    <Dialog title={t("common.editNamed", { name: member.name })} onClose={onClose}>
       <form
         method="post"
         onSubmit={(event) => {
@@ -41,23 +43,23 @@ export function EditMemberDialog({ member, projects, onClose, onSaved }: EditMem
         }}
       >
         <SelectField
-          label="Role"
+          label={t("common.role")}
           name="role"
           value={role}
           onChange={setRole}
           options={[
-            { value: "owner", label: "Owner" },
-            { value: "developer", label: "Developer" },
-            { value: "translator", label: "Translator" },
+            { value: "owner", label: t("role.owner") },
+            { value: "developer", label: t("role.developer") },
+            { value: "translator", label: t("role.translator") },
           ]}
         />
         {chosen === null ? (
           <Field
-            label="Languages"
+            label={t("common.languages")}
             name="languages"
             defaultValue={member.languages.join(", ")}
-            placeholder="vi, ja"
-            hint="Language codes a translator may edit, separated by commas."
+            placeholder={t("projects.languagesExample")}
+            hint={t("team.languagesHint")}
           />
         ) : null}
         {role === "owner" ? null : (
@@ -65,9 +67,9 @@ export function EditMemberDialog({ member, projects, onClose, onSaved }: EditMem
         )}
         <FormError message={error} />
         <div className="dialog-actions">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button type="submit" variant="primary" disabled={pending}>
-            {pending ? "Saving…" : "Save"}
+            {pending ? t("common.saving") : t("common.save")}
           </Button>
         </div>
       </form>

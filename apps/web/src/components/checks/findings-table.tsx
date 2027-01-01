@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import type { CheckFinding } from "@tessera/core/api";
 import { nameInProject } from "@tessera/core/namespaces";
-import { CHECK_DESCRIPTIONS, isConfigurable } from "@tessera/core/qa/index";
+import { isConfigurable } from "@tessera/core/qa/index";
 import { languageName } from "~/components/strings/language-name";
 import { Button } from "~/components/ui/button";
+import { useText } from "~/hooks/use-text";
 
 type FindingsTableProps = {
   slug: string;
@@ -16,20 +17,25 @@ type FindingsTableProps = {
 };
 
 export function FindingsTable(props: FindingsTableProps) {
+  const t = useText();
   const { slug, findings, mayTranslate, mayIgnoreErrors, busy, onFix, onIgnore } = props;
   return (
     <table className="rows rows-stack">
       <thead>
         <tr>
-          <th scope="col">Translation</th>
-          <th scope="col">Finding</th>
-          <th scope="col">Actions</th>
+          <th scope="col">{t("common.translation")}</th>
+          <th scope="col">{t("checks.finding")}</th>
+          <th scope="col">{t("common.actions")}</th>
         </tr>
       </thead>
       <tbody>
         {findings.map((finding) => {
           const allowed = mayTranslate(finding.lang);
-          const where = `${finding.key} in ${languageName(finding.lang)}`;
+          const named = {
+            key: finding.key,
+            language: languageName(finding.lang),
+            message: finding.message,
+          };
           return (
             <tr key={`${finding.keyId} ${finding.lang} ${finding.check} ${finding.detail}`}>
               <th scope="row">
@@ -46,14 +52,14 @@ export function FindingsTable(props: FindingsTableProps) {
                 </span>
                 <span className="muted">
                   {languageName(finding.lang)} ·{" "}
-                  {finding.status === "approved" ? "Approved" : "To review"}
+                  {finding.status === "approved" ? t("status.approved") : t("status.review")}
                 </span>
               </th>
-              <td data-label="Finding">
+              <td data-label={t("checks.finding")}>
                 <span className="level-mark" data-level={finding.level}>
-                  {finding.level === "error" ? "Error" : "Warning"}
+                  {finding.level === "error" ? t("level.error") : t("level.warn")}
                 </span>{" "}
-                <span className="muted">{CHECK_DESCRIPTIONS[finding.check].label}</span>
+                <span className="muted">{t(`check.${finding.check}.label`)}</span>
                 <p className="finding-message">{finding.message}</p>
               </td>
               <td>
@@ -62,10 +68,10 @@ export function FindingsTable(props: FindingsTableProps) {
                     <Button
                       className="btn-small"
                       disabled={busy}
-                      aria-label={`Fix ${where}: ${finding.message}`}
+                      aria-label={t("checks.fixNamed", named)}
                       onClick={() => onFix(finding)}
                     >
-                      Fix
+                      {t("checks.fix")}
                     </Button>
                   ) : null}
                   {allowed &&
@@ -74,10 +80,10 @@ export function FindingsTable(props: FindingsTableProps) {
                     <Button
                       className="btn-small"
                       disabled={busy}
-                      aria-label={`Ignore ${where}: ${finding.message}`}
+                      aria-label={t("checks.ignoreNamed", named)}
                       onClick={() => onIgnore(finding)}
                     >
-                      Ignore
+                      {t("checks.ignore")}
                     </Button>
                   ) : null}
                 </div>

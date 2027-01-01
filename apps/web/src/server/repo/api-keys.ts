@@ -61,16 +61,13 @@ export async function createApiKey(
 ): Promise<{ key: ApiKey; secret: string }> {
   const { name } = input;
   const scopes = KEY_SCOPES.filter((scope) => input.scopes.includes(scope));
-  if (scopes.length === 0) throw new Refusal(400, "Choose at least one thing this key may do.");
+  if (scopes.length === 0) throw new Refusal(400, "refusal.keyScopes");
   const existing = await listApiKeys(db, target);
   if (existing.length >= MAX_KEYS_PER_PROJECT) {
-    throw new Refusal(
-      409,
-      `A project can have at most ${MAX_KEYS_PER_PROJECT} API keys. Revoke one you no longer use.`,
-    );
+    throw new Refusal(409, "refusal.tooManyKeys", { max: MAX_KEYS_PER_PROJECT });
   }
   if (existing.some((key) => key.name === name)) {
-    throw new Refusal(409, `This project already has an API key named ${name}.`);
+    throw new Refusal(409, "refusal.apiKeyExists", { name });
   }
   const secret = `${KEY_MARK}${randomToken()}`;
   const key = { id: crypto.randomUUID(), name, prefix: secret.slice(0, SHOWN_LENGTH), scopes };
@@ -99,7 +96,7 @@ export async function revokeApiKey(
     .where(and(activeIn(target), eq(apiKey.id, keyId)))
     .returning({ id: apiKey.id });
   if (revoked.length === 0) {
-    throw new Refusal(404, "This API key does not exist in this project, or is already revoked.");
+    throw new Refusal(404, "refusal.apiKeyGone");
   }
 }
 

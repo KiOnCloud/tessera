@@ -1,11 +1,13 @@
+import { ShownError } from "./shown-error";
+
 export const FEATURES = ["ai-vendors", "public-pages", "guide-emails", "billing"] as const;
 export type Feature = (typeof FEATURES)[number];
 
-export class FeatureOff extends Error {
+export class FeatureOff extends ShownError {
   readonly status = 404;
 
   constructor() {
-    super("This feature is not turned on for this server.");
+    super("refusal.featureOff");
     this.name = "FeatureOff";
   }
 }

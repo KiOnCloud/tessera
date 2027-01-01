@@ -213,7 +213,8 @@
   transition: background-color var(--duration-fast);
 }
 
-.workspace-switcher select:hover {
+.workspace-switcher select:hover,
+.auth-card .workspace-switcher select {
   background: var(--color-fill-high);
 }
 
@@ -260,6 +261,13 @@
 .auth-card > * {
   width: 100%;
   max-width: 480px;
+}
+
+.auth-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .auth-card h1 {
@@ -672,6 +680,10 @@
     align-items: center;
   }
 
+  .rows-stack tbody td[data-label]:has(.level-select) {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
   .rows-stack tbody td[data-label]::before {
     content: attr(data-label);
     overflow-wrap: normal;
@@ -688,7 +700,11 @@
 }
 
 .role {
-  text-transform: capitalize;
+  display: inline-block;
+}
+
+.role::first-letter {
+  text-transform: uppercase;
 }
 
 .row-actions {
@@ -969,7 +985,7 @@
 
 .facts {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: fit-content(50%) 1fr;
   gap: 8px 20px;
   margin: 16px 0 0;
 }

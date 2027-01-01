@@ -4,8 +4,11 @@ import { useId } from "react";
 import { Button } from "~/components/ui/button";
 import { Dialog } from "~/components/ui/dialog";
 import { FormError } from "~/components/ui/field";
+import { RichText } from "~/components/ui/rich-text";
 import { type BulkRequest, useBulkPreview, useBulkRun } from "~/hooks/use-bulk-action";
-import { BULK_WORDING, type BulkAction, type BulkOutcome, skippedLines } from "./bulk-model";
+import { useText } from "~/hooks/use-text";
+import type { TextKey } from "~/i18n/text";
+import { type BulkAction, type BulkOutcome, skippedLines } from "./bulk-model";
 import { languageName } from "./language-name";
 
 type BulkDialogProps = {
@@ -17,18 +20,18 @@ type BulkDialogProps = {
   onFinished: (outcome: BulkOutcome) => void;
 };
 
-type AskedName = { label: string; field: "tags" | "namespace"; maxLength: number };
+type AskedName = { label: TextKey; field: "tags" | "namespace"; maxLength: number };
 
 const ASKED: Partial<Record<BulkAction, AskedName>> = {
-  tag: { label: "Tags", field: "tags", maxLength: 1300 },
-  untag: { label: "Tags", field: "tags", maxLength: 1300 },
-  move: { label: "Namespace", field: "namespace", maxLength: NAMESPACE_MAX_LENGTH },
+  tag: { label: "keyForm.tags", field: "tags", maxLength: 1300 },
+  untag: { label: "keyForm.tags", field: "tags", maxLength: 1300 },
+  move: { label: "namespace.label", field: "namespace", maxLength: NAMESPACE_MAX_LENGTH },
 };
 
 export function BulkDialog(props: BulkDialogProps) {
+  const t = useText();
   const { slug, request, knownTags, knownNamespaces, onClose, onFinished } = props;
   const { action, languages } = request;
-  const words = BULK_WORDING[action];
   const asked = ASKED[action];
   const known = asked?.field === "namespace" ? knownNamespaces : knownTags;
   const aboutKeys = asked !== undefined || action === "delete";
@@ -40,7 +43,7 @@ export function BulkDialog(props: BulkDialogProps) {
   const nothingToDo = asked === undefined && preview.data?.changed === 0;
 
   return (
-    <Dialog title={words.title} onClose={onClose}>
+    <Dialog title={t(`bulk.${action}.title`)} onClose={onClose}>
       <form
         method="post"
         onSubmit={(event) => {
@@ -55,7 +58,7 @@ export function BulkDialog(props: BulkDialogProps) {
       >
         {asked !== undefined ? (
           <div className="field">
-            <label htmlFor={fieldId}>{asked.label}</label>
+            <label htmlFor={fieldId}>{t(asked.label)}</label>
             <input
               id={fieldId}
               name={asked.field}
@@ -71,20 +74,22 @@ export function BulkDialog(props: BulkDialogProps) {
               ))}
             </datalist>
             <p id={`${fieldId}-hint`} className="field-hint">
-              {words.explains}
+              {t(`bulk.${action}.explains`)}
             </p>
           </div>
         ) : (
           <div className="bulk-preview" aria-live="polite" aria-busy={preview.isPending}>
-            {preview.isPending ? <p className="muted">Counting what would change…</p> : null}
+            {preview.isPending ? <p className="muted">{t("bulk.counting")}</p> : null}
             {preview.data === undefined ? null : (
               <>
                 <p className="bulk-preview-count">
-                  {nothingToDo ? "Nothing would change." : words.willDo(preview.data.changed)}
+                  {nothingToDo
+                    ? t("bulk.nothing")
+                    : t(`bulk.${action}.willDo`, { count: preview.data.changed })}
                 </p>
-                {skippedLines(preview.data.skipped).length === 0 ? null : (
+                {skippedLines(t, preview.data.skipped).length === 0 ? null : (
                   <ul className="bulk-skipped">
-                    {skippedLines(preview.data.skipped).map((line) => (
+                    {skippedLines(t, preview.data.skipped).map((line) => (
                       <li key={line}>{line}</li>
                     ))}
                   </ul>
@@ -93,27 +98,32 @@ export function BulkDialog(props: BulkDialogProps) {
             )}
             {aboutKeys ? null : (
               <p className="muted">
-                Languages:{" "}
-                {languages.map((lang, index) => (
-                  <span key={lang} lang={lang}>
-                    {index === 0 ? "" : ", "}
-                    {languageName(lang)}
-                  </span>
-                ))}
+                <RichText
+                  id="bulk.languages"
+                  parts={{
+                    list: () =>
+                      languages.map((lang, index) => (
+                        <span key={lang} lang={lang}>
+                          {index === 0 ? "" : ", "}
+                          {languageName(lang)}
+                        </span>
+                      )),
+                  }}
+                />
               </p>
             )}
-            <p className="muted">{words.explains}</p>
+            <p className="muted">{t(`bulk.${action}.explains`)}</p>
           </div>
         )}
         <FormError message={preview.error?.message ?? stopped} />
         <div className="dialog-actions">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button
             type="submit"
             variant={action === "delete" || action === "clear" ? "danger" : "primary"}
             disabled={run.isPending || nothingToDo || (asked === undefined && !preview.isSuccess)}
           >
-            {run.isPending ? "Working…" : words.confirm}
+            {run.isPending ? t("bulk.working") : t(`bulk.${action}.confirm`)}
           </Button>
         </div>
       </form>

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { describeUsage, limitMessage, usageMonth } from "./usage";
+import { describeUsage, usageMonth } from "./usage";
 
 const none = { tiles: 0, inputTokens: 0, outputTokens: 0 };
 
@@ -22,11 +22,5 @@ test("the limit is reached at the limit, not one past it", () => {
   expect(describeUsage(settings, "2026-12", { ...none, tiles: 5 }).limitReached).toBe(true);
   expect(describeUsage({ ...settings, monthlyTileLimit: 0 }, "2026-12", none).limitReached).toBe(
     true,
-  );
-});
-
-test("the limit message says the number and when the count starts again", () => {
-  expect(limitMessage(2000)).toBe(
-    "This workspace has used all 2000 AI drafts for this month. The count starts again on the 1st.",
   );
 });

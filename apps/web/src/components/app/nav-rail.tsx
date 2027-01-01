@@ -1,5 +1,6 @@
 import { Link, useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { useText } from "~/hooks/use-text";
 import { allows } from "~/server/authz";
 import type { AppContext } from "~/server/functions/account";
 import { BrandMark } from "./brand-mark";
@@ -27,37 +28,39 @@ function RailLabel({ icon, children }: { icon: ReactNode; children: string }) {
 }
 
 function ProjectLinks({ slug, showsFiles }: { slug: string; showsFiles: boolean }) {
+  const t = useText();
   const params = { slug };
   return (
-    <nav className="rail-group" aria-label="Project">
+    <nav className="rail-group" aria-label={t("nav.project")}>
       <Link to="/p/$slug/strings" params={params} className="rail-link" activeProps={current}>
-        <RailLabel icon={<StringsIcon />}>Strings</RailLabel>
+        <RailLabel icon={<StringsIcon />}>{t("nav.strings")}</RailLabel>
       </Link>
       <Link to="/p/$slug/overview" params={params} className="rail-link" activeProps={current}>
-        <RailLabel icon={<OverviewIcon />}>Overview</RailLabel>
+        <RailLabel icon={<OverviewIcon />}>{t("nav.overview")}</RailLabel>
       </Link>
       <Link to="/p/$slug/glossary" params={params} className="rail-link" activeProps={current}>
-        <RailLabel icon={<GlossaryIcon />}>Glossary</RailLabel>
+        <RailLabel icon={<GlossaryIcon />}>{t("nav.glossary")}</RailLabel>
       </Link>
       <Link to="/p/$slug/checks" params={params} className="rail-link" activeProps={current}>
-        <RailLabel icon={<ChecksIcon />}>Checks</RailLabel>
+        <RailLabel icon={<ChecksIcon />}>{t("nav.checks")}</RailLabel>
       </Link>
       {showsFiles ? (
         <Link to="/p/$slug/files" params={params} className="rail-link" activeProps={current}>
-          <RailLabel icon={<FilesIcon />}>Files</RailLabel>
+          <RailLabel icon={<FilesIcon />}>{t("nav.files")}</RailLabel>
         </Link>
       ) : null}
       <Link to="/p/$slug/activity" params={params} className="rail-link" activeProps={current}>
-        <RailLabel icon={<ActivityIcon />}>Activity</RailLabel>
+        <RailLabel icon={<ActivityIcon />}>{t("nav.activity")}</RailLabel>
       </Link>
       <Link to="/p/$slug/settings" params={params} className="rail-link" activeProps={current}>
-        <RailLabel icon={<SettingsIcon />}>Settings</RailLabel>
+        <RailLabel icon={<SettingsIcon />}>{t("nav.settings")}</RailLabel>
       </Link>
     </nav>
   );
 }
 
 export function NavRail({ app }: { app: AppContext }) {
+  const t = useText();
   const { slug } = useParams({ strict: false });
   const project = app.projects.find((entry) => entry.slug === slug);
 
@@ -69,13 +72,13 @@ export function NavRail({ app }: { app: AppContext }) {
       {project !== undefined && app.active !== null ? (
         <ProjectLinks slug={project.slug} showsFiles={allows(project.access, "edit")} />
       ) : null}
-      <nav className="rail-group" aria-label="Main">
+      <nav className="rail-group" aria-label={t("nav.main")}>
         <Link to="/" className="rail-link" activeProps={current} activeOptions={{ exact: true }}>
-          <RailLabel icon={<ProjectsIcon />}>Projects</RailLabel>
+          <RailLabel icon={<ProjectsIcon />}>{t("nav.projects")}</RailLabel>
         </Link>
         {app.active ? (
           <Link to="/team" className="rail-link" activeProps={current}>
-            <RailLabel icon={<TeamIcon />}>Team</RailLabel>
+            <RailLabel icon={<TeamIcon />}>{t("nav.team")}</RailLabel>
           </Link>
         ) : null}
       </nav>

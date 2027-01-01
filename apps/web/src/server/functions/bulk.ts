@@ -35,20 +35,22 @@ import { listTrash, restoreKeys } from "../repo/trash";
 const STATUSES = ["missing", "review", "approved"] as const;
 
 const statusOf = (value: unknown) =>
-  value === undefined ? undefined : oneOf(value, STATUSES, "Status");
+  value === undefined ? undefined : oneOf(value, STATUSES, "field.status");
 
 function selectionOf(value: unknown): Selection {
   const given = fields(value);
   if (given.keyIds !== undefined) {
-    return { keyIds: idList(given.keyIds, "Keys", KEYS_PER_REQUEST) };
+    return { keyIds: idList(given.keyIds, "field.keys", KEYS_PER_REQUEST) };
   }
   const filter = fields(given.filter);
   return {
     filter: {
       status: statusOf(filter.status),
       languages:
-        filter.languages === undefined ? undefined : languageList(filter.languages, "Languages"),
-      search: optionalText(filter.search, "Search", 200) ?? undefined,
+        filter.languages === undefined
+          ? undefined
+          : languageList(filter.languages, "field.languages"),
+      search: optionalText(filter.search, "field.search", 200) ?? undefined,
       tags: tagFilter(filter.tags),
       namespace: optionalNamespace(filter.namespace),
     },
@@ -57,10 +59,10 @@ function selectionOf(value: unknown): Selection {
 }
 
 const requestOf = (body: Record<string, unknown>) => ({
-  slug: text(body.slug, "Project", 60),
-  operationId: newId(body.operationId, "Operation"),
+  slug: text(body.slug, "field.project", 60),
+  operationId: newId(body.operationId, "field.operation"),
   selection: selectionOf(body.selection),
-  dryRun: flag(body.dryRun, "Dry run"),
+  dryRun: flag(body.dryRun, "field.dryRun"),
 });
 
 export const changeTilesFn = createServerFn({ method: "POST" })
@@ -68,14 +70,14 @@ export const changeTilesFn = createServerFn({ method: "POST" })
     const body = fields(input);
     return {
       ...requestOf(body),
-      action: oneOf(body.action, TILE_ACTIONS, "Action"),
-      languages: languageList(body.languages, "Languages"),
+      action: oneOf(body.action, TILE_ACTIONS, "field.action"),
+      languages: languageList(body.languages, "field.languages"),
       status: statusOf(body.status),
       checks:
         body.checks === undefined
           ? undefined
-          : idList(body.checks, "Checks", CHECK_IDS.length).map((check) =>
-              oneOf(check, CHECK_IDS, "Check"),
+          : idList(body.checks, "field.checks", CHECK_IDS.length).map((check) =>
+              oneOf(check, CHECK_IDS, "field.check"),
             ),
     };
   })
@@ -83,11 +85,11 @@ export const changeTilesFn = createServerFn({ method: "POST" })
     guardedProject("translation.bulk", async ({ data, user, project, access }) => {
       const needed = isReview(data.action) ? "review" : "translate";
       if (!allows(access, needed)) {
-        throw new AuthzError(403, "You can translate in this project, but not approve.");
+        throw new AuthzError(403, "refusal.onlyTranslate");
       }
       const languages = data.languages.filter((lang) => mayTranslate(access, lang));
       if (languages.length === 0) {
-        throw new AuthzError(403, "You are not assigned to translate any language shown.");
+        throw new AuthzError(403, "refusal.notAssignedShown");
       }
       return changeTiles(
         platform.db,
@@ -101,10 +103,10 @@ export const changeTilesFn = createServerFn({ method: "POST" })
 export const changeKeysFn = createServerFn({ method: "POST" })
   .validator((input: ProjectInput) => {
     const body = fields(input);
-    const action = oneOf(body.action, KEY_ACTIONS, "Action");
+    const action = oneOf(body.action, KEY_ACTIONS, "field.action");
     const namesTags = action === "tag" || action === "untag";
     const tags = namesTags ? tagList(body.tags) : [];
-    if (namesTags && tags.length === 0) throw new InputError("Name at least one tag.");
+    if (namesTags && tags.length === 0) throw new InputError("input.noTag");
     const namespace = action === "move" ? namespaceOf(body.namespace) : undefined;
     return { ...requestOf(body), action, tags, namespace };
   })
@@ -122,8 +124,8 @@ export const undoOperationFn = createServerFn({ method: "POST" })
   .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
-      slug: text(body.slug, "Project", 60),
-      operationId: text(body.operationId, "Operation", 60),
+      slug: text(body.slug, "field.project", 60),
+      operationId: text(body.operationId, "field.operation", 60),
     };
   })
   .handler(
@@ -143,7 +145,7 @@ export const undoOperationFn = createServerFn({ method: "POST" })
   );
 
 export const getActivityFn = createServerFn({ method: "GET" })
-  .validator((input: ProjectInput) => ({ slug: text(fields(input).slug, "Project", 60) }))
+  .validator((input: ProjectInput) => ({ slug: text(fields(input).slug, "field.project", 60) }))
   .handler(
     guardedProject("operation.list", async ({ user, project, access }) => {
       const manages = allows(access, "edit");
@@ -165,8 +167,8 @@ export const purgeKeysFn = createServerFn({ method: "POST" })
   .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
-      slug: text(body.slug, "Project", 60),
-      keyIds: idList(body.keyIds, "Keys", KEYS_PER_REQUEST),
+      slug: text(body.slug, "field.project", 60),
+      keyIds: idList(body.keyIds, "field.keys", KEYS_PER_REQUEST),
     };
   })
   .handler(
@@ -179,8 +181,8 @@ export const restoreKeysFn = createServerFn({ method: "POST" })
   .validator((input: ProjectInput) => {
     const body = fields(input);
     return {
-      slug: text(body.slug, "Project", 60),
-      keyIds: idList(body.keyIds, "Keys", KEYS_PER_REQUEST),
+      slug: text(body.slug, "field.project", 60),
+      keyIds: idList(body.keyIds, "field.keys", KEYS_PER_REQUEST),
     };
   })
   .handler(

@@ -20,7 +20,7 @@ export type ImportResult =
 
 function importWithSlug(input: ProjectInput) {
   const body = fields(input);
-  return { slug: text(body.slug, "Project", 60), ...importOf(body) };
+  return { slug: text(body.slug, "field.project", 60), ...importOf(body) };
 }
 
 export const previewImportFn = createServerFn({ method: "POST" })

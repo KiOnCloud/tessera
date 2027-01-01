@@ -199,7 +199,7 @@ describe("translating a language", () => {
       "You are not assigned to translate de.",
     );
     expect(() => requireLanguage({ permission: "view", languages: null }, "vi")).toThrow(
-      "You can only view this project, and this takes the right to translate.",
+      "In this project you can view it. This takes the right to translate.",
     );
   });
 });

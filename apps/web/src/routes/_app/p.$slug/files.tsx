@@ -2,7 +2,6 @@ import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router"
 import { detectFormat } from "@tessera/core/formats/detect";
 import {
   FILE_FORMAT_IDS,
-  FILE_FORMAT_NAMES,
   type FileFormatId,
   isFileFormatId,
   MAX_FILE_BYTES,
@@ -16,6 +15,8 @@ import { Button } from "~/components/ui/button";
 import { Field, FormError, SelectField } from "~/components/ui/field";
 import { NamespaceField } from "~/components/ui/namespace-field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
+import type { Translate } from "~/i18n/text";
 import { allows } from "~/server/authz";
 import {
   applyImportFn,
@@ -39,45 +40,35 @@ export const Route = createFileRoute("/_app/p/$slug/files")({
 
 type Upload = { filename: string; text: string };
 
-const formatOptions = FILE_FORMAT_IDS.map((id) => ({ value: id, label: FILE_FORMAT_NAMES[id] }));
-const statusOptions = [
-  { value: "review", label: "To review" },
-  { value: "approved", label: "Approved" },
-];
+const STATUSES: readonly TranslationStatus[] = ["review", "approved"];
 
-const counted = (count: number, one: string, many: string) =>
-  `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
-
-function summaryOf(result: ImportResult, filename: string): string {
-  const parts =
-    result.kind === "source"
-      ? [
-          counted(result.added, "key added", "keys added"),
-          counted(result.changed, "source text changed", "source texts changed"),
-          counted(result.deleted, "key deleted", "keys deleted"),
-          counted(
-            result.sentBackToReview,
-            "approved translation sent back to review",
-            "approved translations sent back to review",
-          ),
-          counted(result.filledFromMemory, "tile filled from memory", "tiles filled from memory"),
-        ]
-      : [
-          counted(result.added, "translation added", "translations added"),
-          counted(result.changed, "translation changed", "translations changed"),
-          counted(result.heldForReview, "held for review", "held for review"),
-        ];
-  return `Imported ${filename}: ${parts.join(", ")}.`;
+function summaryOf(t: Translate, result: ImportResult, filename: string): string {
+  return result.kind === "source"
+    ? t("files.importedSource", {
+        filename,
+        added: result.added,
+        changed: result.changed,
+        deleted: result.deleted,
+        sentBack: result.sentBackToReview,
+        filled: result.filledFromMemory,
+      })
+    : t("files.importedTranslations", {
+        filename,
+        added: result.added,
+        changed: result.changed,
+        held: result.heldForReview,
+      });
 }
 
 function FilesPage() {
+  const t = useText();
   const { project, access } = projectRoute.useLoaderData();
   const { namespaces } = Route.useLoaderData();
   if (!allows(access, "edit")) {
     return (
       <section className="card" aria-labelledby="files-heading">
-        <h2 id="files-heading">Files</h2>
-        <p className="muted">Only an owner or a developer can import and export files.</p>
+        <h2 id="files-heading">{t("nav.files")}</h2>
+        <p className="muted">{t("files.onlyManagers")}</p>
       </section>
     );
   }
@@ -90,6 +81,7 @@ function FilesPage() {
 }
 
 function ImportCard({ project, namespaces }: { project: Project; namespaces: readonly string[] }) {
+  const t = useText();
   const router = useRouter();
   const [upload, setUpload] = useState<Upload | null>(null);
   const [format, setFormat] = useState<FileFormatId>(project.fileFormat);
@@ -115,7 +107,7 @@ function ImportCard({ project, namespaces }: { project: Project; namespaces: rea
     setUpload(null);
     if (file === undefined) return;
     if (file.size > MAX_FILE_BYTES) {
-      throw new Error("This file is larger than 5 MB. Split it into smaller files.");
+      throw new Error(t("files.tooLarge"));
     }
     const text = await file.text();
     setUpload({ filename: file.name, text });
@@ -130,13 +122,19 @@ function ImportCard({ project, namespaces }: { project: Project; namespaces: rea
     if (upload === null) return;
     const result = await applyImportFn({ data: { ...requestFor(upload), deleteRemoved } });
     setPreview(null);
-    setDone(summaryOf(result, upload.filename));
+    setDone(summaryOf(t, result, upload.filename));
     await router.invalidate();
   });
 
   const languages = [
-    { value: project.sourceLang, label: `${project.sourceLang} (source strings)` },
-    ...project.languages.map((code) => ({ value: code, label: `${code} (translations)` })),
+    {
+      value: project.sourceLang,
+      label: t("files.languageOptionSource", { lang: project.sourceLang }),
+    },
+    ...project.languages.map((code) => ({
+      value: code,
+      label: t("files.languageOptionTranslations", { lang: code }),
+    })),
   ];
   const changing =
     <Value,>(set: (value: Value) => void) =>
@@ -147,8 +145,8 @@ function ImportCard({ project, namespaces }: { project: Project; namespaces: rea
 
   return (
     <section className="card" aria-labelledby="import-heading">
-      <h2 id="import-heading">Import</h2>
-      <p className="muted">Nothing changes until you have seen the preview and applied it.</p>
+      <h2 id="import-heading">{t("files.import")}</h2>
+      <p className="muted">{t("files.aboutImport")}</p>
       <form
         method="post"
         onSubmit={(event) => {
@@ -157,14 +155,14 @@ function ImportCard({ project, namespaces }: { project: Project; namespaces: rea
         }}
       >
         <Field
-          label="File"
+          label={t("files.file")}
           type="file"
           accept=".json,.arb,application/json"
-          hint="JSON or Flutter ARB, up to 5 MB."
+          hint={t("files.fileHint")}
           onChange={(event) => void choose.run(event.target.files?.[0])}
         />
         <SelectField
-          label="Language of this file"
+          label={t("files.languageOfFile")}
           name="lang"
           value={lang}
           options={languages}
@@ -172,22 +170,22 @@ function ImportCard({ project, namespaces }: { project: Project; namespaces: rea
         />
         <NamespaceField known={namespaces} onChange={changing(setNamespace)} />
         <SelectField
-          label="File format"
+          label={t("projects.fileFormat")}
           name="format"
           value={format}
-          options={formatOptions}
-          hint={upload === null ? undefined : "Read from the file. Change it if it is wrong."}
+          options={FILE_FORMAT_IDS.map((id) => ({ value: id, label: t(`fileFormat.${id}`) }))}
+          hint={upload === null ? undefined : t("files.detectedHint")}
           onChange={changing((value: string) => {
             if (isFileFormatId(value)) setFormat(value);
           })}
         />
         {lang === project.sourceLang ? null : (
           <SelectField
-            label="Import as"
+            label={t("files.importAs")}
             name="status"
             value={status}
-            options={statusOptions}
-            hint="An approved import still runs the checks; a translation that fails one stays To review."
+            options={STATUSES.map((value) => ({ value, label: t(`status.${value}`) }))}
+            hint={t("files.importAsHint")}
             onChange={changing((value: string) =>
               setStatus(value === "approved" ? "approved" : "review"),
             )}
@@ -195,7 +193,7 @@ function ImportCard({ project, namespaces }: { project: Project; namespaces: rea
         )}
         <FormError message={choose.error ?? look.error} />
         <Button type="submit" variant="primary" disabled={upload === null || look.pending}>
-          {look.pending ? "Reading…" : "Preview import"}
+          {look.pending ? t("files.reading") : t("files.previewImport")}
         </Button>
       </form>
 

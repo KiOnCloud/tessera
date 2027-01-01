@@ -76,7 +76,7 @@ export async function deleteProject(
   now: Date,
 ): Promise<void> {
   if (!sameName(typedName, target.name)) {
-    throw new Refusal(400, `Type ${target.name} to confirm that the project should be deleted.`);
+    throw new Refusal(400, "refusal.typeProjectName", { name: target.name });
   }
   await runBatch(db, [
     ...hideProjects(db, eq(project.id, target.id), now),
@@ -120,9 +120,9 @@ export async function deleteWorkspace(
     .select({ name: workspace.name })
     .from(workspace)
     .where(eq(workspace.id, workspaceId));
-  if (found === undefined) throw new Refusal(404, "That workspace no longer exists.");
+  if (found === undefined) throw new Refusal(404, "refusal.workspaceGone");
   if (!sameName(typedName, found.name)) {
-    throw new Refusal(400, `Type ${found.name} to confirm that the workspace should be deleted.`);
+    throw new Refusal(400, "refusal.typeWorkspaceName", { name: found.name });
   }
   await runBatch(db, [
     ...hideProjects(db, eq(project.workspaceId, workspaceId), now),
@@ -223,10 +223,7 @@ export async function deleteAccount(db: Db, userId: string, now: Date): Promise<
   const [kept] = await db.select({ id: user.id }).from(user).where(eq(user.id, userId));
   if (kept === undefined) return;
   const { needOwner } = await readAccountEnd(db, userId);
-  throw new Refusal(
-    409,
-    `You are the only owner of ${needOwner.join(", ")}. Make another member an owner, or delete the workspace, then try again.`,
-  );
+  throw new Refusal(409, "refusal.onlyOwner", { workspaces: needOwner.join(", ") });
 }
 
 export async function purgeKeys(db: Db, target: Project, keyIds: readonly string[]): Promise<void> {

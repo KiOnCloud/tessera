@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { Button } from "./button";
 import { Dialog } from "./dialog";
 import { Field, FormError } from "./field";
@@ -12,6 +13,7 @@ type DeleteSectionProps = {
 };
 
 export function DeleteSection({ title, explanation, proof, onDelete }: DeleteSectionProps) {
+  const t = useText();
   const [open, setOpen] = useState(false);
   const remove = useSubmit(async (form: HTMLFormElement) => {
     await onDelete(String(new FormData(form).get("proof")));
@@ -35,7 +37,9 @@ export function DeleteSection({ title, explanation, proof, onDelete }: DeleteSec
               void remove.run(event.currentTarget);
             }}
           >
-            <p>{explanation} This cannot be undone.</p>
+            <p>
+              {explanation} {t("common.noUndo")}
+            </p>
             <Field
               label={proof.label}
               hint={proof.hint}
@@ -46,9 +50,9 @@ export function DeleteSection({ title, explanation, proof, onDelete }: DeleteSec
             />
             <FormError message={remove.error} />
             <div className="dialog-actions">
-              <Button onClick={() => setOpen(false)}>Cancel</Button>
+              <Button onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
               <Button type="submit" variant="danger" disabled={remove.pending}>
-                {remove.pending ? "Deleting…" : title}
+                {remove.pending ? t("common.deleting") : title}
               </Button>
             </div>
           </form>

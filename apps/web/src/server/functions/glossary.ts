@@ -24,15 +24,17 @@ import {
 
 export type GlossaryPage = { terms: GlossaryEntry[]; canManage: boolean };
 
-const termIdOf = (body: Record<string, unknown>) => ({ termId: text(body.termId, "Term", 60) });
+const termIdOf = (body: Record<string, unknown>) => ({
+  termId: text(body.termId, "field.term", 60),
+});
 
 function termOf(body: Record<string, unknown>): TermInput {
   return {
-    term: text(body.term, "Term", 200),
-    kind: oneOf(body.kind, GLOSSARY_KINDS, "Rule"),
-    caseSensitive: flag(body.caseSensitive, "Match case"),
-    note: optionalText(body.note, "Note", 500),
-    translations: textByLanguage(body.translations ?? {}, "Translations", 500),
+    term: text(body.term, "field.term", 200),
+    kind: oneOf(body.kind, GLOSSARY_KINDS, "field.rule"),
+    caseSensitive: flag(body.caseSensitive, "field.matchCase"),
+    note: optionalText(body.note, "field.note", 500),
+    translations: textByLanguage(body.translations ?? {}, "field.translations", 500),
   };
 }
 

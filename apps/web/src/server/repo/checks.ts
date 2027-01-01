@@ -175,7 +175,7 @@ export async function ignoreFinding(
   by: { actorId: string; mayIgnoreErrors: boolean; now: Date },
 ): Promise<void> {
   if (!isConfigurable(at.check)) {
-    throw new Refusal(400, "Placeholders and plural syntax cannot be ignored. Correct the text.");
+    throw new Refusal(400, "refusal.cannotIgnore");
   }
   const [tile] = await db
     .select({
@@ -201,13 +201,10 @@ export async function ignoreFinding(
           .run({ ...tile, keyId: at.keyId, lang: at.lang })
           .find((found) => !found.ok && found.check === at.check && found.detail === at.detail);
   if (finding === undefined) {
-    throw new Refusal(
-      409,
-      "The saved translation does not have this finding any more. Save the text first, then ignore it.",
-    );
+    throw new Refusal(409, "refusal.findingGone");
   }
   if (finding.level === "error" && !by.mayIgnoreErrors) {
-    throw new Refusal(403, "Only an owner or a developer may ignore an error.");
+    throw new Refusal(403, "refusal.ignoreError");
   }
   await db
     .insert(ignoredFinding)
@@ -227,7 +224,7 @@ async function requireKeyOf(db: Db, target: Project, keyId: string): Promise<voi
     .select({ id: stringKey.id })
     .from(stringKey)
     .where(and(eq(stringKey.id, keyId), eq(stringKey.projectId, target.id)));
-  if (key === undefined) throw new Refusal(404, "This key does not exist, or it was deleted.");
+  if (key === undefined) throw new Refusal(404, "refusal.keyGone");
 }
 
 export async function reportFindingAgain(db: Db, target: Project, at: FindingRef): Promise<void> {

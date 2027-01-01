@@ -44,13 +44,10 @@ const sameLanguage = (a: string, b: string) => a.toLowerCase() === b.toLowerCase
 
 function checkTargets(sourceLang: string, languages: readonly string[]): void {
   if (languages.some((lang) => sameLanguage(lang, sourceLang))) {
-    throw new Refusal(
-      400,
-      `${sourceLang} is the source language, so it cannot also be a target language.`,
-    );
+    throw new Refusal(400, "refusal.sourceAsTarget", { lang: sourceLang });
   }
   if (languages.length > MAX_TARGET_LANGUAGES) {
-    throw new Refusal(400, `A project can have at most ${MAX_TARGET_LANGUAGES} target languages.`);
+    throw new Refusal(400, "refusal.tooManyTargets", { max: MAX_TARGET_LANGUAGES });
   }
 }
 
@@ -118,7 +115,7 @@ export async function openProject(
   const open = await listOpenProjects(db, membership);
   const found = open.find((entry) => entry.project.slug === slug);
   if (found === undefined) {
-    throw new Refusal(404, "This project does not exist in the selected workspace.");
+    throw new Refusal(404, "refusal.projectGone");
   }
   return found;
 }
@@ -201,7 +198,7 @@ export async function renameProject(db: Db, target: Project, name: string): Prom
 
 export async function addProjectLanguage(db: Db, target: Project, lang: string): Promise<void> {
   if (target.languages.some((known) => sameLanguage(known, lang))) {
-    throw new Refusal(409, `${lang} is already a target language of this project.`);
+    throw new Refusal(409, "refusal.alreadyTarget", { lang });
   }
   checkTargets(target.sourceLang, [...target.languages, lang]);
   const [last] = await db
@@ -215,7 +212,7 @@ export async function addProjectLanguage(db: Db, target: Project, lang: string):
 
 export async function removeProjectLanguage(db: Db, target: Project, lang: string): Promise<void> {
   if (!target.languages.includes(lang)) {
-    throw new Refusal(404, `${lang} is not a target language of this project.`);
+    throw new Refusal(404, "refusal.notTarget", { lang });
   }
   await db
     .delete(projectLanguage)
@@ -249,7 +246,7 @@ export async function saveProjectContext(
 ): Promise<void> {
   const unknown = Object.keys(context.notes).find((lang) => !target.languages.includes(lang));
   if (unknown !== undefined) {
-    throw new Refusal(404, `${unknown} is not a target language of this project.`);
+    throw new Refusal(404, "refusal.notTarget", { lang: unknown });
   }
   await runBatch(db, [
     db.update(project).set({ about: context.about }).where(eq(project.id, target.id)),
@@ -281,7 +278,7 @@ export async function saveCheckSettings(
     return;
   }
   if (!target.languages.includes(input.lang)) {
-    throw new Refusal(400, `${input.lang} is not a target language of ${target.name}.`);
+    throw new Refusal(400, "refusal.notTargetOf", { lang: input.lang, project: target.name });
   }
   await db
     .update(projectLanguage)

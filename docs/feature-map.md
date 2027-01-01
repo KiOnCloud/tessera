@@ -71,6 +71,7 @@ with the permission to manage it; only an owner deletes a project.
 | Coverage | The share of a language's keys that are approved |
 | API key | A secret that lets a program act on one project within its scopes |
 | Scope | What an API key may do: `read`, `write` or `translate` |
+| Interface language | The language of the web app itself, English or Vietnamese. It is not a language of a project |
 
 ## Features
 
@@ -89,6 +90,7 @@ with the permission to manage it; only an owner deletes a project.
 | AI draft | Asks Claude for a first draft of one tile from the Editor, or of every missing tile from the Strings board; each draft still needs a person to approve it. Settings shows the model, this month's usage and the limit |
 | Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in, resets a forgotten password by email |
 | Theme | Sees the interface in the light or dark theme of their system, or picks the other one in the top bar; the browser remembers the pick |
+| Interface language | Reads the web app in the language of their browser, English or Vietnamese, or picks the other one in the top bar or on the sign-in page; the browser remembers the pick. The API and the CLI always answer in English |
 | Workspaces | Creates a workspace and switches between the workspaces they belong to |
 | Projects | Creates a project with a source language and a file format, renames it, adds and removes target languages, sees coverage per language. Removing a language hides its translations; adding it again brings them back |
 | Team | Invites members by link or email, assigns roles and languages, limits a member to chosen projects, renews or cancels invitations, removes members |

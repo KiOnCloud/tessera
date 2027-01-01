@@ -1,7 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRootRoute, HeadContent, Outlet, ScriptOnce, Scripts } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { LocaleProvider, useText } from "~/hooks/use-text";
 import { APPLY_THEME } from "~/hooks/use-theme";
+import type { Locale } from "~/i18n/text";
+import { getLocale } from "~/server/functions/account";
 import appCss from "~/styles/app.css?url";
 import motionCss from "~/styles/motion.css?url";
 import stringsCss from "~/styles/strings.css?url";
@@ -21,7 +24,10 @@ export const Route = createRootRoute({
       { rel: "stylesheet", href: stringsCss },
     ],
   }),
+  loader: () => getLocale(),
+  staleTime: Number.POSITIVE_INFINITY,
   component: RootComponent,
+  notFoundComponent: PageNotFound,
 });
 
 const newQueryClient = () =>
@@ -29,18 +35,26 @@ const newQueryClient = () =>
 
 function RootComponent() {
   const [queryClient] = useState(newQueryClient);
+  const locale = Route.useLoaderData();
   return (
-    <RootDocument>
-      <QueryClientProvider client={queryClient}>
-        <Outlet />
-      </QueryClientProvider>
+    <RootDocument locale={locale}>
+      <LocaleProvider locale={locale}>
+        <QueryClientProvider client={queryClient}>
+          <Outlet />
+        </QueryClientProvider>
+      </LocaleProvider>
     </RootDocument>
   );
 }
 
-function RootDocument({ children }: { children: ReactNode }) {
+function PageNotFound() {
+  const t = useText();
+  return <p>{t("common.notFound")}</p>;
+}
+
+function RootDocument({ locale, children }: { locale: Locale; children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

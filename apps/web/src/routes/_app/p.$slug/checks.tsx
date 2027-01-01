@@ -1,7 +1,7 @@
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import type { CheckFinding } from "@tessera/core/api";
 import { nameInProject } from "@tessera/core/namespaces";
-import { CHECK_DESCRIPTIONS, CHECK_IDS } from "@tessera/core/qa/index";
+import { CHECK_IDS } from "@tessera/core/qa/index";
 import { useState } from "react";
 import { type FindingFilter, useFindings, useIgnored } from "~/components/checks/checks-data";
 import { FindingsTable } from "~/components/checks/findings-table";
@@ -12,6 +12,7 @@ import { Button } from "~/components/ui/button";
 import { FormError, SelectField } from "~/components/ui/field";
 import { useIgnoreFinding } from "~/hooks/use-ignore-finding";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { allows, mayTranslate } from "~/server/authz";
 import { changeTilesFn } from "~/server/functions/bulk";
 
@@ -21,10 +22,8 @@ const KEYS_PER_FIX = 500;
 
 export const Route = createFileRoute("/_app/p/$slug/checks")({ component: ChecksPage });
 
-const counted = (count: number, one: string, many: string) =>
-  `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
-
 function ChecksPage() {
+  const t = useText();
   const { project, access } = projectRoute.useLoaderData();
   const slug = project.slug;
   const allowed = (lang: string) => mayTranslate(access, lang);
@@ -61,9 +60,9 @@ function ChecksPage() {
         checks: [...new Set(chosen.map((finding) => finding.check))],
       },
     });
-    const text = `${counted(changed, "translation", "translations")} corrected.`;
+    const text = t("checks.corrected", { count: changed });
     setDone(changed === 0 ? null : { id: operationId, message: text, details: [] });
-    if (changed === 0) setMessage("Nothing was corrected. The text changed in the meantime.");
+    if (changed === 0) setMessage(t("checks.nothingCorrected"));
     await found.refetch();
   });
   const fixable = findings.filter(
@@ -74,52 +73,56 @@ function ChecksPage() {
   return (
     <>
       <section className="card" aria-labelledby="findings-heading">
-        <h2 id="findings-heading">Findings</h2>
+        <h2 id="findings-heading">{t("checks.findings")}</h2>
         <div className="filters">
           <SelectField
-            label="Language"
+            label={t("common.language")}
             name="lang"
             value={lang}
             onChange={setLang}
             options={[
               {
                 value: ANY,
-                label: access.languages !== null ? "Your languages" : "Every language",
+                label:
+                  access.languages !== null ? t("checks.yourLanguages") : t("checks.everyLanguage"),
               },
               ...project.languages.map((entry) => ({ value: entry, label: languageName(entry) })),
             ]}
           />
           <SelectField
-            label="Check"
+            label={t("checks.check")}
             name="check"
             value={check}
             onChange={setCheck}
             options={[
-              { value: ANY, label: "Every check" },
-              ...CHECK_IDS.map((id) => ({ value: id, label: CHECK_DESCRIPTIONS[id].label })),
+              { value: ANY, label: t("checks.everyCheck") },
+              ...CHECK_IDS.map((id) => ({ value: id, label: t(`check.${id}.label`) })),
             ]}
           />
           <SelectField
-            label="Level"
+            label={t("level.label")}
             name="level"
             value={level}
             onChange={setLevel}
             options={[
-              { value: ANY, label: "Errors and warnings" },
-              { value: "error", label: "Errors" },
-              { value: "warn", label: "Warnings" },
+              { value: ANY, label: t("level.any") },
+              { value: "error", label: t("level.errors") },
+              { value: "warn", label: t("level.warnings") },
             ]}
           />
         </div>
         <div className="finding-summary">
           <p role="status">
             {found.isPending
-              ? "Checking…"
-              : `${counted(findings.length, "finding", "findings")} in ${counted(checked, "translation", "translations")} checked${found.hasNextPage ? " so far" : ""}.`}
+              ? t("checks.checking")
+              : t(found.hasNextPage ? "checks.summarySoFar" : "checks.summary", {
+                  findings: findings.length,
+                  checked,
+                })}
           </p>
           {check !== ANY && fixable.length > 0 ? (
             <Button disabled={busy} onClick={() => void fix.run(fixable)}>
-              Fix all {fixable.length}
+              {t("checks.fixAll", { count: fixable.length })}
             </Button>
           ) : null}
         </div>
@@ -152,23 +155,23 @@ function ChecksPage() {
         )}
         {found.hasNextPage ? (
           <Button disabled={found.isFetchingNextPage} onClick={() => void found.fetchNextPage()}>
-            {found.isFetchingNextPage ? "Checking…" : "Check more translations"}
+            {found.isFetchingNextPage ? t("checks.checking") : t("checks.more")}
           </Button>
         ) : null}
       </section>
 
       <section className="card" aria-labelledby="ignored-heading">
-        <h2 id="ignored-heading">Ignored findings</h2>
+        <h2 id="ignored-heading">{t("checks.ignoredFindings")}</h2>
         {ignored.data === undefined || ignored.data.length === 0 ? (
-          <p className="muted">Nobody ignored a finding.</p>
+          <p className="muted">{t("checks.nobodyIgnored")}</p>
         ) : (
           <table className="rows rows-stack">
             <thead>
               <tr>
-                <th scope="col">Translation</th>
-                <th scope="col">Finding</th>
-                <th scope="col">By</th>
-                <th scope="col">Actions</th>
+                <th scope="col">{t("common.translation")}</th>
+                <th scope="col">{t("checks.finding")}</th>
+                <th scope="col">{t("common.by")}</th>
+                <th scope="col">{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -180,16 +183,19 @@ function ChecksPage() {
                     </span>
                     <span className="muted">{languageName(entry.lang)}</span>
                   </th>
-                  <td data-label="Finding">
-                    {CHECK_DESCRIPTIONS[entry.check].label}: {entry.detail}
+                  <td data-label={t("checks.finding")}>
+                    {t(`check.${entry.check}.label`)}: {entry.detail}
                   </td>
-                  <td data-label="By">{entry.by ?? "A removed member"}</td>
+                  <td data-label={t("common.by")}>{entry.by ?? t("checks.removedMember")}</td>
                   <td>
                     {allowed(entry.lang) ? (
                       <Button
                         className="btn-small"
                         disabled={busy}
-                        aria-label={`Report ${entry.key} in ${languageName(entry.lang)} again`}
+                        aria-label={t("checks.againNamed", {
+                          key: entry.key,
+                          language: languageName(entry.lang),
+                        })}
                         onClick={() =>
                           ignoring.mutate({
                             keyId: entry.keyId,
@@ -200,7 +206,7 @@ function ChecksPage() {
                           })
                         }
                       >
-                        Report again
+                        {t("checks.again")}
                       </Button>
                     ) : null}
                   </td>

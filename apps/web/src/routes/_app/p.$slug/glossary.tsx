@@ -1,9 +1,10 @@
 import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { RULE_NAMES, TermDialog } from "~/components/glossary/term-dialog";
+import { TermDialog } from "~/components/glossary/term-dialog";
 import { Button } from "~/components/ui/button";
 import { FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { deleteTermFn, getGlossaryFn } from "~/server/functions/glossary";
 import type { GlossaryEntry } from "~/server/repo/glossary";
 
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/_app/p/$slug/glossary")({
 type OpenDialog = { entry: GlossaryEntry | null } | null;
 
 function GlossaryPage() {
+  const t = useText();
   const { terms, canManage } = Route.useLoaderData();
   const { project } = projectRoute.useLoaderData();
   const router = useRouter();
@@ -31,28 +33,25 @@ function GlossaryPage() {
   return (
     <section className="card" aria-labelledby="glossary-heading">
       <div className="page-heading">
-        <h2 id="glossary-heading">Glossary</h2>
+        <h2 id="glossary-heading">{t("nav.glossary")}</h2>
         {canManage ? (
           <Button variant="primary" onClick={() => setDialog({ entry: null })}>
-            Add term
+            {t("glossary.add")}
           </Button>
         ) : null}
       </div>
-      <p className="muted">
-        Terms that must stay as they are, or that always have the same translation. A translation
-        that breaks a term gets a warning, not a block.
-      </p>
+      <p className="muted">{t("glossary.about")}</p>
       <FormError message={remove.error} />
       {terms.length === 0 ? (
-        <p className="muted">The glossary is empty.</p>
+        <p className="muted">{t("glossary.empty")}</p>
       ) : (
         <table className="rows rows-stack">
           <thead>
             <tr>
-              <th scope="col">Term</th>
-              <th scope="col">Rule</th>
-              <th scope="col">Translations</th>
-              {canManage ? <th scope="col">Actions</th> : null}
+              <th scope="col">{t("glossary.term")}</th>
+              <th scope="col">{t("glossary.rule")}</th>
+              <th scope="col">{t("common.translations")}</th>
+              {canManage ? <th scope="col">{t("common.actions")}</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -61,13 +60,13 @@ function GlossaryPage() {
                 <th scope="row">
                   <span className="row-title">{entry.term}</span>
                   <span className="muted">
-                    {[entry.caseSensitive ? "Exact case" : null, entry.note]
+                    {[entry.caseSensitive ? t("glossary.exactCase") : null, entry.note]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
                 </th>
-                <td data-label="Rule">{RULE_NAMES[entry.kind]}</td>
-                <td data-label="Translations">
+                <td data-label={t("glossary.rule")}>{t(`glossary.${entry.kind}`)}</td>
+                <td data-label={t("common.translations")}>
                   {Object.keys(entry.translations).length === 0 ? (
                     <span className="muted">—</span>
                   ) : (
@@ -87,18 +86,18 @@ function GlossaryPage() {
                   <td>
                     <div className="row-actions">
                       <Button
-                        aria-label={`Edit ${entry.term}`}
+                        aria-label={t("common.editNamed", { name: entry.term })}
                         onClick={() => setDialog({ entry })}
                       >
-                        Edit
+                        {t("common.edit")}
                       </Button>
                       <Button
                         variant="danger"
-                        aria-label={`Delete ${entry.term}`}
+                        aria-label={t("glossary.deleteNamed", { name: entry.term })}
                         disabled={remove.pending}
                         onClick={() => void remove.run(entry.id)}
                       >
-                        Delete
+                        {t("common.delete")}
                       </Button>
                     </div>
                   </td>

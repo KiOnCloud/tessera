@@ -3,6 +3,8 @@ import type { CSSProperties } from "react";
 import { languageTone } from "~/components/strings/board-model";
 import { languageName } from "~/components/strings/language-name";
 import { LanguageBadge } from "~/components/ui/language-badge";
+import { useText } from "~/hooks/use-text";
+import type { Translate } from "~/i18n/text";
 import { getCoverageFn } from "~/server/functions/projects";
 import type { Coverage } from "~/server/repo/strings";
 
@@ -13,14 +15,17 @@ export const Route = createFileRoute("/_app/p/$slug/overview")({
   component: ProjectOverview,
 });
 
-function nextStep(entry: Coverage): { label: string; status?: "missing" | "review" } {
-  if (entry.missing > 0) return { label: `${entry.missing} missing`, status: "missing" };
-  if (entry.review > 0) return { label: `Review ${entry.review}`, status: "review" };
-  return { label: entry.total === 0 ? "No keys yet" : "All approved" };
+function nextStep(t: Translate, entry: Coverage): { label: string; status?: "missing" | "review" } {
+  if (entry.missing > 0)
+    return { label: t("overview.missing", { count: entry.missing }), status: "missing" };
+  if (entry.review > 0)
+    return { label: t("overview.review", { count: entry.review }), status: "review" };
+  return { label: t(entry.total === 0 ? "overview.noKeysShort" : "overview.allApproved") };
 }
 
 function LanguageCard({ entry, tone, slug }: { entry: Coverage; tone: number; slug: string }) {
-  const next = nextStep(entry);
+  const t = useText();
+  const next = nextStep(t, entry);
   return (
     <li
       className="coverage-card"
@@ -39,7 +44,11 @@ function LanguageCard({ entry, tone, slug }: { entry: Coverage; tone: number; sl
       </p>
       <h3 lang={entry.lang}>{languageName(entry.lang)}</h3>
       <p className="coverage-counts">
-        {entry.approved} approved · {entry.review} to review · {entry.missing} missing
+        {t("overview.counts", {
+          approved: entry.approved,
+          review: entry.review,
+          missing: entry.missing,
+        })}
       </p>
       <Link
         to="/p/$slug/strings"
@@ -54,6 +63,7 @@ function LanguageCard({ entry, tone, slug }: { entry: Coverage; tone: number; sl
 }
 
 function ProjectOverview() {
+  const t = useText();
   const coverage = Route.useLoaderData();
   const { project } = projectRoute.useLoaderData();
   const keys = coverage[0]?.total ?? 0;
@@ -61,18 +71,16 @@ function ProjectOverview() {
   return (
     <section aria-labelledby="coverage-heading">
       <h2 id="coverage-heading" className="section-title">
-        Coverage
+        {t("overview.heading")}
       </h2>
       {project.languages.length === 0 ? (
-        <p className="card muted">
-          This project has no target language yet. Add one in Settings to start translating.
-        </p>
+        <p className="card muted">{t("overview.noLanguage")}</p>
       ) : (
         <>
           <p className="page-lead">
             {keys === 0
-              ? "This project has no keys yet."
-              : `${keys} ${keys === 1 ? "key" : "keys"} in ${languageName(project.sourceLang)}.`}
+              ? t("overview.noKeys")
+              : t("overview.keys", { count: keys, language: languageName(project.sourceLang) })}
           </p>
           <ul className="coverage-cards">
             {coverage.map((entry) => (

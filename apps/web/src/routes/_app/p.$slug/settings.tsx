@@ -1,5 +1,4 @@
 import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
-import { FILE_FORMAT_NAMES } from "@tessera/core/formats/types";
 import { AiContextSection } from "~/components/settings/ai-context-section";
 import { AiSection } from "~/components/settings/ai-section";
 import { ApiKeysSection } from "~/components/settings/api-keys-section";
@@ -8,6 +7,7 @@ import { Button } from "~/components/ui/button";
 import { DeleteSection } from "~/components/ui/delete-section";
 import { Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { allows } from "~/server/authz";
 import { getAiStatusFn } from "~/server/functions/ai";
 import { getMemoryFn } from "~/server/functions/memory";
@@ -35,6 +35,7 @@ export const Route = createFileRoute("/_app/p/$slug/settings")({
 });
 
 function ProjectSettings() {
+  const t = useText();
   const { project, access, canDelete } = projectRoute.useLoaderData();
   const canManage = allows(access, "manage");
   const { ai, memory } = Route.useLoaderData();
@@ -59,7 +60,7 @@ function ProjectSettings() {
   return (
     <>
       <section className="card" aria-labelledby="details-heading">
-        <h2 id="details-heading">Details</h2>
+        <h2 id="details-heading">{t("settings.details")}</h2>
         {canManage ? (
           <form
             method="post"
@@ -71,38 +72,38 @@ function ProjectSettings() {
           >
             <Field
               key={project.name}
-              label="Project name"
+              label={t("projects.name")}
               name="name"
               required
               maxLength={80}
               defaultValue={project.name}
             />
             <Button type="submit" disabled={rename.pending}>
-              {rename.pending ? "Saving…" : "Save name"}
+              {rename.pending ? t("common.saving") : t("settings.saveName")}
             </Button>
           </form>
         ) : null}
         <FormError message={rename.error} />
         <dl className="facts">
-          <dt>Source language</dt>
+          <dt>{t("projects.sourceLanguage")}</dt>
           <dd>
             <code>{project.sourceLang}</code>
           </dd>
-          <dt>File format</dt>
-          <dd>{FILE_FORMAT_NAMES[project.fileFormat]}</dd>
+          <dt>{t("projects.fileFormat")}</dt>
+          <dd>{t(`fileFormat.${project.fileFormat}`)}</dd>
         </dl>
       </section>
 
       <section className="card" aria-labelledby="languages-heading">
-        <h2 id="languages-heading">Target languages</h2>
+        <h2 id="languages-heading">{t("projects.targetLanguages")}</h2>
         {project.languages.length === 0 ? (
-          <p className="muted">This project is not translated into any language yet.</p>
+          <p className="muted">{t("settings.noLanguage")}</p>
         ) : (
           <table className="rows">
             <thead>
               <tr>
-                <th scope="col">Language</th>
-                {canManage ? <th scope="col">Actions</th> : null}
+                <th scope="col">{t("common.language")}</th>
+                {canManage ? <th scope="col">{t("common.actions")}</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -115,11 +116,11 @@ function ProjectSettings() {
                     <td>
                       <Button
                         variant="danger"
-                        aria-label={`Remove ${lang}`}
+                        aria-label={t("team.removeNamed", { name: lang })}
                         disabled={remove.pending}
                         onClick={() => void remove.run(lang)}
                       >
-                        Remove
+                        {t("common.remove")}
                       </Button>
                     </td>
                   ) : null}
@@ -139,15 +140,19 @@ function ProjectSettings() {
                 void add.run(event.currentTarget);
               }}
             >
-              <Field label="Language code" name="lang" required placeholder="ja" maxLength={35} />
+              <Field
+                label={t("settings.languageCode")}
+                name="lang"
+                required
+                placeholder={t("settings.languageExample")}
+                maxLength={35}
+              />
               <Button type="submit" variant="primary" disabled={add.pending}>
-                {add.pending ? "Adding…" : "Add language"}
+                {add.pending ? t("common.adding") : t("settings.addLanguage")}
               </Button>
             </form>
             <FormError message={add.error} />
-            <p className="field-hint">
-              Removing a language hides its translations. They return if you add the language again.
-            </p>
+            <p className="field-hint">{t("settings.removingLanguage")}</p>
           </>
         ) : null}
       </section>
@@ -162,9 +167,12 @@ function ProjectSettings() {
       {canManage ? <ApiKeysSection slug={slug} /> : null}
       {canDelete ? (
         <DeleteSection
-          title="Delete project"
-          explanation="Every key, translation, glossary term, memory entry and API key of this project is deleted for everyone."
-          proof={{ label: "Project name", hint: `Type ${project.name} to confirm.` }}
+          title={t("settings.delete.title")}
+          explanation={t("settings.delete.about")}
+          proof={{
+            label: t("settings.delete.proof"),
+            hint: t("common.typeToConfirm", { name: project.name }),
+          }}
           onDelete={async (name) => {
             await deleteProjectFn({ data: { slug, name } });
             await navigate({ to: "/" });

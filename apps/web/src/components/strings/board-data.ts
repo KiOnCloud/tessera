@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import type { GlossaryTerm } from "@tessera/core/qa/index";
 import { tileStatus } from "@tessera/core/status";
+import { useText } from "~/hooks/use-text";
 import type { AiStatus } from "~/server/ai/usage";
 import { getAiStatusFn } from "~/server/functions/ai";
 import { getGlossaryFn } from "~/server/functions/glossary";
@@ -189,6 +190,7 @@ type TileChangeHandlers = {
 };
 
 export function useTileChange(slug: string, handlers: TileChangeHandlers) {
+  const t = useText();
   const { client, putTile, put } = useTilePut(slug);
 
   return useMutation({
@@ -206,10 +208,7 @@ export function useTileChange(slug: string, handlers: TileChangeHandlers) {
     },
     onError: (error, change) => {
       put(change, change.next, change.previous);
-      handlers.onRefused(
-        change,
-        error instanceof Error ? error.message : "The server refused this change. Try again.",
-      );
+      handlers.onRefused(change, error instanceof Error ? error.message : t("strings.refused"));
     },
     onSettled: (_saved, _error, change) => {
       void client.invalidateQueries({ queryKey: boardKeys.coverage(slug) });

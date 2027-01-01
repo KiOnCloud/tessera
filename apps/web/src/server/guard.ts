@@ -1,12 +1,12 @@
 import { getRequestHeaders, setResponseStatus } from "@tanstack/react-start/server";
 import { APIError } from "better-auth/api";
+import { isTextKey, type Locale, textIn } from "~/i18n/text";
 import { authenticateApiKey, type KeyAccess, RateLimited } from "./api-auth";
 import {
   type Access,
   type AccountAction,
   type Actor,
   type Authorized,
-  AuthzError,
   authorize,
   authorizeInProject,
   authorizeKey,
@@ -15,29 +15,31 @@ import {
   requireMember,
   type WorkspaceAction,
 } from "./authz";
-import { type Feature, FeatureOff, requireFeature } from "./features";
+import { type Feature, requireFeature } from "./features";
 import { resolveIdentity } from "./identity";
-import { InputError } from "./input";
+import { localeOf } from "./locale";
 import { platform } from "./platform";
-import { Refusal } from "./refusal";
 import { openProject, type Project } from "./repo/projects";
 import { auth } from "./request";
-import { TeamError } from "./team";
+import { ShownError } from "./shown-error";
 
 type Request<Input> = { data: Input; headers: Headers };
 
-function refusal(error: unknown): { status: number; message: string } | null {
-  if (
-    error instanceof AuthzError ||
-    error instanceof FeatureOff ||
-    error instanceof TeamError ||
-    error instanceof InputError ||
-    error instanceof Refusal
-  ) {
-    return { status: error.status, message: error.message };
+type Refused = { status: number; messageIn: (locale: Locale) => string };
+
+const UNEXPECTED = "refusal.unexpected";
+
+function refusal(error: unknown): Refused | null {
+  if (error instanceof ShownError) {
+    return { status: error.status, messageIn: (locale) => error.messageIn(locale) };
   }
   if (error instanceof APIError) {
-    return { status: error.statusCode, message: error.body?.message ?? error.message };
+    const message = error.body?.message ?? error.message;
+    const key = `authError.${error.body?.code ?? ""}`;
+    return {
+      status: error.statusCode,
+      messageIn: (locale) => (locale !== "en" && isTextKey(key) ? textIn(locale)(key) : message),
+    };
   }
   return null;
 }
@@ -47,14 +49,25 @@ async function answering<Result>(run: () => Promise<Result>): Promise<Result> {
     return await run();
   } catch (error) {
     if (!(error instanceof Error)) throw error;
+    const locale = localeOf(getRequestHeaders());
     const refused = refusal(error);
     if (refused === null) {
       console.error("request failed", error.name);
       setResponseStatus(500);
-      throw new Error("Something went wrong on the server. Try again.");
+      throw new Error(textIn(locale)(UNEXPECTED));
     }
     setResponseStatus(refused.status);
-    throw new Error(refused.message);
+    throw new Error(refused.messageIn(locale));
+  }
+}
+
+export async function answeringInput<Result>(run: () => Promise<Result>): Promise<Result> {
+  try {
+    return await run();
+  } catch (error) {
+    if (!(error instanceof ShownError)) throw error;
+    setResponseStatus(error.status);
+    throw new Error(error.messageIn(localeOf(getRequestHeaders())));
   }
 }
 
@@ -119,12 +132,13 @@ export function guardedProjectRoute(
       const actor = await enterProject(action, context.request.headers, context.params.slug ?? "");
       return await handler({ ...context, ...actor });
     } catch (error) {
-      const refused = error instanceof Error ? refusal(error) : null;
+      const locale = localeOf(context.request.headers);
+      const refused = refusal(error);
       if (refused !== null) {
-        return new Response(refused.message, { status: refused.status });
+        return new Response(refused.messageIn(locale), { status: refused.status });
       }
       console.error("request failed", error instanceof Error ? error.name : "unknown");
-      return new Response("Something went wrong on the server. Try again.", { status: 500 });
+      return new Response(textIn(locale)(UNEXPECTED), { status: 500 });
     }
   };
 }
@@ -136,14 +150,11 @@ function apiRefusal(error: unknown): Response {
       { status: error.status, headers: { "retry-after": String(error.retryAfterSeconds) } },
     );
   }
-  const refused = error instanceof Error ? refusal(error) : null;
+  const refused = refusal(error);
   if (refused !== null)
-    return Response.json({ error: refused.message }, { status: refused.status });
+    return Response.json({ error: refused.messageIn("en") }, { status: refused.status });
   console.error("request failed", error instanceof Error ? error.name : "unknown");
-  return Response.json(
-    { error: "Something went wrong on the server. Try again." },
-    { status: 500 },
-  );
+  return Response.json({ error: textIn("en")(UNEXPECTED) }, { status: 500 });
 }
 
 export function guardedKeyRoute(

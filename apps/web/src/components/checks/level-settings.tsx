@@ -1,6 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
 import {
-  CHECK_DESCRIPTIONS,
   type CheckSetting,
   CONFIGURABLE_CHECKS,
   type ConfigurableCheckId,
@@ -10,14 +9,16 @@ import { useState } from "react";
 import { languageName } from "~/components/strings/language-name";
 import { FormError, SelectField } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { saveCheckSettingsFn } from "~/server/functions/checks";
 import type { Project } from "~/server/repo/projects";
 
-const LEVEL_NAMES: Record<CheckSetting, string> = { error: "Error", warn: "Warning", off: "Off" };
+const SETTINGS: readonly CheckSetting[] = ["error", "warn", "off"];
 const INHERIT = "";
 const WHOLE_PROJECT = "";
 
 export function LevelSettings({ project }: { project: Project }) {
+  const t = useText();
   const router = useRouter();
   const [lang, setLang] = useState(WHOLE_PROJECT);
   const chosen = lang === WHOLE_PROJECT ? project.checks : (project.languageChecks[lang] ?? {});
@@ -33,29 +34,25 @@ export function LevelSettings({ project }: { project: Project }) {
     await router.invalidate();
   });
   const inherited = (check: ConfigurableCheckId) => {
-    const level =
-      LEVEL_NAMES[
-        lang === WHOLE_PROJECT
-          ? DEFAULT_LEVELS[check]
-          : (project.checks[check] ?? DEFAULT_LEVELS[check])
-      ];
-    return lang === WHOLE_PROJECT ? `${level} (default)` : `${level} (as in the project)`;
+    const setting =
+      lang === WHOLE_PROJECT
+        ? DEFAULT_LEVELS[check]
+        : (project.checks[check] ?? DEFAULT_LEVELS[check]);
+    return t(lang === WHOLE_PROJECT ? "level.default" : "level.inherited", {
+      level: { key: `level.${setting}` },
+    });
   };
   return (
     <section className="card" aria-labelledby="levels-heading">
-      <h2 id="levels-heading">What to check</h2>
-      <p className="muted">
-        An error blocks approval, a warning does not. Translations that are approved already stay
-        approved. Placeholders and plural syntax are always errors, because a broken one can stop
-        the product from working.
-      </p>
+      <h2 id="levels-heading">{t("level.heading")}</h2>
+      <p className="muted">{t("level.about")}</p>
       <SelectField
-        label="Applies to"
+        label={t("level.appliesTo")}
         name="lang"
         value={lang}
         onChange={setLang}
         options={[
-          { value: WHOLE_PROJECT, label: "Every language" },
+          { value: WHOLE_PROJECT, label: t("checks.everyLanguage") },
           ...project.languages.map((entry) => ({ value: entry, label: languageName(entry) })),
         ]}
       />
@@ -63,29 +60,29 @@ export function LevelSettings({ project }: { project: Project }) {
       <table className="rows rows-stack">
         <thead>
           <tr>
-            <th scope="col">Check</th>
-            <th scope="col">Level</th>
+            <th scope="col">{t("checks.check")}</th>
+            <th scope="col">{t("level.label")}</th>
           </tr>
         </thead>
         <tbody>
           {CONFIGURABLE_CHECKS.map((check) => (
             <tr key={check}>
               <th scope="row">
-                <span className="row-title">{CHECK_DESCRIPTIONS[check].label}</span>
-                <span className="muted">{CHECK_DESCRIPTIONS[check].description}</span>
+                <span className="row-title">{t(`check.${check}.label`)}</span>
+                <span className="muted">{t(`check.${check}.description`)}</span>
               </th>
-              <td data-label="Level">
+              <td data-label={t("level.label")}>
                 <select
                   className="level-select"
-                  aria-label={`Level of ${CHECK_DESCRIPTIONS[check].label}`}
+                  aria-label={t("level.of", { check: { key: `check.${check}.label` } })}
                   value={chosen[check] ?? INHERIT}
                   disabled={save.pending}
                   onChange={(event) => void save.run(check, event.target.value)}
                 >
                   <option value={INHERIT}>{inherited(check)}</option>
-                  {Object.entries(LEVEL_NAMES).map(([setting, name]) => (
+                  {SETTINGS.map((setting) => (
                     <option key={setting} value={setting}>
-                      {name}
+                      {t(`level.${setting}`)}
                     </option>
                   ))}
                 </select>

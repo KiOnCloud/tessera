@@ -2,6 +2,7 @@ import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { findMarks, type GlossaryTerm, type PlaceholderSyntax } from "@tessera/core/qa/index";
 import { type TileStatus, tileStatus } from "@tessera/core/status";
 import { type CSSProperties, memo, useRef } from "react";
+import { useText } from "~/hooks/use-text";
 import { useWhenVisible } from "~/hooks/use-when-visible";
 import type { StringRow } from "~/server/repo/strings";
 import { languageTone, matchesStatus, type TileRef, tileElementId, tileOf } from "./board-model";
@@ -144,6 +145,7 @@ function VirtualRows({ rows, selected, fills, picks, ...shared }: RowsProps) {
 }
 
 export function StringBoard(props: StringBoardProps) {
+  const t = useText();
   const { virtual, pages, hasMore, loadingMore, onMore, ...rows } = props;
   const sentinel = useWhenVisible(onMore);
   const style = { "--shown": rows.shown.length } as CSSProperties;
@@ -152,7 +154,7 @@ export function StringBoard(props: StringBoardProps) {
     <div className="board-scroll">
       <div className="board" style={style}>
         <div className="board-head" aria-hidden="true">
-          <span className="board-head-source">Source</span>
+          <span className="board-head-source">{t("strings.source")}</span>
           {rows.languages.map((lang) => (
             <span key={lang} className="board-head-cell" data-shown={rows.shown.includes(lang)}>
               <span lang={lang}>{languageName(lang)}</span>
@@ -162,7 +164,7 @@ export function StringBoard(props: StringBoardProps) {
         {virtual ? <VirtualRows {...rows} /> : <FlowRows {...rows} />}
         {hasMore ? (
           <p key={pages} ref={sentinel} className="board-more" aria-live="polite">
-            {loadingMore ? "Loading more strings…" : ""}
+            {loadingMore ? t("strings.loadingMore") : ""}
           </p>
         ) : null}
       </div>

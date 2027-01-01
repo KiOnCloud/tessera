@@ -1,5 +1,6 @@
 import { levelsFor, syntaxForFormat } from "@tessera/core/qa/index";
 import { tileStatus } from "@tessera/core/status";
+import { type Translate, textIn } from "~/i18n/text";
 import type { Db } from "../platform";
 import type { AiSettings } from "../platform/settings";
 import { Refusal } from "../refusal";
@@ -20,7 +21,7 @@ import {
 } from "../repo/strings";
 import { hashSource } from "../source-hash";
 import { ClaudeFailure, draftTranslation } from "./draft";
-import { limitMessage, usageMonth } from "./usage";
+import { usageMonth } from "./usage";
 
 const SAMPLES = 3;
 const NEARBY_STRINGS = 8;
@@ -56,10 +57,10 @@ async function rememberedText(
 export type DraftedTile =
   { outcome: "saved"; tile: Tile } | { outcome: "rejected"; reason: string };
 
-export type Drafting = { db: Db; ai: AiSettings; fetch?: typeof fetch };
+export type Drafting = { db: Db; ai: AiSettings; fetch?: typeof fetch; t?: Translate };
 
 export async function draftCell(
-  { db, ai, fetch }: Drafting,
+  { db, ai, fetch, t = textIn("en") }: Drafting,
   target: Project,
   at: { keyId: string; lang: string },
   actor: { id: string; name: string },
@@ -67,12 +68,12 @@ export async function draftCell(
   operationId?: string,
 ): Promise<DraftedTile> {
   if (ai.apiKey === undefined) {
-    throw new Refusal(503, "AI drafting is not set up on this server.");
+    throw new Refusal(503, "ai.notSetUp");
   }
   requireTargetLanguage(target, at.lang);
   const row = await getString(db, target, at.keyId);
   if (tileStatus(row.tiles[at.lang] ?? null) === "approved") {
-    throw new Refusal(409, "This translation is approved. Edit it by hand to change it.");
+    throw new Refusal(409, "ai.approvedTile");
   }
 
   const save = async (text: string, origin: "ai" | "memory"): Promise<Tile | null> => {
@@ -123,7 +124,7 @@ export async function draftCell(
 
   const month = usageMonth(now);
   if (!(await reserveTile(db, target.workspaceId, month, ai.monthlyTileLimit))) {
-    throw new Refusal(429, limitMessage(ai.monthlyTileLimit ?? 0));
+    throw new Refusal(429, "ai.monthlyLimit", { limit: ai.monthlyTileLimit ?? 0 });
   }
   let outcome: Awaited<ReturnType<typeof draftTranslation>>;
   try {
@@ -150,15 +151,15 @@ export async function draftCell(
     if (!(error instanceof ClaudeFailure)) throw error;
     await recordTokens(db, target.workspaceId, month, error.usage);
     console.error("claude request failed", error.kind);
-    throw new Refusal(503, error.message);
+    throw new Refusal(503, error.shown.key, error.shown.values);
   }
 
   await recordTokens(db, target.workspaceId, month, outcome.usage);
   if (!outcome.ok) {
-    return { outcome: "rejected", reason: `The AI draft was not saved. ${outcome.reason}` };
+    return { outcome: "rejected", reason: t("ai.notSaved", { reason: outcome.reason }) };
   }
   const tile = await save(outcome.text, "ai");
   return tile === null
-    ? { outcome: "rejected", reason: "The AI draft was not saved. It was empty." }
+    ? { outcome: "rejected", reason: t("ai.emptyDraft") }
     : { outcome: "saved", tile };
 }

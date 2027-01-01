@@ -1,8 +1,8 @@
 import { isReview, KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
 import { Button } from "~/components/ui/button";
+import { useText } from "~/hooks/use-text";
 import {
   type BoardSelection,
-  BULK_WORDING,
   type BulkAction,
   isEmptySelection,
   selectionTitle,
@@ -19,6 +19,7 @@ type SelectionBarProps = {
 };
 
 export function SelectionBar(props: SelectionBarProps) {
+  const t = useText();
   const { selection, mayTranslate, mayReview, canManage, onSelectAll, onClear, onPick } = props;
   if (isEmptySelection(selection)) return null;
   const actions: readonly BulkAction[] = [
@@ -26,17 +27,17 @@ export function SelectionBar(props: SelectionBarProps) {
     ...(canManage ? KEY_ACTIONS : []),
   ];
   return (
-    <section className="selection-bar" aria-label="Selected keys">
+    <section className="selection-bar" aria-label={t("strings.selectedKeys")}>
       <p className="selection-title" role="status">
-        {selectionTitle(selection)}
+        {selectionTitle(t, selection)}
       </p>
       {selection.kind === "all" ? null : (
         <Button className="btn-small" onClick={onSelectAll}>
-          Select every match
+          {t("strings.selectEvery")}
         </Button>
       )}
       <Button className="btn-small" onClick={onClear}>
-        Clear selection
+        {t("strings.clearSelection")}
       </Button>
       <span className="selection-actions">
         {actions.map((action) => (
@@ -46,7 +47,7 @@ export function SelectionBar(props: SelectionBarProps) {
             variant={action === "delete" ? "danger" : undefined}
             onClick={() => onPick(action)}
           >
-            {BULK_WORDING[action].button}
+            {t(`bulk.${action}.button`)}
           </Button>
         ))}
       </span>

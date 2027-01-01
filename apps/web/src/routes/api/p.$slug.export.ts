@@ -17,12 +17,12 @@ export const Route = createFileRoute("/api/p/$slug/export")({
           languages:
             chosen === ALL
               ? [project.sourceLang, ...project.languages]
-              : [language(chosen, "Language")],
+              : [language(chosen, "field.language")],
           onlyApproved: query.get("approved") === "1",
           missing: oneOf(
             query.get("missing") ?? "empty",
             ["empty", "omit"],
-            "Missing translations",
+            "field.missingTranslations",
           ),
           namespace: optionalNamespace(query.get("namespace")),
         });

@@ -1,5 +1,6 @@
 import type { ApiChecks, ApiImport, ApiMemoryImportRequest, ApiStatus } from "@tessera/core/api";
 import { MAX_FILE_BYTES } from "@tessera/core/formats/types";
+import { untranslated } from "~/i18n/text";
 import { type KeyScope, requireScope } from "./authz";
 import { importOf } from "./import-input";
 import {
@@ -80,12 +81,14 @@ export async function exportFile(
 ): Promise<ExportedFile> {
   const lang = query.get("lang");
   if (lang === null || lang === "") {
-    throw new InputError("Say which language to export with ?lang=, for example ?lang=vi.");
+    throw new InputError(
+      untranslated("Say which language to export with ?lang=, for example ?lang=vi."),
+    );
   }
   const [file] = await exportProject(db, project, {
-    languages: [language(lang, "Language")],
+    languages: [language(lang, "field.language")],
     onlyApproved: isOn(query.get("approvedOnly")),
-    missing: oneOf(query.get("missing") ?? "omit", ["empty", "omit"], "Missing translations"),
+    missing: oneOf(query.get("missing") ?? "omit", ["empty", "omit"], "field.missingTranslations"),
     namespace: namespaceOf(query.get("namespace")),
   });
   if (file === undefined) throw new Error("the export produced no file");
@@ -95,15 +98,17 @@ export async function exportFile(
 export function memoryImportOf(body: unknown): ApiMemoryImportRequest {
   const given = fields(body);
   return {
-    filename: text(given.filename, "File name", 255),
-    text: wholeText(given.text, "This file", MAX_FILE_BYTES),
+    filename: text(given.filename, "field.fileName", 255),
+    text: wholeText(given.text, "field.thisFile", MAX_FILE_BYTES),
   };
 }
 
 export function memoryPartOf(query: URLSearchParams): number {
   const given = query.get("part") ?? "1";
   if (!/^[1-9]\d{0,4}$/.test(given)) {
-    throw new InputError("Say which part to export with a whole number, for example ?part=2.");
+    throw new InputError(
+      untranslated("Say which part to export with a whole number, for example ?part=2."),
+    );
   }
   return Number(given);
 }
@@ -119,9 +124,11 @@ export async function readFindings(
   try {
     after = cursor === null ? null : JSON.parse(cursor);
   } catch {
-    throw new InputError("The cursor cannot be read. Pass nextCursor of the previous answer.");
+    throw new InputError(
+      untranslated("The cursor cannot be read. Pass nextCursor of the previous answer."),
+    );
   }
-  if (lang !== null) requireTargetLanguage(target, language(lang, "Language"));
+  if (lang !== null) requireTargetLanguage(target, language(lang, "field.language"));
   const page = await listFindings(db, target, {
     languages: lang === null ? target.languages : [lang],
     cursor: cursorOf(after),

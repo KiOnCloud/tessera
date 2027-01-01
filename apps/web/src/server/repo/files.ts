@@ -31,6 +31,7 @@ import {
   type TranslationStatus,
 } from "@tessera/core/status";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { untranslated } from "~/i18n/text";
 import { runBatch, type Statement } from "../db/batch";
 import { chunkRows, chunkValues } from "../db/chunk";
 import { fileLayout, stringKey, translation, translationEvent } from "../db/schema";
@@ -92,7 +93,10 @@ function read(file: UploadedFile): ParsedFile & { reformatted: boolean } {
     return { ...parsed, reformatted: !keepsItsBytes(adapter, file.text, parsed) };
   } catch (error) {
     if (error instanceof FormatError) {
-      throw new Refusal(400, `${file.filename} cannot be read. ${error.message}`);
+      throw new Refusal(400, "refusal.fileUnreadable", {
+        filename: file.filename,
+        problem: error.message,
+      });
     }
     throw error;
   }
@@ -390,7 +394,7 @@ async function planTranslations(
   options: { lang: string; status: TranslationStatus },
 ) {
   if (!target.languages.includes(options.lang)) {
-    throw new Refusal(400, `${options.lang} is not a target language of ${target.name}.`);
+    throw new Refusal(400, "refusal.notTargetOf", { lang: options.lang, project: target.name });
   }
   const parsed = read(file);
   const liveKeys = and(
@@ -514,15 +518,16 @@ export async function exportProject(
     (lang) => lang !== target.sourceLang && !target.languages.includes(lang),
   );
   if (unknown !== undefined) {
-    throw new Refusal(400, `${unknown} is not a language of ${target.name}.`);
+    throw new Refusal(400, "refusal.notLanguageOf", { lang: unknown, project: target.name });
   }
   const present = (await listNamespaces(db, target)).map(({ namespace }) => namespace);
   const wanted = options.namespace === undefined ? present : [options.namespace];
   if (wanted.some((namespace) => !present.includes(namespace))) {
-    throw new Refusal(
-      404,
-      `${target.name} has no namespace ${options.namespace}. It has: ${present.join(", ")}.`,
-    );
+    throw new Refusal(404, "refusal.noNamespace", {
+      project: target.name,
+      namespace: options.namespace ?? "",
+      present: present.join(", "),
+    });
   }
   const layouts = await storedLayouts(db, target);
   const files: ExportedFile[] = [];
@@ -604,7 +609,7 @@ async function exportNamespace(
         text: adapter.serialize(entries, fileLayout),
       });
     } catch (error) {
-      if (error instanceof FormatError) throw new Refusal(409, error.message);
+      if (error instanceof FormatError) throw new Refusal(409, untranslated(error.message));
       throw error;
     }
   }

@@ -41,16 +41,16 @@ const tileStatuses = ["missing", "review", "approved"] as const;
 
 const keyOf = (input: ProjectInput) => ({
   ...slugOf(input),
-  keyId: text(input.keyId, "Key", 60),
+  keyId: text(input.keyId, "field.key", 60),
 });
 const tileOf = (input: ProjectInput) => ({
   ...keyOf(input),
-  lang: language(input.lang, "Language"),
+  lang: language(input.lang, "field.language"),
 });
 const sourceOf = (body: Record<string, unknown>) => ({
-  sourceText: text(body.sourceText, "Source text", TEXT_LENGTH),
-  context: optionalText(body.context, "Context", CONTEXT_LENGTH),
-  maxLength: optionalWholeNumber(body.maxLength, "Maximum length", { min: 1, max: TEXT_LENGTH }),
+  sourceText: text(body.sourceText, "field.sourceText", TEXT_LENGTH),
+  context: optionalText(body.context, "field.context", CONTEXT_LENGTH),
+  maxLength: optionalWholeNumber(body.maxLength, "field.maxLength", { min: 1, max: TEXT_LENGTH }),
 });
 
 export const listStringsFn = createServerFn({ method: "GET" })
@@ -58,15 +58,17 @@ export const listStringsFn = createServerFn({ method: "GET" })
     const body = fields(input);
     return {
       ...slugOf(input),
-      status: body.status === undefined ? undefined : oneOf(body.status, tileStatuses, "Status"),
+      status:
+        body.status === undefined ? undefined : oneOf(body.status, tileStatuses, "field.status"),
       languages:
-        body.languages === undefined ? undefined : languageList(body.languages, "Languages"),
-      search: optionalText(body.search, "Search", 200) ?? undefined,
+        body.languages === undefined ? undefined : languageList(body.languages, "field.languages"),
+      search: optionalText(body.search, "field.search", 200) ?? undefined,
       tags: tagFilter(body.tags),
       namespace: optionalNamespace(body.namespace),
       cursor: cursorOf(body.cursor),
       limit:
-        optionalWholeNumber(body.limit, "Page size", { min: 1, max: MAX_PAGE_SIZE }) ?? undefined,
+        optionalWholeNumber(body.limit, "field.pageSize", { min: 1, max: MAX_PAGE_SIZE }) ??
+        undefined,
     };
   })
   .handler(
@@ -97,7 +99,7 @@ export const createKeyFn = createServerFn({ method: "POST" })
     const body = fields(input);
     return {
       ...slugOf(input),
-      name: text(body.name, "Key name", KEY_NAME_LENGTH).trim(),
+      name: text(body.name, "field.keyName", KEY_NAME_LENGTH).trim(),
       namespace: namespaceOf(body.namespace),
       ...sourceOf(body),
       tags: body.tags === undefined ? [] : tagList(body.tags),
@@ -166,7 +168,7 @@ export const deleteKeyFn = createServerFn({ method: "POST" })
 export const saveTranslationFn = createServerFn({ method: "POST" })
   .validator((input: ProjectInput) => {
     const body = fields(input);
-    return { ...tileOf(input), text: plainText(body.text, "Translation", TEXT_LENGTH) };
+    return { ...tileOf(input), text: plainText(body.text, "field.translation", TEXT_LENGTH) };
   })
   .handler(
     guardedProject("translation.save", async ({ data, user, project, access }) => {
@@ -180,7 +182,10 @@ export const approveTranslationFn = createServerFn({ method: "POST" })
     const body = fields(input);
     return {
       ...tileOf(input),
-      text: body.text === undefined ? undefined : plainText(body.text, "Translation", TEXT_LENGTH),
+      text:
+        body.text === undefined
+          ? undefined
+          : plainText(body.text, "field.translation", TEXT_LENGTH),
     };
   })
   .handler(

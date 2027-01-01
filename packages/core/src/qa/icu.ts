@@ -1,5 +1,7 @@
 import { type MessageFormatElement, parse, TYPE } from "@formatjs/icu-messageformat-parser";
 
+export { type MessageFormatElement, TYPE };
+
 export type IcuVariable = { name: string; start: number; end: number };
 export type IcuParse =
   { ok: true; variables: IcuVariable[]; hasBranches: boolean } | { ok: false; error: string };

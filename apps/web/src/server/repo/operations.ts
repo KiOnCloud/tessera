@@ -147,7 +147,7 @@ export async function openOperation(
     stored.action !== action ||
     stored.undoneAt !== null
   ) {
-    throw new Refusal(409, "This action was already finished or undone. Start it again.");
+    throw new Refusal(409, "refusal.actionFinished");
   }
 }
 
@@ -647,13 +647,13 @@ export async function undoOperation(
     .select()
     .from(operation)
     .where(and(eq(operation.id, operationId), eq(operation.projectId, target.id)));
-  if (stored === undefined) throw new Refusal(404, "This action does not exist.");
+  if (stored === undefined) throw new Refusal(404, "refusal.actionGone");
   if (stored.actorId !== request.actorId && !request.mayUndoOthers) {
-    throw new Refusal(403, "Only an owner, a developer or the person who did this can undo it.");
+    throw new Refusal(403, "refusal.undoOthers");
   }
-  if (stored.undoneAt !== null) throw new Refusal(409, "This action was already undone.");
+  if (stored.undoneAt !== null) throw new Refusal(409, "refusal.alreadyUndone");
   if (now.getTime() - stored.createdAt.getTime() > UNDO_WINDOW_MS) {
-    throw new Refusal(410, "An action can be undone for 24 hours. This one is older.");
+    throw new Refusal(410, "refusal.undoTooLate");
   }
   const languages = await db
     .selectDistinct({ lang: operationItem.lang })
@@ -661,7 +661,7 @@ export async function undoOperation(
     .where(eq(operationItem.operationId, operationId));
   const foreign = languages.find(({ lang }) => lang !== WHOLE_KEY && !request.mayTranslate(lang));
   if (foreign !== undefined) {
-    throw new Refusal(403, `You are not assigned to translate ${foreign.lang}.`);
+    throw new Refusal(403, "refusal.notAssigned", { lang: foreign.lang });
   }
 
   const at = now.getTime();

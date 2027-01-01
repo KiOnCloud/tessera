@@ -1,64 +1,63 @@
-import { DEFAULT_NAMESPACE, isNamespace, NAMESPACE_RULE } from "@tessera/core/namespaces";
+import { DEFAULT_NAMESPACE, isNamespace, NAMESPACE_MAX_LENGTH } from "@tessera/core/namespaces";
 import { readTagFilter, readTags, TagError, type TagFilter } from "@tessera/core/tags";
+import { type Message, type TextKey, untranslated } from "~/i18n/text";
+import { InputError } from "./input-error";
 import { parseLanguageTags } from "./language-tags";
 
-export class InputError extends Error {
-  readonly status = 400;
+export { InputError };
 
-  constructor(message: string) {
-    super(message);
-    this.name = "InputError";
-  }
-}
+export type Field = TextKey | Message;
+
+const named = (field: Field): Message => (typeof field === "string" ? { key: field } : field);
 
 export function fields(input: unknown): Record<string, unknown> {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    throw new InputError("The request body must be an object.");
+    throw new InputError("input.notObject");
   }
   return { ...input };
 }
 
-export function text(value: unknown, label: string, maxLength = 200): string {
+export function text(value: unknown, field: Field, maxLength = 200): string {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new InputError(`${label} is required.`);
+    throw new InputError("input.required", { field: named(field) });
   }
   if (value.length > maxLength) {
-    throw new InputError(`${label} must be at most ${maxLength} characters.`);
+    throw new InputError("input.tooLong", { field: named(field), max: maxLength });
   }
   return value;
 }
 
-export function textList(value: unknown, label: string, maxItems = 50): string[] {
+export function textList(value: unknown, field: Field, maxItems = 50): string[] {
   if (!Array.isArray(value) || value.length > maxItems) {
-    throw new InputError(`${label} must be a list of at most ${maxItems} items.`);
+    throw new InputError("input.list", { field: named(field), max: maxItems });
   }
-  return value.map((item) => text(item, label, 35));
+  return value.map((item) => text(item, field, 35));
 }
 
-export function idList(value: unknown, label: string, maxItems: number): string[] {
+export function idList(value: unknown, field: Field, maxItems: number): string[] {
   if (!Array.isArray(value) || value.length === 0 || value.length > maxItems) {
-    throw new InputError(`${label} must be a list of 1 to ${maxItems} items.`);
+    throw new InputError("input.idList", { field: named(field), max: maxItems });
   }
-  return [...new Set(value.map((item) => text(item, label, 60)))];
+  return [...new Set(value.map((item) => text(item, field, 60)))];
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-export function newId(value: unknown, label: string): string {
-  const given = text(value, label, 36);
-  if (!UUID.test(given)) throw new InputError(`${label} must be a UUID.`);
+export function newId(value: unknown, field: Field): string {
+  const given = text(value, field, 36);
+  if (!UUID.test(given)) throw new InputError("input.uuid", { field: named(field) });
   return given;
 }
 
 export function tagList(value: unknown): string[] {
   if (!Array.isArray(value) || value.length > 100) {
-    throw new InputError("Tags must be a list of at most 100 items.");
+    throw new InputError("input.tagList");
   }
-  return asInput(() => readTags(value.map((tag) => plainText(tag, "Tag", 200))));
+  return asInput(() => readTags(value.map((tag) => plainText(tag, "field.tag", 200))));
 }
 
 export function tagFilter(value: unknown): TagFilter | null {
-  const given = optionalText(value, "Tags", 4000);
+  const given = optionalText(value, "field.tags", 4000);
   return given === null ? null : asInput(() => readTagFilter(given));
 }
 
@@ -66,7 +65,7 @@ function asInput<Result>(read: () => Result): Result {
   try {
     return read();
   } catch (error) {
-    if (error instanceof TagError) throw new InputError(error.message);
+    if (error instanceof TagError) throw new InputError(untranslated(error.message));
     throw error;
   }
 }
@@ -74,34 +73,34 @@ function asInput<Result>(read: () => Result): Result {
 export function oneOf<const Options extends readonly string[]>(
   value: unknown,
   options: Options,
-  label: string,
+  field: Field,
 ): Options[number] {
   const match = options.find((option) => option === value);
   if (match === undefined) {
-    throw new InputError(`${label} must be one of: ${options.join(", ")}.`);
+    throw new InputError("input.oneOf", { field: named(field), options: options.join(", ") });
   }
   return match;
 }
 
-export function plainText(value: unknown, label: string, maxLength: number): string {
+export function plainText(value: unknown, field: Field, maxLength: number): string {
   if (typeof value !== "string") {
-    throw new InputError(`${label} must be text.`);
+    throw new InputError("input.text", { field: named(field) });
   }
   if (value.length > maxLength) {
-    throw new InputError(`${label} must be at most ${maxLength} characters.`);
+    throw new InputError("input.tooLong", { field: named(field), max: maxLength });
   }
   return value;
 }
 
-export function optionalText(value: unknown, label: string, maxLength: number): string | null {
+export function optionalText(value: unknown, field: Field, maxLength: number): string | null {
   if (value === undefined || value === null) return null;
-  const given = plainText(value, label, maxLength).trim();
+  const given = plainText(value, field, maxLength).trim();
   return given === "" ? null : given;
 }
 
 export function optionalWholeNumber(
   value: unknown,
-  label: string,
+  field: Field,
   range: { min: number; max: number },
 ): number | null {
   if (value === undefined || value === null || value === "") return null;
@@ -111,74 +110,72 @@ export function optionalWholeNumber(
     value < range.min ||
     value > range.max
   ) {
-    throw new InputError(`${label} must be a whole number from ${range.min} to ${range.max}.`);
+    throw new InputError("input.wholeNumber", { field: named(field), ...range });
   }
   return value;
 }
 
-export function languageList(value: unknown, label: string, maxItems = 100): string[] {
-  try {
-    return parseLanguageTags(textList(value, label, maxItems));
-  } catch (error) {
-    if (error instanceof InputError) throw error;
-    throw new InputError(error instanceof Error ? error.message : `${label} are not valid.`);
-  }
+export function languageList(value: unknown, field: Field, maxItems = 100): string[] {
+  return parseLanguageTags(textList(value, field, maxItems));
 }
 
-export function language(value: unknown, label: string): string {
-  const [tag] = languageList([value], label);
-  if (tag === undefined) throw new InputError(`${label} is required.`);
+export function language(value: unknown, field: Field): string {
+  const [tag] = languageList([value], field);
+  if (tag === undefined) throw new InputError("input.required", { field: named(field) });
   return tag;
 }
 
-export function wholeText(value: unknown, label: string, maxBytes: number): string {
+export function wholeText(value: unknown, field: Field, maxBytes: number): string {
   if (typeof value !== "string" || value === "") {
-    throw new InputError(`${label} is empty.`);
+    throw new InputError("input.empty", { field: named(field) });
   }
   if (value.length > maxBytes || new TextEncoder().encode(value).length > maxBytes) {
-    throw new InputError(
-      `${label} is larger than ${Math.floor(maxBytes / (1024 * 1024))} MB. Split it into smaller files.`,
-    );
+    throw new InputError("input.tooLarge", {
+      field: named(field),
+      megabytes: Math.floor(maxBytes / (1024 * 1024)),
+    });
   }
   return value;
 }
 
-export function flag(value: unknown, label: string): boolean {
+export function flag(value: unknown, field: Field): boolean {
   if (typeof value !== "boolean") {
-    throw new InputError(`${label} must be true or false.`);
+    throw new InputError("input.flag", { field: named(field) });
   }
   return value;
 }
 
 export function textByLanguage(
   value: unknown,
-  label: string,
+  field: Field,
   maxLength: number,
 ): Record<string, string> {
   const entries = Object.entries(fields(value));
   if (entries.length > 100) {
-    throw new InputError(`${label} cover at most 100 languages.`);
+    throw new InputError("input.tooManyLanguages", { field: named(field) });
   }
   return Object.fromEntries(
-    entries.map(([tag, given]) => [language(tag, label), plainText(given, label, maxLength)]),
+    entries.map(([tag, given]) => [language(tag, field), plainText(given, field, maxLength)]),
   );
 }
 
 export function cursorOf(value: unknown): { name: string; id: string } | null {
   if (value == null) return null;
   const cursor = fields(value);
-  return { name: text(cursor.name, "Cursor", 200), id: text(cursor.id, "Cursor", 60) };
+  return { name: text(cursor.name, "field.cursor", 200), id: text(cursor.id, "field.cursor", 60) };
 }
 
 export function namespaceOf(value: unknown): string {
-  const given = optionalText(value, "Namespace", 200) ?? DEFAULT_NAMESPACE;
-  if (!isNamespace(given)) throw new InputError(NAMESPACE_RULE);
+  const given = optionalText(value, "field.namespace", 200) ?? DEFAULT_NAMESPACE;
+  if (!isNamespace(given)) throw new InputError("input.namespace", { max: NAMESPACE_MAX_LENGTH });
   return given;
 }
 
 export const optionalNamespace = (value: unknown): string | undefined =>
-  optionalText(value, "Namespace", 200) === null ? undefined : namespaceOf(value);
+  optionalText(value, "field.namespace", 200) === null ? undefined : namespaceOf(value);
 
 export type ProjectInput = { slug: string } & Record<string, unknown>;
 
-export const slugOf = (input: ProjectInput) => ({ slug: text(fields(input).slug, "Project", 60) });
+export const slugOf = (input: ProjectInput) => ({
+  slug: text(fields(input).slug, "field.project", 60),
+});

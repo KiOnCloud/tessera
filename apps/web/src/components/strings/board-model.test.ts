@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { textIn } from "~/i18n/text";
 import type { Coverage, StringRow, Tile } from "~/server/repo/strings";
 import {
   approvedCount,
@@ -21,6 +22,8 @@ import {
   toSearch,
 } from "./board-model";
 import { languageName } from "./language-name";
+
+const t = textIn("en");
 
 const languages = ["vi", "ja", "de", "es", "fr"];
 const defaults = ["vi", "ja", "de", "es"];
@@ -191,18 +194,18 @@ test("a changed tile replaces only its own row, and coverage moves one tile betw
 });
 
 test("a tile says where its text came from", () => {
-  expect(tileLabel(null)).toBe("Missing");
-  expect(tileLabel(tile({ text: "" }))).toBe("Missing");
-  expect(tileLabel(tile({ status: "approved", origin: "ai" }))).toBe("Approved");
-  expect(tileLabel(tile({ stale: true, origin: "ai" }))).toBe("Source changed");
-  expect(tileLabel(tile({ origin: "ai" }))).toBe("AI draft");
-  expect(tileLabel(tile({ origin: "import" }))).toBe("Imported");
-  expect(tileLabel(tile())).toBe("Edited · Linh");
-  expect(tileLabel(tile({ updatedBy: null }))).toBe("To review");
-  expect(statusLine(null)).toBe("Not translated yet.");
-  expect(statusLine(tile({ status: "approved" }))).toBe("Approved by Linh Nguyen.");
-  expect(statusLine(tile({ stale: true }))).toContain("The source changed");
-  expect(statusLine(tile())).toBe("Edited by Linh Nguyen. Not approved yet.");
+  expect(tileLabel(t, null)).toBe("Missing");
+  expect(tileLabel(t, tile({ text: "" }))).toBe("Missing");
+  expect(tileLabel(t, tile({ status: "approved", origin: "ai" }))).toBe("Approved");
+  expect(tileLabel(t, tile({ stale: true, origin: "ai" }))).toBe("Source changed");
+  expect(tileLabel(t, tile({ origin: "ai" }))).toBe("AI draft");
+  expect(tileLabel(t, tile({ origin: "import" }))).toBe("Imported");
+  expect(tileLabel(t, tile())).toBe("Edited · Linh");
+  expect(tileLabel(t, tile({ updatedBy: null }))).toBe("To review");
+  expect(statusLine(t, null)).toBe("Not translated yet.");
+  expect(statusLine(t, tile({ status: "approved" }))).toBe("Approved by Linh Nguyen.");
+  expect(statusLine(t, tile({ stale: true }))).toContain("The source changed");
+  expect(statusLine(t, tile())).toBe("Edited by Linh Nguyen. Not approved yet.");
   expect(approvedCount(row("1", { vi: tile({ status: "approved" }), ja: tile() }))).toBe(1);
 });
 
@@ -228,27 +231,27 @@ test("a long board is drawn only where it is visible", () => {
 
 test("the AI button offers the missing tiles of the given languages, up to one run and the month's limit", () => {
   const all = [coverage("vi", 3, 2, 6), coverage("ja", 2, 1, 6)];
-  expect(fillOffer(all, ["vi", "ja"], { tiles: 0, limit: null }, 500)).toEqual({
+  expect(fillOffer(t, all, ["vi", "ja"], { tiles: 0, limit: null }, 500)).toEqual({
     count: 4,
     blocked: null,
   });
-  expect(fillOffer(all, ["ja"], { tiles: 0, limit: null }, 500).count).toBe(3);
-  expect(fillOffer(all, ["vi", "ja"], { tiles: 0, limit: null }, 2).count).toBe(2);
-  expect(fillOffer(all, ["vi", "ja"], { tiles: 1997, limit: 2000 }, 500).count).toBe(3);
-  expect(fillOffer(all, ["vi", "ja"], { tiles: 2000, limit: 2000 }, 500)).toEqual({
+  expect(fillOffer(t, all, ["ja"], { tiles: 0, limit: null }, 500).count).toBe(3);
+  expect(fillOffer(t, all, ["vi", "ja"], { tiles: 0, limit: null }, 2).count).toBe(2);
+  expect(fillOffer(t, all, ["vi", "ja"], { tiles: 1997, limit: 2000 }, 500).count).toBe(3);
+  expect(fillOffer(t, all, ["vi", "ja"], { tiles: 2000, limit: 2000 }, 500)).toEqual({
     count: 0,
     blocked: "This workspace has used all 2000 AI drafts for this month.",
   });
 });
 
 test("a finished AI run says how many drafts were added and how many tiles stayed missing", () => {
-  expect(fillSummary({ saved: 5, notSaved: 0 })).toBe("5 AI drafts added for review.");
-  expect(fillSummary({ saved: 1, notSaved: 0 })).toBe("1 AI draft added for review.");
-  expect(fillSummary({ saved: 4, notSaved: 1 })).toBe(
+  expect(fillSummary(t, { saved: 5, notSaved: 0 })).toBe("5 AI drafts added for review.");
+  expect(fillSummary(t, { saved: 1, notSaved: 0 })).toBe("1 AI draft added for review.");
+  expect(fillSummary(t, { saved: 4, notSaved: 1 })).toBe(
     "4 AI drafts added for review. 1 tile was not drafted; each one says why.",
   );
-  expect(fillSummary({ saved: 0, notSaved: 2 })).toBe(
+  expect(fillSummary(t, { saved: 0, notSaved: 2 })).toBe(
     "2 tiles were not drafted; each one says why.",
   );
-  expect(fillSummary({ saved: 0, notSaved: 0 })).toBe("Nothing was missing.");
+  expect(fillSummary(t, { saved: 0, notSaved: 0 })).toBe("Nothing was missing.");
 });

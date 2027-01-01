@@ -1,53 +1,57 @@
 import { Button } from "~/components/ui/button";
 import { SelectField } from "~/components/ui/field";
+import { useText } from "~/hooks/use-text";
 import type { Project } from "~/server/repo/projects";
 
 type ExportOptionsProps = { project: Project; namespaces: readonly string[] };
 
 export function ExportOptions({ project, namespaces }: ExportOptionsProps) {
+  const t = useText();
   const languages = [
-    { value: "all", label: "All languages, as a zip" },
-    { value: project.sourceLang, label: `${project.sourceLang} (source)` },
+    { value: "all", label: t("files.exportAllLanguages") },
+    { value: project.sourceLang, label: t("files.exportSource", { lang: project.sourceLang }) },
     ...project.languages.map((lang) => ({ value: lang, label: lang })),
   ];
 
   return (
     <section className="card" aria-labelledby="export-heading">
-      <h2 id="export-heading">Export</h2>
-      <p className="muted">
-        Files are written in the layout of the last source file you imported, so a diff in your
-        repository shows only the strings that changed.
-      </p>
+      <h2 id="export-heading">{t("files.export")}</h2>
+      <p className="muted">{t("files.exportAbout")}</p>
       <form method="get" action={`/api/p/${project.slug}/export`}>
-        <SelectField label="Language" name="lang" defaultValue="all" options={languages} />
+        <SelectField
+          label={t("common.language")}
+          name="lang"
+          defaultValue="all"
+          options={languages}
+        />
         {namespaces.length > 1 ? (
           <SelectField
-            label="Namespace"
+            label={t("namespace.label")}
             name="namespace"
             defaultValue=""
             options={[
-              { value: "", label: "Every namespace, as a zip" },
+              { value: "", label: t("files.exportAllNamespaces") },
               ...namespaces.map((namespace) => ({ value: namespace, label: namespace })),
             ]}
           />
         ) : null}
         <label className="check">
           <input type="checkbox" className="check-box" name="approved" value="1" />
-          Only approved translations
+          {t("files.exportOnlyApproved")}
         </label>
         <fieldset className="choices">
-          <legend>A key without a translation</legend>
+          <legend>{t("files.exportWithout")}</legend>
           <label className="check">
             <input type="radio" className="check-box" name="missing" value="empty" defaultChecked />
-            Stays in the file with an empty text
+            {t("files.exportWithoutEmpty")}
           </label>
           <label className="check">
             <input type="radio" className="check-box" name="missing" value="omit" />
-            Is left out of the file
+            {t("files.exportWithoutOmit")}
           </label>
         </fieldset>
         <Button type="submit" variant="primary">
-          Export
+          {t("files.export")}
         </Button>
       </form>
     </section>

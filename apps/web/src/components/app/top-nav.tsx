@@ -1,12 +1,15 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "~/components/ui/button";
+import { useText } from "~/hooks/use-text";
 import type { AppContext } from "~/server/functions/account";
 import { signOut } from "~/server/functions/account";
+import { LanguageSelect } from "./language-select";
 import { ProjectPicker } from "./project-picker";
 import { ThemeToggle } from "./theme-toggle";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
 export function TopNav({ app }: { app: AppContext }) {
+  const t = useText();
   const navigate = useNavigate();
 
   const leave = async () => {
@@ -22,11 +25,12 @@ export function TopNav({ app }: { app: AppContext }) {
       />
       <ProjectPicker projects={app.projects} />
       <div className="top-nav-account">
+        <LanguageSelect />
         <ThemeToggle />
         <Link to="/account" className="top-nav-user">
           {app.user.name}
         </Link>
-        <Button onClick={leave}>Sign out</Button>
+        <Button onClick={leave}>{t("nav.signOut")}</Button>
       </div>
     </header>
   );

@@ -3,6 +3,7 @@ import { AuthCard } from "~/components/app/auth-card";
 import { Button } from "~/components/ui/button";
 import { Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { resetPassword } from "~/server/functions/account";
 
 export const Route = createFileRoute("/reset-password/$token")({
@@ -10,6 +11,7 @@ export const Route = createFileRoute("/reset-password/$token")({
 });
 
 function ResetPasswordPage() {
+  const t = useText();
   const { token } = Route.useParams();
   const navigate = useNavigate();
   const { run, pending, error } = useSubmit(async (form: FormData) => {
@@ -18,7 +20,7 @@ function ResetPasswordPage() {
   });
 
   return (
-    <AuthCard title="Choose a new password">
+    <AuthCard title={t("account.choosePassword")}>
       <form
         method="post"
         onSubmit={(event) => {
@@ -27,21 +29,21 @@ function ResetPasswordPage() {
         }}
       >
         <Field
-          label="New password"
+          label={t("account.newPassword")}
           name="password"
           type="password"
           autoComplete="new-password"
           required
           minLength={10}
-          hint="At least 10 characters."
+          hint={t("common.passwordHint")}
         />
         <FormError message={error} />
         <Button type="submit" variant="primary" className="btn-large" disabled={pending}>
-          {pending ? "Saving…" : "Save password"}
+          {pending ? t("common.saving") : t("account.savePassword")}
         </Button>
       </form>
       <p className="auth-links">
-        <Link to="/forgot-password">Request a new link</Link>
+        <Link to="/forgot-password">{t("account.requestLink")}</Link>
       </p>
     </AuthCard>
   );

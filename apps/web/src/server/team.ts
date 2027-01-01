@@ -1,3 +1,4 @@
+import { type TextValues, textIn } from "~/i18n/text";
 import type { Auth } from "./auth";
 import { type Actor, type Role, type SignedInUser, takesLanguages } from "./authz";
 import { createInviteToken, hashInviteToken } from "./invite-token";
@@ -13,6 +14,7 @@ import {
   saveInviteLink,
 } from "./repo/members";
 import { listProjects } from "./repo/projects";
+import { type Shown, ShownError } from "./shown-error";
 
 export type TeamDeps = {
   db: Db;
@@ -22,11 +24,11 @@ export type TeamDeps = {
   inviteUrl(token: string): string;
 };
 
-export class TeamError extends Error {
+export class TeamError extends ShownError {
   readonly status: 400 | 403 | 404 | 409;
 
-  constructor(status: 400 | 403 | 404 | 409, message: string) {
-    super(message);
+  constructor(status: 400 | 403 | 404 | 409, shown: Shown, values?: TextValues) {
+    super(shown, values);
     this.name = "TeamError";
     this.status = status;
   }
@@ -64,14 +66,14 @@ export async function createWorkspace(
 ): Promise<{ workspaceId: string }> {
   const trimmed = name.trim();
   if (trimmed === "") {
-    throw new TeamError(400, "Give the workspace a name.");
+    throw new TeamError(400, "refusal.workspaceName");
   }
   const created = await deps.auth.api.createOrganization({
     body: { name: trimmed, slug: slugFor(trimmed) },
     headers,
   });
   if (!created) {
-    throw new TeamError(400, "The workspace could not be created.");
+    throw new TeamError(400, "refusal.workspaceNotCreated");
   }
   return { workspaceId: created.id };
 }
@@ -83,7 +85,7 @@ export async function switchWorkspace(
   workspaceId: string,
 ): Promise<void> {
   if ((await findMembership(deps.db, user.id, workspaceId)) === null) {
-    throw new TeamError(403, "You are not a member of that workspace.");
+    throw new TeamError(403, "refusal.notMember");
   }
   await deps.auth.api.setActiveOrganization({ body: { organizationId: workspaceId }, headers });
 }
@@ -111,7 +113,7 @@ async function checkProjects(
   if (chosen === null || role === "owner") return null;
   const known = new Set((await listProjects(db, workspaceId)).map((project) => project.id));
   if (Object.keys(chosen).some((id) => !known.has(id))) {
-    throw new TeamError(404, "One of these projects no longer exists. Open this dialog again.");
+    throw new TeamError(404, "refusal.chosenProjectGone");
   }
   return Object.fromEntries(
     Object.entries(chosen).map(([id, access]) => [
@@ -135,7 +137,7 @@ export async function inviteMember(
 ): Promise<{ link: string; emailed: boolean }> {
   const email = input.email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new TeamError(400, "Enter a valid email address.");
+    throw new TeamError(400, "refusal.emailNotValid");
   }
   const projects = await checkProjects(
     deps.db,
@@ -156,12 +158,21 @@ export async function inviteMember(
   if (deps.mailer === null) {
     return { link, emailed: false };
   }
+  const t = textIn("en");
+  const lead = t("email.invite.lead", {
+    name: actor.user.name,
+    workspace: input.workspaceName,
+    role: { key: `roleName.${input.role}` },
+  });
   deps.afterResponse(
     deps.mailer.send({
       to: email,
-      subject: `${actor.user.name} invited you to ${input.workspaceName} on Tessera`,
-      text: `${actor.user.name} invited you to join ${input.workspaceName} as ${input.role}.\n\nOpen this link to accept. It expires in 7 days.\n\n${link}`,
-      html: `<p>${escapeHtml(actor.user.name)} invited you to join ${escapeHtml(input.workspaceName)} as ${input.role}.</p><p><a href="${link}">Accept the invitation</a></p><p>The link expires in 7 days.</p>`,
+      subject: t("email.invite.subject", {
+        name: actor.user.name,
+        workspace: input.workspaceName,
+      }),
+      text: `${lead}\n\n${t("email.invite.open")}\n\n${link}`,
+      html: `<p>${escapeHtml(lead)}</p><p><a href="${link}">${escapeHtml(t("email.invite.accept"))}</a></p><p>${escapeHtml(t("email.invite.expires"))}</p>`,
     }),
   );
   return { link, emailed: true };
@@ -181,7 +192,7 @@ export async function renewInviteLink(
     invitationId,
   );
   if (found === null || found.status !== "pending") {
-    throw new TeamError(404, "That invitation is no longer pending.");
+    throw new TeamError(404, "refusal.invitationNotPending");
   }
   const { languages, projects } = found;
   return { link: await issueLink(deps, invitationId, { languages, projects }) };
@@ -199,7 +210,7 @@ export async function cancelInvitation(
     invitationId,
   );
   if (found === null) {
-    throw new TeamError(404, "That invitation does not exist in this workspace.");
+    throw new TeamError(404, "refusal.invitationGone");
   }
   if (found.status !== "pending") return;
   await deps.auth.api.cancelInvitation({ body: { invitationId }, headers });
@@ -230,33 +241,21 @@ export async function acceptInvite(
 ): Promise<{ workspaceId: string }> {
   const invite = await findInvite(deps.db, await hashInviteToken(token));
   if (invite === null) {
-    throw new TeamError(
-      404,
-      "This invite link is not valid. Ask the workspace owner for a new one.",
-    );
+    throw new TeamError(404, "refusal.inviteLinkNotValid");
   }
   if (invite.email.toLowerCase() !== user.email.toLowerCase()) {
-    throw new TeamError(
-      403,
-      `This invitation is for ${invite.email}. Sign in with that email to accept it.`,
-    );
+    throw new TeamError(403, "refusal.inviteForOther", { email: invite.email });
   }
   const state = stateOf(invite, now);
   if (state === "expired" || state === "canceled") {
-    throw new TeamError(
-      409,
-      "This invitation is no longer open. Ask the workspace owner for a new one.",
-    );
+    throw new TeamError(409, "refusal.inviteClosed");
   }
   if (state === "pending") {
     await acceptInvitation(deps.db, invite, user.id, now);
   }
   const membership = await findMembership(deps.db, user.id, invite.workspaceId);
   if (membership === null) {
-    throw new TeamError(
-      409,
-      "This invitation was already used. Ask the workspace owner for a new one.",
-    );
+    throw new TeamError(409, "refusal.inviteUsed");
   }
   await deps.auth.api.setActiveOrganization({
     body: { organizationId: invite.workspaceId },
@@ -273,7 +272,7 @@ export async function updateMember(
 ): Promise<void> {
   const target = await findMemberInWorkspace(deps.db, actor.membership.workspaceId, input.memberId);
   if (target === null) {
-    throw new TeamError(404, "That member does not exist in this workspace.");
+    throw new TeamError(404, "refusal.memberGone");
   }
   const projects = await checkProjects(
     deps.db,
@@ -303,7 +302,7 @@ export async function removeMember(
 ): Promise<void> {
   const target = await findMemberInWorkspace(deps.db, actor.membership.workspaceId, memberId);
   if (target === null) {
-    throw new TeamError(404, "That member does not exist in this workspace.");
+    throw new TeamError(404, "refusal.memberGone");
   }
   await deps.auth.api.removeMember({
     body: { memberIdOrEmail: memberId, organizationId: actor.membership.workspaceId },

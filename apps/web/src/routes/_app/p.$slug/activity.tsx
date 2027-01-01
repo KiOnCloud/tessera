@@ -6,6 +6,7 @@ import { Button } from "~/components/ui/button";
 import { Dialog } from "~/components/ui/dialog";
 import { FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useFormats, useText } from "~/hooks/use-text";
 import {
   getActivityFn,
   purgeKeysFn,
@@ -20,17 +21,14 @@ export const Route = createFileRoute("/_app/p/$slug/activity")({
   component: ActivityPage,
 });
 
-const when = new Intl.DateTimeFormat("en", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
-
 function Moment({ at }: { at: Date }) {
-  return <time dateTime={at.toISOString()}>{when.format(at)} UTC</time>;
+  const t = useText();
+  const { utcMoment } = useFormats();
+  return <time dateTime={at.toISOString()}>{t("common.utc", { moment: utcMoment(at) })}</time>;
 }
 
 function ActivityPage() {
+  const t = useText();
   const { operations, trash } = Route.useLoaderData();
   const { project } = projectRoute.useLoaderData();
   const router = useRouter();
@@ -40,13 +38,13 @@ function ActivityPage() {
   const undo = useSubmit(async (operationId: string) => {
     setMessage(null);
     const result = await undoOperationFn({ data: { slug, operationId } });
-    setMessage(describeUndo(result));
+    setMessage(describeUndo(t, result));
     await router.invalidate();
   });
   const restore = useSubmit(async (key: { id: string; name: string }) => {
     setMessage(null);
     await restoreKeysFn({ data: { slug, keyIds: [key.id] } });
-    setMessage(`${key.name} is back on the board.`);
+    setMessage(t("activity.backOnBoard", { key: key.name }));
     await router.invalidate();
   });
   const [purging, setPurging] = useState<{ id: string; name: string } | null>(null);
@@ -54,7 +52,7 @@ function ActivityPage() {
     setMessage(null);
     await purgeKeysFn({ data: { slug, keyIds: [key.id] } });
     setPurging(null);
-    setMessage(`${key.name} is deleted for good.`);
+    setMessage(t("activity.purged", { key: key.name }));
     await router.invalidate();
   });
 
@@ -64,42 +62,39 @@ function ActivityPage() {
         {message}
       </p>
       <section className="card" aria-labelledby="recent-heading">
-        <h2 id="recent-heading">Recent actions</h2>
-        <p className="muted">
-          What changed on many strings at once in the last 24 hours, and what translation memory
-          filled. Undo leaves alone what somebody changed afterwards.
-        </p>
+        <h2 id="recent-heading">{t("activity.recent")}</h2>
+        <p className="muted">{t("activity.about")}</p>
         <FormError message={undo.error} />
         {operations.length === 0 ? (
-          <p className="muted">No action in the last 24 hours.</p>
+          <p className="muted">{t("activity.none")}</p>
         ) : (
           <table className="rows rows-stack">
             <thead>
               <tr>
-                <th scope="col">Action</th>
-                <th scope="col">By</th>
-                <th scope="col">When</th>
-                <th scope="col">Undo</th>
+                <th scope="col">{t("activity.action")}</th>
+                <th scope="col">{t("common.by")}</th>
+                <th scope="col">{t("activity.when")}</th>
+                <th scope="col">{t("common.undo")}</th>
               </tr>
             </thead>
             <tbody>
               {operations.map((entry) => (
                 <tr key={entry.id}>
-                  <th scope="row">{describeOperation(entry.action, entry.items)}</th>
-                  <td data-label="By">{entry.actor ?? "API key or deleted account"}</td>
-                  <td data-label="When">
+                  <th scope="row">{describeOperation(t, entry.action, entry.items)}</th>
+                  <td data-label={t("common.by")}>{entry.actor ?? t("activity.noActor")}</td>
+                  <td data-label={t("activity.when")}>
                     <Moment at={entry.at} />
                   </td>
                   <td>
                     {entry.undone ? (
-                      <span className="muted">Undone</span>
+                      <span className="muted">{t("activity.undone")}</span>
                     ) : entry.mayUndo ? (
                       <Button
                         className="btn-small"
                         disabled={undo.pending}
                         onClick={() => void undo.run(entry.id)}
                       >
-                        Undo
+                        {t("common.undo")}
                       </Button>
                     ) : (
                       <span className="muted">—</span>
@@ -114,25 +109,24 @@ function ActivityPage() {
 
       {trash === null ? null : (
         <section className="card" aria-labelledby="trash-heading">
-          <h2 id="trash-heading">Trash</h2>
+          <h2 id="trash-heading">{t("activity.trash")}</h2>
           <p className="muted">
-            Deleted keys keep their translations here for 30 days. After that they are deleted for
-            good.
+            {t("activity.trashAbout")}
             {trash.total > trash.keys.length
-              ? ` Showing the latest ${trash.keys.length} of ${trash.total}.`
+              ? ` ${t("activity.trashLatest", { shown: trash.keys.length, total: trash.total })}`
               : ""}
           </p>
           <FormError message={restore.error} />
           {trash.keys.length === 0 ? (
-            <p className="muted">The trash is empty.</p>
+            <p className="muted">{t("activity.trashEmpty")}</p>
           ) : (
             <table className="rows rows-stack">
               <thead>
                 <tr>
-                  <th scope="col">Key</th>
-                  <th scope="col">Translations</th>
-                  <th scope="col">Deleted</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col">{t("activity.key")}</th>
+                  <th scope="col">{t("common.translations")}</th>
+                  <th scope="col">{t("activity.deleted")}</th>
+                  <th scope="col">{t("common.actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -142,8 +136,8 @@ function ActivityPage() {
                       <span className="row-title">{nameInProject(key)}</span>
                       <span className="muted">{key.sourceText}</span>
                     </th>
-                    <td data-label="Translations">{key.translations}</td>
-                    <td data-label="Deleted">
+                    <td data-label={t("common.translations")}>{key.translations}</td>
+                    <td data-label={t("activity.deleted")}>
                       {key.deletedAt === null ? null : <Moment at={key.deletedAt} />}
                     </td>
                     <td>
@@ -151,18 +145,18 @@ function ActivityPage() {
                         <Button
                           className="btn-small"
                           disabled={restore.pending}
-                          aria-label={`Restore ${key.name}`}
+                          aria-label={t("activity.restoreNamed", { key: key.name })}
                           onClick={() => void restore.run(key)}
                         >
-                          Restore
+                          {t("activity.restore")}
                         </Button>
                         <Button
                           className="btn-small"
                           variant="danger"
-                          aria-label={`Delete ${key.name} for good`}
+                          aria-label={t("activity.purgeNamed", { key: key.name })}
                           onClick={() => setPurging(key)}
                         >
-                          Delete for good
+                          {t("activity.purge")}
                         </Button>
                       </div>
                     </td>
@@ -174,17 +168,22 @@ function ActivityPage() {
         </section>
       )}
       {purging === null ? null : (
-        <Dialog title={`Delete ${purging.name} for good`} onClose={() => setPurging(null)}>
-          <p>The key, its translations and their history are deleted. This cannot be undone.</p>
+        <Dialog
+          title={t("activity.purgeNamed", { key: purging.name })}
+          onClose={() => setPurging(null)}
+        >
+          <p>
+            {t("activity.purgeAbout")} {t("common.noUndo")}
+          </p>
           <FormError message={purge.error} />
           <div className="dialog-actions">
-            <Button onClick={() => setPurging(null)}>Cancel</Button>
+            <Button onClick={() => setPurging(null)}>{t("common.cancel")}</Button>
             <Button
               variant="danger"
               disabled={purge.pending}
               onClick={() => void purge.run(purging)}
             >
-              Delete for good
+              {t("activity.purge")}
             </Button>
           </div>
         </Dialog>

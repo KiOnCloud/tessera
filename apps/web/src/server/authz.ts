@@ -1,4 +1,6 @@
+import { type TextValues, untranslated } from "~/i18n/text";
 import type { Feature } from "./features";
+import { type Shown, ShownError } from "./shown-error";
 
 export const ROLES = ["owner", "developer", "translator"] as const;
 export type Role = (typeof ROLES)[number];
@@ -91,11 +93,11 @@ export type Authorized<A extends AccountAction | WorkspaceAction> = A extends Wo
   ? Actor
   : { user: SignedInUser };
 
-export class AuthzError extends Error {
+export class AuthzError extends ShownError {
   readonly status: 401 | 403;
 
-  constructor(status: 401 | 403, message: string) {
-    super(message);
+  constructor(status: 401 | 403, shown: Shown, values?: TextValues) {
+    super(shown, values);
     this.name = "AuthzError";
     this.status = status;
   }
@@ -147,24 +149,16 @@ export function requireLanguage(
   needed: "translate" | "review" = "translate",
 ): void {
   if (mayTranslate(access, lang, needed)) return;
-  throw new AuthzError(
-    403,
-    allows(access, needed)
-      ? `You are not assigned to translate ${lang}.`
-      : refusalOf(access, needed),
-  );
+  throw allows(access, needed)
+    ? new AuthzError(403, "refusal.notAssigned", { lang })
+    : permissionRefused(access, needed);
 }
 
-const ABLE: Record<Permission, string> = {
-  view: "only view",
-  translate: "translate in",
-  review: "translate and review in",
-  edit: "edit",
-  manage: "manage",
-};
-
-const refusalOf = (access: Access, needed: Permission) =>
-  `You can ${ABLE[access.permission]} this project, and this takes the right to ${needed}. Ask a workspace owner to change it.`;
+const permissionRefused = (access: Access, needed: Permission) =>
+  new AuthzError(403, "refusal.needsPermission", {
+    held: { key: `permissionName.${access.permission}` },
+    needed: { key: `permissionName.${needed}` },
+  });
 
 export function can(role: Role, action: WorkspaceAction): boolean {
   const roles: readonly Role[] = RULES[action].roles;
@@ -189,7 +183,7 @@ export function authorize(
   action: AccountAction | WorkspaceAction,
   identity: Identity | null,
 ): Actor | { user: SignedInUser } {
-  if (identity === null) throw new AuthzError(401, "Sign in to continue.");
+  if (identity === null) throw new AuthzError(401, "refusal.signIn");
   const rule: Exclude<Rule, { scope: "project" }> = RULES[action];
   if (rule.scope === "account") return { user: identity.user };
   const actor = requireMember(identity);
@@ -198,12 +192,12 @@ export function authorize(
 }
 
 const roleRefused = (role: Role, action: Action) =>
-  new AuthzError(403, `Your role (${role}) is not allowed to do this (${action}).`);
+  new AuthzError(403, "refusal.roleNotAllowed", { role: { key: `roleName.${role}` }, action });
 
 export function requireMember(identity: Identity | null): Actor {
-  if (identity === null) throw new AuthzError(401, "Sign in to continue.");
+  if (identity === null) throw new AuthzError(401, "refusal.signIn");
   if (identity.membership === null) {
-    throw new AuthzError(403, "You are not a member of the selected workspace.");
+    throw new AuthzError(403, "refusal.notMemberOfSelected");
   }
   return { user: identity.user, membership: identity.membership };
 }
@@ -211,15 +205,13 @@ export function requireMember(identity: Identity | null): Actor {
 export function authorizeInProject(action: ProjectAction, role: Role, access: Access): void {
   if (canInProject(role, access, action)) return;
   const { needs } = RULES[action];
-  throw allows(access, needs)
-    ? roleRefused(role, action)
-    : new AuthzError(403, refusalOf(access, needs));
+  throw allows(access, needs) ? roleRefused(role, action) : permissionRefused(access, needs);
 }
 
 export function authorizeKey(action: ProjectAction, scopes: readonly KeyScope[]): void {
   const rule: Extract<Rule, { scope: "project" }> = RULES[action];
   if (rule.keys === undefined) {
-    throw new AuthzError(403, `An API key is not allowed to do this (${action}).`);
+    throw new AuthzError(403, untranslated(`An API key is not allowed to do this (${action}).`));
   }
   requireScope(scopes, rule.keys);
 }
@@ -228,6 +220,8 @@ export function requireScope(held: readonly KeyScope[], anyOf: readonly KeyScope
   if (anyOf.some((scope) => held.includes(scope))) return;
   throw new AuthzError(
     403,
-    `This API key may ${held.join(" and ")}, and this takes the scope ${anyOf.join(" or ")}. Create a key with that scope in the project's settings.`,
+    untranslated(
+      `This API key may ${held.join(" and ")}, and this takes the scope ${anyOf.join(" or ")}. Create a key with that scope in the project's settings.`,
+    ),
   );
 }

@@ -30,7 +30,3 @@ export function describeUsage(
     limitReached: limit !== null && used.tiles >= limit,
   };
 }
-
-export function limitMessage(limit: number): string {
-  return `This workspace has used all ${limit} AI drafts for this month. The count starts again on the 1st.`;
-}
