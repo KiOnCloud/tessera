@@ -1,7 +1,7 @@
 import { createTestStorage } from "tessera:test-db";
 import { WEBHOOK_EVENTS, type WebhookEventType } from "@tessera/core/webhooks";
 import { describe, expect, test } from "vitest";
-import { addWorkspace, createProjectFixture, now } from "../../../test/project-fixture";
+import { addWorkspace, createProjectFixture, now, withoutAi } from "../../../test/project-fixture";
 import { type JobDeps, runDueJobs } from "../jobs/run";
 import { RETRY_AFTER_MS, webhookSealer } from "../jobs/send-webhook";
 import { work } from "../jobs/work";
@@ -68,6 +68,7 @@ async function setUp() {
       return { status: answer };
     },
     clock,
+    ai: withoutAi,
   };
   const { db, project, actorId } = fixture;
   return {

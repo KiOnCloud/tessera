@@ -47,6 +47,7 @@ const row = (id: string, tiles: Record<string, Tile>): StringRow => ({
   tags: [],
   tiles,
   ignored: {},
+  readings: {},
   openThreads: {},
 });
 
@@ -256,7 +257,7 @@ test("the AI button offers the missing tiles of the given languages, up to one r
   expect(fillOffer(t, all, ["vi", "ja"], { tiles: 1997, limit: 2000 }, 500).count).toBe(3);
   expect(fillOffer(t, all, ["vi", "ja"], { tiles: 2000, limit: 2000 }, 500)).toEqual({
     count: 0,
-    blocked: "This workspace has used all 2000 AI drafts for this month.",
+    blocked: "This workspace has used all 2000 AI drafts and readings for this month.",
   });
 });
 

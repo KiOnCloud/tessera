@@ -19,29 +19,34 @@ export async function readUsage(db: Db, workspaceId: string, month: string): Pro
   return row ?? { tiles: 0, inputTokens: 0, outputTokens: 0 };
 }
 
-export async function reserveTile(
+export async function reserveTiles(
   db: Db,
   workspaceId: string,
   month: string,
-  limit: number | null,
+  { tiles, limit }: { tiles: number; limit: number | null },
 ): Promise<boolean> {
-  if (limit !== null && limit <= 0) return false;
+  if (limit !== null && tiles > limit) return false;
   const reserved = await db
     .insert(aiUsage)
-    .values({ workspaceId, month, cells: 1 })
+    .values({ workspaceId, month, cells: tiles })
     .onConflictDoUpdate({
       target: [aiUsage.workspaceId, aiUsage.month],
-      set: { cells: sql`${aiUsage.cells} + 1` },
-      setWhere: limit === null ? undefined : sql`${aiUsage.cells} < ${limit}`,
+      set: { cells: sql`${aiUsage.cells} + ${tiles}` },
+      setWhere: limit === null ? undefined : sql`${aiUsage.cells} + ${tiles} <= ${limit}`,
     })
     .returning({ tiles: aiUsage.cells });
   return reserved.length > 0;
 }
 
-export async function releaseTile(db: Db, workspaceId: string, month: string): Promise<void> {
+export async function releaseTiles(
+  db: Db,
+  workspaceId: string,
+  month: string,
+  tiles: number,
+): Promise<void> {
   await db
     .update(aiUsage)
-    .set({ cells: sql`max(${aiUsage.cells} - 1, 0)` })
+    .set({ cells: sql`max(${aiUsage.cells} - ${tiles}, 0)` })
     .where(ofMonth(workspaceId, month));
 }
 

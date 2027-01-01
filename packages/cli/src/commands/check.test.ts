@@ -64,3 +64,36 @@ test("warnings fail only when asked, and an unknown level is a usage error", asy
   server.checks = [];
   expect((await check("--fail-on", "warning")).code).toBe(0);
 });
+
+test("check --spelling says how many translations AI would read, and reads none", async () => {
+  server.unread = 3;
+  const { code, err } = await check("--spelling", "--lang", "vi");
+  expect(code).toBe(0);
+  expect(err).toContain("AI has not read 3 translations for spelling and grammar.");
+  expect(err).toContain("Add --yes to read them.");
+  expect(server.reads).toEqual([{ languages: ["vi"], dryRun: true }]);
+});
+
+test("check --spelling --yes reads them part by part, then lists what the checks found", async () => {
+  server.unread = 3;
+  server.checks = [{ findings: [warning], checked: 3, nextCursor: null }];
+  const { code, out, err } = await check("--spelling", "--yes");
+  expect(code).toBe(0);
+  expect(err).toContain("Read 2 of 3 translations.");
+  expect(err).toContain("Read 3 of 3 translations.");
+  expect(out).toContain("0 errors and 1 warning in 3 translations.");
+  expect(server.reads).toEqual([{ dryRun: true }, { skip: 0 }, { skip: 0 }]);
+});
+
+test("check --spelling says so when there is nothing new to read", async () => {
+  expect((await check("--spelling", "--yes")).err).toContain(
+    "AI has read every translation since it last changed.",
+  );
+  expect(server.reads).toHaveLength(1);
+});
+
+test("check --yes needs --spelling", async () => {
+  const { code, err } = await check("--yes");
+  expect(code).not.toBe(0);
+  expect(err).toContain("--yes goes with --spelling.");
+});

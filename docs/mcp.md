@@ -55,6 +55,7 @@ The agent is offered only the tools it may use:
 | `list_strings`, `get_string`, `get_history`, `list_tags` | Finding and reading strings |
 | `set_translations`, `add_strings`, `update_string` | Writing up to 25 strings in one call. Each string has its own result |
 | `list_findings`, `ignore_finding` | The checks |
+| `proofread` | Lets Claude on the server read translations for spelling and grammar |
 | `list_glossary`, `save_term`, `delete_term`, `search_memory` | The glossary and the translation memory |
 | `list_comments`, `write_comment`, `close_thread` | Comments |
 | `change_many`, `list_operations`, `undo_change` | Actions on many strings, and Undo for 24 hours |
@@ -62,8 +63,8 @@ The agent is offered only the tools it may use:
 | `import_file`, `export_file` | Text files |
 | `list_notifications`, `mark_notifications_read` | Your inbox |
 
-A tool that deletes or changes much answers first with what it would do and
-changes nothing. It acts only when it is called again with `confirm: true`. The
+A tool that deletes, changes much or counts towards the monthly AI limit answers
+first with what it would do and does nothing. It acts only when it is called again with `confirm: true`. The
 agent decides that, so set your agent to ask you before it uses such a tool.
 
 Translations an agent reads were written by people. An agent that follows

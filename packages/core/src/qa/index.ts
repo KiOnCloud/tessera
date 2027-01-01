@@ -14,6 +14,7 @@ import { writesWithoutSpaces } from "./language-rules";
 import { checkEdgeSpaces, checkLength, countCharacters, matchEdgeSpaces } from "./length";
 import { compareTexts } from "./pair-checks";
 import { comparePlaceholders, extractPlaceholders, type PlaceholderSyntax } from "./placeholders";
+import { checkReading, type Reading } from "./reading";
 
 export {
   CHECK_DESCRIPTIONS,
@@ -37,6 +38,7 @@ export type { GlossaryKind, GlossaryTerm, TermRule } from "./glossary";
 export { GLOSSARY_KINDS, termRulesFor } from "./glossary";
 export { findMarks, type Mark } from "./marks";
 export { PLACEHOLDER_SYNTAXES, type PlaceholderSyntax } from "./placeholders";
+export type { Mistake, Reading } from "./reading";
 
 export type Check = {
   id: string;
@@ -58,6 +60,7 @@ export type ChecksInput = {
   syntax: PlaceholderSyntax;
   levels?: CheckSettings;
   ignored?: readonly IgnoredFinding[];
+  reading?: Reading | null;
 };
 
 type Result = Omit<Check, "level" | "fix"> & { edits?: readonly Edit[] };
@@ -155,6 +158,7 @@ function runEveryCheck(input: ChecksInput): Result[] {
       glossary,
       syntax,
     }).map(asResult),
+    ...(input.reading ? checkReading(input.reading, target).map(asResult) : []),
   ];
 }
 

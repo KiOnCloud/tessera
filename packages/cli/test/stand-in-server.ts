@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import type { ApiProofreadRequest } from "@tessera/core/api";
 import {
   type ApiChecks,
   type ApiCommentRequest,
@@ -48,6 +49,8 @@ export type StandIn = {
   limited: boolean;
   memory: string[];
   checks: ApiChecks[];
+  unread: number;
+  reads: unknown[];
   threads: ApiThread[];
   logins: ApiLoginState[];
   notifications: ApiNotification[];
@@ -302,6 +305,8 @@ export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<
     limited: false,
     memory: [],
     checks: [],
+    unread: 0,
+    reads: [],
     threads: [],
     logins: [],
     notifications: [],
@@ -350,6 +355,20 @@ export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<
       }
       if (route[2] === "status") {
         send(response, 200, statusOf(server));
+        return;
+      }
+      if (route[2] === "checks" && route[3] === "proofread") {
+        server.reads.push(body);
+        const { dryRun = false, skip = 0 } = body as ApiProofreadRequest;
+        const isRead = !dryRun;
+        const read = isRead ? Math.min(2, server.unread - skip) : 0;
+        server.unread -= read;
+        send(response, 200, {
+          read,
+          mistakes: 0,
+          notRead: isRead && read === 0 ? server.unread - skip : 0,
+          left: read === 0 && isRead ? 0 : server.unread - skip,
+        });
         return;
       }
       if (route[2] === "checks") {

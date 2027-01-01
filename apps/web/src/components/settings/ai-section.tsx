@@ -1,8 +1,12 @@
 import { AiDataNote } from "~/components/app/ai-data-note";
 import { useFormats, useText } from "~/hooks/use-text";
 import type { AiStatus } from "~/server/ai/usage";
+import type { Project } from "~/server/repo/projects";
+import { AutoDraft } from "./auto-draft";
 
-export function AiSection({ status }: { status: AiStatus }) {
+type AiSectionProps = { status: AiStatus; project: Project; maySetUp: boolean };
+
+export function AiSection({ status, project, maySetUp }: AiSectionProps) {
   const t = useText();
   const { month } = useFormats();
   return (
@@ -39,6 +43,7 @@ export function AiSection({ status }: { status: AiStatus }) {
           {t("ai.settings.limitReached")}
         </p>
       ) : null}
+      {maySetUp ? <AutoDraft project={project} status={status} /> : null}
       <AiDataNote className="note" />
     </section>
   );

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { CHECK_IDS, CHECK_SETTINGS, CONFIGURABLE_CHECKS } from "@tessera/core/qa/index";
-import { allows, requireLanguage } from "../authz";
+import { proofreadPart } from "../ai/proofread";
+import { allows, mayTranslate, requireLanguage } from "../authz";
 import { guardedProject } from "../guard";
 import {
   cursorOf,
@@ -12,10 +13,12 @@ import {
   type ProjectInput,
   slugOf,
   text,
+  wholeNumber,
 } from "../input";
 import { platform } from "../platform";
 import { ignoreFinding, listFindings, listIgnored, reportFindingAgain } from "../repo/checks";
 import { saveCheckSettings } from "../repo/projects";
+import { countUnread } from "../repo/readings";
 
 const DETAIL_LENGTH = 400;
 
@@ -39,6 +42,37 @@ export const listIgnoredFn = createServerFn({ method: "GET" })
   .handler(
     guardedProject("check.list", async ({ project }) => {
       return listIgnored(platform.db, project);
+    }),
+  );
+
+const textsToRead = (input: ProjectInput) => ({
+  ...slugOf(input),
+  languages: languageList(fields(input).languages, "field.languages"),
+});
+
+export const countUnreadFn = createServerFn({ method: "GET" })
+  .validator(textsToRead)
+  .handler(
+    guardedProject("translation.proofread", async ({ data, project, access }) => {
+      const languages = data.languages.filter((lang) => mayTranslate(access, lang));
+      return countUnread(platform.db, project, languages);
+    }),
+  );
+
+export const proofreadFn = createServerFn({ method: "POST" })
+  .validator((input: ProjectInput) => ({
+    ...textsToRead(input),
+    skip: wholeNumber(fields(input).skip, "field.skip"),
+  }))
+  .handler(
+    guardedProject("translation.proofread", async ({ data, project, access }) => {
+      const languages = data.languages.filter((lang) => mayTranslate(access, lang));
+      return proofreadPart(
+        { db: platform.db, ai: platform.env.ai },
+        project,
+        { languages, skip: data.skip },
+        new Date(),
+      );
     }),
   );
 

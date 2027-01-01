@@ -96,7 +96,8 @@ with the permission to manage it; only an owner deletes a project.
 | Checks | Sees what the checks found in every language, fixes or ignores a finding, and, as an owner or developer, sets what is an error, a warning or off |
 | Glossary | An owner or developer adds, edits and deletes terms; everyone reads them. A term found in a source text is underlined on the board and in the Editor |
 | Translation memory | Sees what was approved for similar texts in the Editor and uses it with one click. New keys with the very same text are filled for review. An owner or developer imports and exports TMX files and lets projects share |
-| AI draft | Asks Claude for a first draft of one tile from the Editor, or of every missing tile from the Strings board; each draft still needs a person to approve it. Settings shows the model, this month's usage and the limit |
+| Read with AI | On the Checks page, lets Claude read translations for spelling and grammar after saying how many |
+| AI draft | Asks Claude for a first draft of one tile from the Editor, or of every missing tile from the Strings board; each draft still needs a person to approve it. A project can draft its new texts by itself. Settings shows the model, this month's usage and the limit |
 | Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in with a password, a code by email, Google or GitHub, resets a forgotten password by email, chooses and removes their ways to sign in |
 | Theme | Sees the interface in the light or dark theme of their system, or picks the other one in the top bar; the browser remembers the pick |
 | Interface language | Reads the web app in the language of their browser, English or Vietnamese, or picks the other one in the top bar or on the sign-in page; the browser and the account remember the pick, and emails to the person use it. The API and the CLI always answer in English |
@@ -300,6 +301,33 @@ calendar month (UTC), whether or not the draft was saved; a request the Claude
 API refused or could not answer is not counted. At the monthly limit the
 buttons are off and say so until the 1st.
 
+### Automatic drafts
+
+**Draft new texts automatically** in the project's Settings is off until
+someone who may manage the project turns it on. From then on every missing tile
+of the project is filled from memory or drafted by AI: within about a minute
+after a key or a language is added or a file is imported, and within about ten
+minutes after a key is restored, its source text changes or the limit starts
+again. Each draft is To review with the origin AI, has no author,
+and counts towards the limit like any other. It never replaces a text that
+someone wrote in the meantime. A draft that fails an Error check is not asked
+for again until the source text changes; Settings says how many there are. When
+the limit stops the drafts, Settings says that too.
+
+### Read with AI
+
+The Checks page offers to let Claude read the translations for spelling and
+grammar. It first says how many texts it will read and waits for a
+confirmation; each text counts as one towards the same monthly limit. What it
+finds becomes a finding of the check Spelling or Grammar, which starts as a
+warning and can be fixed, ignored, or given another level like the others.
+
+A text is read once and again only after it changed. Each branch of a plural is
+read as a sentence of its own, and a grammar mistake that only some branches
+have is shown without a correction. The server drops what Claude reports about
+words that are not in the text, names, glossary terms, placeholders, capital
+letters or style.
+
 ## API keys and the CLI
 
 An API key belongs to one project. It is shown once, when it is created; after
@@ -353,8 +381,8 @@ change it tells of, so no change is missed, and a job sends it. A delivery that
 is not accepted is tried up to five times within a day. Deliveries are kept for
 seven days. A change to many strings is one event, or a few for a large one.
 
-A message holds keys and texts, says whether a person or an API key made the
-change, and names nobody. It is signed with the secret of the webhook, which is
+A message holds keys and texts, says whether a person, an API key or an
+automatic draft made the change, and names nobody. It is signed with the secret of the webhook, which is
 stored encrypted with the secret of the server: after `BETTER_AUTH_SECRET`
 changes, each webhook has to be made again. A webhook keeps working after the
 person who added it leaves. [api.md](api.md#webhooks) says what a receiver has
@@ -378,6 +406,7 @@ to do.
 | Punctuation, Brackets, Spacing, Line breaks | Warning | The signs, spaces and lines match the source, as the language writes them |
 | First letter, All capitals, Repeated words | Warning | The letters follow the source, and no word stands twice by mistake |
 | Untranslated, Much longer | Warning | The translation is not the source itself, nor several times as long |
+| Spelling, Grammar | Warning | AI found no mistake when it [read the translation](#read-with-ai) |
 
 An owner or a developer sets each level on the Checks page: Error, Warning or
 Off, for the project and differently for a language. The two marked as fixed

@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { untranslated } from "~/i18n/text";
-import { ClaudeFailure, draftTranslation } from "./draft";
+import { ClaudeFailure } from "./claude";
+import { draftTranslation } from "./draft";
 import type { DraftRequest } from "./prompt";
 import {
   type Recorded,

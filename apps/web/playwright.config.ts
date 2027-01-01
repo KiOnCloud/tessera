@@ -151,6 +151,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      name: "automatic",
+      testMatch: "automatic.spec.ts",
+      dependencies: ["project"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "interface-language",
       testMatch: "interface-language.spec.ts",
       dependencies: ["project"],

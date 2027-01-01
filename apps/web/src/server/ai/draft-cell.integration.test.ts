@@ -142,7 +142,7 @@ test("past the monthly limit nothing is sent and the refusal says why", async ()
   await expect(draft(key.id, "vi")).rejects.toMatchObject({
     status: 429,
     message:
-      "This workspace has used all 2 AI drafts for this month. The count starts again on the 1st.",
+      "This workspace has used all 2 AI drafts and readings for this month. The count starts again on the 1st.",
   });
   expect(calls).toHaveLength(2);
   expect((await readUsage(db, workspaceId, month)).tiles).toBe(2);

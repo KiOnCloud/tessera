@@ -28,6 +28,7 @@ curl -H "Authorization: Bearer $TESSERA_API_KEY" http://localhost:3000/api/v1/pr
 | `/trash` | Deleted keys: restore them or delete them for good | `write` |
 | `/tags`, `/glossary`, `/memory` | The tags in use, the glossary, the translation memory as TMX | `write` |
 | `/checks`, `/checks/ignored` | What the checks find, and findings to ignore | `write` |
+| `/checks/proofread` | Lets AI read translations for spelling and grammar, one part per request. With `dryRun` it only counts them | `write` |
 | `/comments` | Threads on the strings | `write` or `translate` |
 
 Everything can be read with the scope `read`.
@@ -100,8 +101,8 @@ Each message is a `POST` with a JSON body:
 }
 ```
 
-`by` is `api` for a change made with an API key. A message never names a
-person. The `webhooks` part of `/api/v1/openapi.json` lists every event with
+`by` is `api` for a change made with an API key and `automatic` for a draft that
+the project made by itself. A message never names a person. The `webhooks` part of `/api/v1/openapi.json` lists every event with
 its data.
 
 - Changing many strings sends `bulk.changed` and an import sends

@@ -161,7 +161,7 @@ function ProjectSettings() {
         ) : null}
       </section>
 
-      <AiSection status={ai} />
+      <AiSection status={ai} project={project} maySetUp={canManage} />
       <AgentsSection origin={origin} project={project} maySetUp={allows(access, "edit")} />
       {memory === null ? null : (
         <>

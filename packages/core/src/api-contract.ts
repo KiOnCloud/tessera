@@ -358,6 +358,16 @@ export const API_ENDPOINTS: readonly ApiEndpoint[] = [
     answer: ok(schemas.findingChanged, "Whether the finding is ignored now"),
   },
   {
+    id: "proofread",
+    method: "POST",
+    path: "/checks/proofread",
+    group: QUALITY,
+    scopes: write,
+    summary: "Let AI read translations for spelling and grammar, one part at a time",
+    body: schemas.proofreadRequest,
+    answer: ok(schemas.proofread, "What was read, and how many texts are left"),
+  },
+  {
     id: "listTerms",
     method: "GET",
     path: "/glossary",

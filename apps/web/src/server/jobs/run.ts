@@ -1,5 +1,6 @@
 import type { SendOutbound } from "../outbound";
 import type { Db, Mailer } from "../platform";
+import type { AiSettings } from "../platform/settings";
 import type { FileStorage } from "../platform/storage";
 import {
   type ClaimedJob,
@@ -18,6 +19,8 @@ export type JobDeps = {
   mailer: Mailer | null;
   secret: string | undefined;
   sendOutbound: SendOutbound;
+  ai: AiSettings;
+  fetch?: typeof fetch;
   clock: () => Date;
 };
 export type JobOutcome = "done" | "again" | { againAt: Date };
@@ -28,6 +31,7 @@ export type JobHandler = (
 export type Work = {
   handlers: Readonly<Record<string, JobHandler>>;
   repeating: Readonly<Record<string, number>>;
+  slow?: readonly string[];
 };
 
 const RUN_FOR_MS = 20_000;
@@ -56,11 +60,15 @@ async function runClaimed(deps: JobDeps, work: Work, claimed: ClaimedJob): Promi
   }
 }
 
-export async function runDueJobs(deps: JobDeps, work: Work): Promise<number> {
+export async function runDueJobs(
+  deps: JobDeps,
+  work: Work,
+  { leaveSlow = false }: { leaveSlow?: boolean } = {},
+): Promise<number> {
   const started = deps.clock().getTime();
   let ran = 0;
   while (deps.clock().getTime() - started < RUN_FOR_MS) {
-    const claimed = await claimJob(deps.db, deps.clock());
+    const claimed = await claimJob(deps.db, deps.clock(), leaveSlow ? work.slow : []);
     if (claimed === null) break;
     await runClaimed(deps, work, claimed);
     ran++;

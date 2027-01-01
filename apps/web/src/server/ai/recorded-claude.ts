@@ -2,7 +2,14 @@ export type RecordedCall = { url: string; headers: Headers; body: Record<string,
 
 export type Recorded = { status: number; body: unknown; headers?: Record<string, string> };
 
-export function translated(text: string, tokens = { input: 400, output: 30 }): Recorded {
+export type SaidMistake = { n: number; wrong: string; right: string; kind: string; why: string };
+
+export const proofread = (mistakes: readonly SaidMistake[]): Recorded => answered({ mistakes });
+
+export const translated = (text: string, tokens = { input: 400, output: 30 }): Recorded =>
+  answered({ text }, tokens);
+
+function answered(answer: object, tokens = { input: 400, output: 30 }): Recorded {
   return {
     status: 200,
     body: {
@@ -12,7 +19,7 @@ export function translated(text: string, tokens = { input: 400, output: 30 }): R
       model: "claude-sonnet-5-6",
       content: [
         { type: "thinking", thinking: "", signature: "recorded" },
-        { type: "text", text: JSON.stringify({ text }) },
+        { type: "text", text: JSON.stringify(answer) },
       ],
       stop_reason: "end_turn",
       stop_sequence: null,

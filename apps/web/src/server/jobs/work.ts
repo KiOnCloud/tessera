@@ -1,5 +1,6 @@
 import { sendCommentEmails } from "../comment-emails";
 import { forgetAttempts } from "../repo/attempts";
+import { DRAFT_JOB, queueDraftsEverywhere } from "../repo/auto-draft";
 import { forgetConnections } from "../repo/connections";
 import {
   deleteProjectPart,
@@ -11,6 +12,7 @@ import { forgetLoginCodes } from "../repo/login-codes";
 import { forgetNotifications } from "../repo/notifications";
 import { DELIVERY_JOB } from "../repo/webhook-events";
 import { forgetDeliveries } from "../repo/webhooks";
+import { draftMissing } from "./draft-missing";
 import type { JobHandler, Work } from "./run";
 import { sendWebhook } from "./send-webhook";
 
@@ -28,6 +30,11 @@ const handlers = {
   },
   "comment.email": sendCommentEmails,
   [DELIVERY_JOB]: sendWebhook,
+  [DRAFT_JOB]: draftMissing,
+  "draft.look": async (_, { db, ai, clock }) => {
+    if (ai.apiKey !== undefined) await queueDraftsEverywhere(db, clock());
+    return "done";
+  },
   "webhook.forget": async (_, { db, clock }) => {
     await forgetDeliveries(db, clock());
     return "done";
@@ -51,5 +58,7 @@ export const work: Work = {
     "notification.forget": 60,
     "connection.forget": 60,
     "webhook.forget": 60,
+    "draft.look": 10,
   },
+  slow: [DRAFT_JOB],
 };

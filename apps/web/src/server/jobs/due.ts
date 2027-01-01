@@ -8,6 +8,7 @@ const deps: JobDeps = {
   mailer: platform.mailer,
   secret: platform.env.authSecret,
   sendOutbound: platform.sendOutbound,
+  ai: platform.env.ai,
   clock: () => new Date(),
 };
 
@@ -17,5 +18,5 @@ export async function runJobs(): Promise<void> {
 }
 
 export function runJobsSoon(): void {
-  platform.afterResponse(runDueJobs(deps, work));
+  platform.afterResponse(runDueJobs(deps, work, { leaveSlow: true }));
 }

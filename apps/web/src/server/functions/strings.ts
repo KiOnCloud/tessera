@@ -27,8 +27,8 @@ import {
   text,
 } from "../input";
 import { platform } from "../platform";
+import { completeNewKeys } from "../repo/auto-draft";
 import { listNamespaces } from "../repo/namespaces";
-import { fillFromMemory } from "../repo/operations";
 import {
   approveTranslation,
   createKey,
@@ -114,7 +114,7 @@ export const createKeyFn = createServerFn({ method: "POST" })
       const { slug, tags, ...key } = data;
       const created = await createKey(platform.db, project, key, user.id, new Date());
       await replaceKeyTags(platform.db, project, created.id, tags);
-      await fillFromMemory(platform.db, project, [created.id], {
+      await completeNewKeys(platform.db, project, [created.id], {
         actorId: user.id,
         now: new Date(),
       });

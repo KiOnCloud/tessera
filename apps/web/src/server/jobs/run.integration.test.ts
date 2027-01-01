@@ -1,6 +1,6 @@
 import { createTestDb, createTestStorage } from "tessera:test-db";
 import { expect, test } from "vitest";
-import { nothingLeaves } from "../../../test/project-fixture";
+import { nothingLeaves, withoutAi } from "../../../test/project-fixture";
 import { job } from "../db/schema";
 import {
   claimJob,
@@ -22,6 +22,7 @@ async function setUp() {
     mailer: null,
     sendOutbound: nothingLeaves,
     secret: "a secret for tests",
+    ai: withoutAi,
     clock: () => new Date(time),
   };
   return {

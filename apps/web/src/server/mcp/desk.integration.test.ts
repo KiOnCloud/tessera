@@ -1,6 +1,13 @@
 import { problemsWith } from "@tessera/core/json-schema";
 import { describe, expect, test } from "vitest";
-import { addMember, createProjectFixture, later, now } from "../../../test/project-fixture";
+import {
+  addMember,
+  createProjectFixture,
+  later,
+  now,
+  withoutAi,
+} from "../../../test/project-fixture";
+import { proofread, replay } from "../ai/recorded-claude";
 import { type Caller, identifyCaller, type KeyCaller, type PersonCaller } from "../api-auth";
 import { KEY_SCOPES, type KeyScope } from "../authz";
 import type { Db } from "../platform";
@@ -13,12 +20,19 @@ import { TOOLS } from "./tools";
 const origin = "https://tessera.example";
 type Args = Record<string, unknown>;
 
-function deskOf(db: Db, caller: Caller, at = now, changed: string[] = []) {
+function deskOf(
+  db: Db,
+  caller: Caller,
+  at = now,
+  changed: string[] = [],
+  claude: Pick<Parameters<typeof openDesk>[0], "ai" | "fetch"> = { ai: withoutAi },
+) {
   const desk = openDesk(
     {
       db,
       origin,
       emailOrigin: null,
+      ...claude,
       clock: () => at,
       afterChange: (action) => changed.push(action),
     },
@@ -135,7 +149,7 @@ describe("the tools a caller is offered", () => {
     }
   });
 
-  test("mark themselves truthfully: only reading tools are read-only, and deleting ones ask first", async () => {
+  test("mark themselves truthfully: only reading tools are read-only, and those that delete or cost money ask first", async () => {
     const { db, project } = await createProjectFixture();
     const { desk } = deskOf(db, await personOf(db, project, { role: "owner" }));
     const marks = Object.fromEntries(
@@ -145,9 +159,29 @@ describe("the tools a caller is offered", () => {
     for (const { name, effect, input } of TOOLS) {
       expect(marks[name]?.readOnlyHint).toBe(effect === "read");
       const asksFirst = Object.hasOwn(input.json.properties ?? {}, "confirm");
-      expect(asksFirst).toBe(effect === "delete");
+      expect(asksFirst).toBe(effect === "delete" || effect === "spend");
     }
   });
+});
+
+test("proofreading says how much it would read, and reads after a confirmation", async () => {
+  const { db, project, ask } = await withStrings();
+  await ask("set_translations", {
+    translations: [{ key: "cart.empty", lang: "vi", text: "Giỏ hangf trống", status: "review" }],
+  });
+  const { fetch, calls } = replay([
+    proofread([{ n: 1, wrong: "hangf", right: "hàng", kind: "spelling", why: "Typing" }]),
+  ]);
+  const ai = { ...withoutAi, apiKey: "recorded-key", baseUrl: "https://claude.test" };
+  const reader = deskOf(db, keyOf(project, KEY_SCOPES), now, [], { ai, fetch });
+
+  expect(await reader.ask("proofread")).toMatchObject({ done: false, result: { left: 1 } });
+  expect(calls).toHaveLength(0);
+  expect(await reader.ask("proofread", { confirm: true })).toEqual({
+    done: true,
+    result: { read: 1, mistakes: 1, notRead: 0, left: 0 },
+  });
+  expect(await reader.ask("list_findings")).toMatchObject({ findings: [{ check: "spelling" }] });
 });
 
 describe("what a person may do through an agent", () => {

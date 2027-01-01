@@ -4,6 +4,7 @@ import { EVERYTHING } from "../src/server/authz";
 import { member, memberLanguage, projectAccess, user, workspace } from "../src/server/db/schema";
 import { OutboundFailure, type SendOutbound } from "../src/server/outbound";
 import type { Db } from "../src/server/platform";
+import type { AiSettings } from "../src/server/platform/settings";
 import { createProject, findProjectById, type Project } from "../src/server/repo/projects";
 
 export const now = new Date("2026-03-01T09:00:00.000Z");
@@ -47,6 +48,13 @@ export async function reloadProject(db: Db, target: Project): Promise<Project> {
   if (found === null) throw new Error("the project is gone");
   return found;
 }
+
+export const withoutAi: AiSettings = {
+  apiKey: undefined,
+  baseUrl: undefined,
+  model: "claude-sonnet-5-6",
+  monthlyTileLimit: null,
+};
 
 export const nothingLeaves: SendOutbound = () => Promise.reject(new OutboundFailure("unreachable"));
 

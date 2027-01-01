@@ -20,6 +20,7 @@ export type Project = {
   languages: string[];
   memoryFill: boolean;
   sharesMemory: boolean;
+  autoDraft: boolean;
   checks: CheckSettings;
   languageChecks: Record<string, CheckSettings>;
   memoryProjects: readonly string[] | null;
@@ -62,6 +63,7 @@ export async function listProjects(db: Db, workspaceId: string): Promise<Project
       fileFormat: project.fileFormat,
       memoryFill: project.memoryFill,
       sharesMemory: project.sharesMemory,
+      autoDraft: project.autoDraft,
       checks: project.checks,
       lang: projectLanguage.lang,
       langChecks: projectLanguage.checks,
@@ -156,6 +158,7 @@ export async function createProject(
     languages,
     memoryFill: true,
     sharesMemory: false,
+    autoDraft: false,
     checks: {},
     languageChecks: {},
     memoryProjects: null,
@@ -265,6 +268,14 @@ export async function saveMemorySettings(
   settings: { memoryFill: boolean; sharesMemory: boolean },
 ): Promise<void> {
   await db.update(project).set(settings).where(eq(project.id, target.id));
+}
+
+export async function saveAutoDraft(
+  db: Db,
+  target: Pick<Project, "id">,
+  autoDraft: boolean,
+): Promise<void> {
+  await db.update(project).set({ autoDraft }).where(eq(project.id, target.id));
 }
 
 export async function saveCheckSettings(

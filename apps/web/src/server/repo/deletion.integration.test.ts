@@ -7,6 +7,7 @@ import {
   createProjectFixture,
   nothingLeaves,
   now,
+  withoutAi,
 } from "../../../test/project-fixture";
 import {
   apiKey,
@@ -60,6 +61,7 @@ async function setUp() {
         mailer: null,
         secret: undefined,
         sendOutbound: nothingLeaves,
+        ai: withoutAi,
         clock: () => new Date(at),
       },
       work,

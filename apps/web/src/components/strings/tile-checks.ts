@@ -24,5 +24,6 @@ export function checksOf(
     syntax: syntaxForFormat(project.fileFormat),
     levels: levelsFor(project.checks, project.languageChecks[typed.lang]),
     ignored: row.ignored[typed.lang] ?? [],
+    reading: row.readings[typed.lang] ?? null,
   });
 }

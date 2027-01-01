@@ -4,10 +4,21 @@ import { draftCell } from "../ai/draft-cell";
 import { describeUsage, FILL_RUN_LIMIT, usageMonth } from "../ai/usage";
 import { mayTranslate, requireLanguage } from "../authz";
 import { guarded, guardedProject } from "../guard";
-import { fields, language, languageList, newId, type ProjectInput, text } from "../input";
+import {
+  fields,
+  flag,
+  language,
+  languageList,
+  newId,
+  type ProjectInput,
+  slugOf,
+  text,
+} from "../input";
 import { localeOf } from "../locale";
 import { platform } from "../platform";
 import { readUsage } from "../repo/ai-usage";
+import { countRejectedDrafts, queueDrafts } from "../repo/auto-draft";
+import { saveAutoDraft } from "../repo/projects";
 import { listMissingTiles } from "../repo/strings";
 
 export const getAiStatusFn = createServerFn({ method: "GET" }).handler(
@@ -20,6 +31,26 @@ export const getAiStatusFn = createServerFn({ method: "GET" }).handler(
     );
   }),
 );
+
+export const countRejectedDraftsFn = createServerFn({ method: "GET" })
+  .validator(slugOf)
+  .handler(
+    guardedProject("translation.draft", async ({ project }) =>
+      countRejectedDrafts(platform.db, project),
+    ),
+  );
+
+export const saveAutoDraftFn = createServerFn({ method: "POST" })
+  .validator((input: ProjectInput) => ({
+    ...slugOf(input),
+    autoDraft: flag(fields(input).autoDraft, "field.autoDraft"),
+  }))
+  .handler(
+    guardedProject("project.autoDraft", async ({ data: { autoDraft }, project }) => {
+      await saveAutoDraft(platform.db, project, autoDraft);
+      await queueDrafts(platform.db, { ...project, autoDraft }, new Date());
+    }),
+  );
 
 export const listMissingTilesFn = createServerFn({ method: "GET" })
   .validator((input: ProjectInput) => {

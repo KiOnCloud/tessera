@@ -1,27 +1,29 @@
 import { levelsFor, syntaxForFormat } from "@tessera/core/qa/index";
 import { tileStatus } from "@tessera/core/status";
-import { type Translate, textIn } from "~/i18n/text";
+import { type Message, type Translate, textIn, type Untranslated } from "~/i18n/text";
 import type { Db } from "../platform";
 import type { AiSettings } from "../platform/settings";
 import { Refusal } from "../refusal";
-import { recordTokens, releaseTile, reserveTile } from "../repo/ai-usage";
+import { noteRejectedDraft } from "../repo/auto-draft";
 import { readChecker } from "../repo/checks";
 import { listGlossary } from "../repo/glossary";
 import { memoryKey, recall, suggestFromMemory } from "../repo/memory";
 import { readStoredTile, recordDraft } from "../repo/operations";
 import { type Project, readProjectContext } from "../repo/projects";
 import {
+  addMissingTranslation,
   getString,
   listApprovedSamples,
   listNearbyStrings,
   readPreviousVersion,
   requireTargetLanguage,
+  type StringRow,
   saveTranslation,
   type Tile,
 } from "../repo/strings";
 import { hashSource } from "../source-hash";
-import { ClaudeFailure, draftTranslation } from "./draft";
-import { usageMonth } from "./usage";
+import { draftTranslation } from "./draft";
+import { spendOnAi } from "./spending";
 
 const SAMPLES = 3;
 const NEARBY_STRINGS = 8;
@@ -57,53 +59,36 @@ async function rememberedText(
 export type DraftedTile =
   { outcome: "saved"; tile: Tile } | { outcome: "rejected"; reason: string };
 
-export type Drafting = { db: Db; ai: AiSettings; fetch?: typeof fetch; t?: Translate };
+export type Drafting = {
+  db: Db;
+  ai: AiSettings;
+  fetch?: typeof fetch | undefined;
+  signal?: AbortSignal | undefined;
+  t?: Translate;
+};
 
-export async function draftCell(
-  { db, ai, fetch, t = textIn("en") }: Drafting,
+type Proposal =
+  | { ok: true; text: string; origin: "ai" | "memory" }
+  | { ok: false; reason: Message | Untranslated };
+
+async function propose(
+  { db, ai, fetch, signal }: Drafting,
   target: Project,
-  at: { keyId: string; lang: string },
-  actor: { id: string; name: string },
+  row: StringRow,
+  lang: string,
   now: Date,
-  operationId?: string,
-): Promise<DraftedTile> {
+): Promise<Proposal> {
   if (ai.apiKey === undefined) {
     throw new Refusal(503, "ai.notSetUp");
   }
-  requireTargetLanguage(target, at.lang);
-  const row = await getString(db, target, at.keyId);
-  if (tileStatus(row.tiles[at.lang] ?? null) === "approved") {
-    throw new Refusal(409, "ai.approvedTile");
-  }
-
-  const save = async (text: string, origin: "ai" | "memory"): Promise<Tile | null> => {
-    const before = operationId === undefined ? null : await readStoredTile(db, at);
-    const saved = await saveTranslation(db, target, { ...at, text, origin }, actor.id, now);
-    if (saved === null) return null;
-    const after = operationId === undefined ? null : await readStoredTile(db, at);
-    if (operationId !== undefined && after !== null) {
-      await recordDraft(
-        db,
-        target,
-        at,
-        { before, after },
-        { id: operationId, actorId: actor.id, now },
-      );
-    }
-    return withName(saved, actor);
-  };
-
+  const at = { keyId: row.id, lang };
   const remembered = await rememberedText(db, target, {
-    keyId: at.keyId,
-    lang: at.lang,
+    ...at,
     source: row.sourceText,
     maxLength: row.maxLength,
-    current: row.tiles[at.lang] ?? null,
+    current: row.tiles[lang] ?? null,
   });
-  if (remembered !== null) {
-    const tile = await save(remembered, "memory");
-    if (tile !== null) return { outcome: "saved", tile };
-  }
+  if (remembered !== null) return { ok: true, text: remembered, origin: "memory" };
 
   const [glossary, similar, context, nearby, previous] = await Promise.all([
     listGlossary(db, target),
@@ -112,7 +97,7 @@ export async function draftCell(
     listNearbyStrings(
       db,
       target,
-      { namespace: row.namespace, name: row.name, lang: at.lang },
+      { namespace: row.namespace, name: row.name, lang },
       NEARBY_STRINGS,
     ),
     readPreviousVersion(db, at),
@@ -122,17 +107,12 @@ export async function draftCell(
       ? similar.map(({ source, text }) => ({ source, translation: text }))
       : await listApprovedSamples(db, target, at, SAMPLES);
 
-  const month = usageMonth(now);
-  if (!(await reserveTile(db, target.workspaceId, month, ai.monthlyTileLimit))) {
-    throw new Refusal(429, "ai.monthlyLimit", { limit: ai.monthlyTileLimit ?? 0 });
-  }
-  let outcome: Awaited<ReturnType<typeof draftTranslation>>;
-  try {
-    outcome = await draftTranslation(
-      { apiKey: ai.apiKey, baseUrl: ai.baseUrl, model: ai.model, fetch },
+  const outcome = await spendOnAi({ db, ai }, target.workspaceId, { tiles: 1, now }, () =>
+    draftTranslation(
+      { apiKey: ai.apiKey ?? "", baseUrl: ai.baseUrl, model: ai.model, fetch, signal },
       {
         sourceLang: target.sourceLang,
-        targetLang: at.lang,
+        targetLang: lang,
         source: row.sourceText,
         context: row.context,
         maxLength: row.maxLength,
@@ -140,26 +120,76 @@ export async function draftCell(
         glossary,
         samples,
         about: context.about,
-        languageNote: context.notes[at.lang] ?? null,
+        languageNote: context.notes[lang] ?? null,
         nearby,
         previous,
-        levels: levelsFor(target.checks, target.languageChecks[at.lang]),
+        levels: levelsFor(target.checks, target.languageChecks[lang]),
       },
-    );
-  } catch (error) {
-    await releaseTile(db, target.workspaceId, month);
-    if (!(error instanceof ClaudeFailure)) throw error;
-    await recordTokens(db, target.workspaceId, month, error.usage);
-    console.error("claude request failed", error.kind);
-    throw new Refusal(503, error.shown.key, error.shown.values);
-  }
+    ),
+  );
+  return outcome.ok
+    ? { ok: true, text: outcome.text, origin: "ai" }
+    : { ok: false, reason: outcome.reason };
+}
 
-  await recordTokens(db, target.workspaceId, month, outcome.usage);
-  if (!outcome.ok) {
-    return { outcome: "rejected", reason: t("ai.notSaved", { reason: outcome.reason }) };
+export async function draftCell(
+  drafting: Drafting,
+  target: Project,
+  at: { keyId: string; lang: string },
+  actor: { id: string; name: string },
+  now: Date,
+  operationId?: string,
+): Promise<DraftedTile> {
+  const { db, ai, t = textIn("en") } = drafting;
+  if (ai.apiKey === undefined) {
+    throw new Refusal(503, "ai.notSetUp");
   }
-  const tile = await save(outcome.text, "ai");
-  return tile === null
-    ? { outcome: "rejected", reason: t("ai.emptyDraft") }
-    : { outcome: "saved", tile };
+  requireTargetLanguage(target, at.lang);
+  const row = await getString(db, target, at.keyId);
+  if (tileStatus(row.tiles[at.lang] ?? null) === "approved") {
+    throw new Refusal(409, "ai.approvedTile");
+  }
+  const proposal = await propose(drafting, target, row, at.lang, now);
+  if (!proposal.ok) {
+    return { outcome: "rejected", reason: t("ai.notSaved", { reason: proposal.reason }) };
+  }
+  const { text, origin } = proposal;
+  const before = operationId === undefined ? null : await readStoredTile(db, at);
+  const saved = await saveTranslation(db, target, { ...at, text, origin }, actor.id, now);
+  if (saved === null) return { outcome: "rejected", reason: t("ai.emptyDraft") };
+  const after = operationId === undefined ? null : await readStoredTile(db, at);
+  if (operationId !== undefined && after !== null) {
+    await recordDraft(
+      db,
+      target,
+      at,
+      { before, after },
+      { id: operationId, actorId: actor.id, now },
+    );
+  }
+  return { outcome: "saved", tile: withName(saved, actor) };
+}
+
+export async function draftMissingTile(
+  drafting: Drafting,
+  target: Project,
+  { keyId, lang }: { keyId: string; lang: string },
+  now: Date,
+): Promise<"saved" | "rejected" | "overtaken"> {
+  const { db } = drafting;
+  const row = await getString(db, target, keyId);
+  const sourceHash = await hashSource(row.sourceText);
+  const proposal = await propose(drafting, target, row, lang, now);
+  if (!proposal.ok) {
+    await noteRejectedDraft(db, { keyId, lang, sourceHash }, now);
+    return "rejected";
+  }
+  const { text, origin } = proposal;
+  const isSaved = await addMissingTranslation(
+    db,
+    target,
+    { keyId, lang, text, origin, sourceHash },
+    now,
+  );
+  return isSaved ? "saved" : "overtaken";
 }

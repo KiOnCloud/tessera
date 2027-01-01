@@ -99,5 +99,8 @@ export const webhookBody = (type: string, data: AnySchema): AnySchema =>
     data,
     timestamp: moment,
     project: about("The project's address name", text()),
-    by: about("api for a change made with an API key", oneOf(["person", "api"])),
+    by: about(
+      "api for a change made with an API key, automatic for a draft that AI or the memory made by itself",
+      oneOf(["person", "api", "automatic"]),
+    ),
   });

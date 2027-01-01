@@ -23,6 +23,8 @@ export const CHECK_IDS = [
   "repeated-word",
   "untranslated",
   "much-longer",
+  "spelling",
+  "grammar",
 ] as const;
 export type CheckId = (typeof CHECK_IDS)[number];
 
@@ -69,6 +71,8 @@ export const DEFAULT_LEVELS: Readonly<Record<CheckId, CheckLevel>> = {
   "repeated-word": "warn",
   untranslated: "warn",
   "much-longer": "warn",
+  spelling: "warn",
+  grammar: "warn",
 };
 
 export const levelsFor = (
@@ -187,5 +191,14 @@ export const CHECK_DESCRIPTIONS: Readonly<Record<CheckId, CheckDescription>> = {
   "much-longer": {
     label: "Much longer",
     description: "The translation is not several times as long as the source.",
+  },
+  spelling: {
+    label: "Spelling",
+    description: "No word is spelled wrong, as far as AI found when it read the translation.",
+  },
+  grammar: {
+    label: "Grammar",
+    description:
+      "The translation follows the grammar of its language, as far as AI found when it read it.",
   },
 };

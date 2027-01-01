@@ -1,6 +1,6 @@
 import { NOTIFICATION_KINDS } from "@tessera/core/comments";
 import { DEFAULT_NAMESPACE } from "@tessera/core/namespaces";
-import type { CheckId, CheckSettings } from "@tessera/core/qa/index";
+import type { CheckId, CheckSettings, Mistake } from "@tessera/core/qa/index";
 import { ORIGINS, type Origin } from "@tessera/core/status";
 import type { WebhookEventType } from "@tessera/core/webhooks";
 import { sql } from "drizzle-orm";
@@ -209,6 +209,7 @@ export const project = sqliteTable(
     sharesMemory: integer("shares_memory", { mode: "boolean" }).notNull().default(false),
     checks: text("checks", { mode: "json" }).$type<CheckSettings>().notNull().default({}),
     deletedAt: timestamp("deleted_at"),
+    autoDraft: integer("auto_draft", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [uniqueIndex("project_workspace_slug_idx").on(table.workspaceId, table.slug)],
 );
@@ -401,6 +402,33 @@ export const ignoredFinding = sqliteTable(
     ignoredAt: timestamp("ignored_at").notNull(),
   },
   (table) => [primaryKey({ columns: [table.keyId, table.lang, table.check, table.detail] })],
+);
+
+export const reading = sqliteTable(
+  "reading",
+  {
+    keyId: text("key_id")
+      .notNull()
+      .references(() => stringKey.id, { onDelete: "cascade" }),
+    lang: text("lang").notNull(),
+    text: text("text").notNull(),
+    mistakes: text("mistakes", { mode: "json" }).$type<Mistake[]>().notNull(),
+    readAt: timestamp("read_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.keyId, table.lang] })],
+);
+
+export const rejectedDraft = sqliteTable(
+  "rejected_draft",
+  {
+    keyId: text("key_id")
+      .notNull()
+      .references(() => stringKey.id, { onDelete: "cascade" }),
+    lang: text("lang").notNull(),
+    sourceHash: text("source_hash").notNull(),
+    rejectedAt: timestamp("rejected_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.keyId, table.lang] })],
 );
 
 export const translationEvent = sqliteTable(

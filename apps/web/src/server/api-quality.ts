@@ -2,15 +2,28 @@ import {
   type ApiFindingChange,
   type ApiFindingChanged,
   type ApiGlossary,
+  type ApiProofread,
+  type ApiProofreadRequest,
   type ApiTerm,
   type ApiTermRequest,
   GLOSSARY_TERM_LENGTH,
   GLOSSARY_TEXT_LENGTH,
 } from "@tessera/core/api";
 import { CHECK_IDS, GLOSSARY_KINDS } from "@tessera/core/qa/index";
+import { type Proofreading, proofreadPart } from "./ai/proofread";
 import type { Doer } from "./api-keys";
-import { allows, requireLanguage } from "./authz";
-import { fields, flag, language, oneOf, optionalText, text, textByLanguage } from "./input";
+import { AuthzError, allows, mayTranslate, requireLanguage } from "./authz";
+import {
+  fields,
+  flag,
+  language,
+  languageList,
+  oneOf,
+  optionalText,
+  text,
+  textByLanguage,
+  wholeNumber,
+} from "./input";
 import type { Db } from "./platform";
 import { ignoreFinding, reportFindingAgain } from "./repo/checks";
 import {
@@ -21,6 +34,7 @@ import {
   updateTerm,
 } from "./repo/glossary";
 import type { Project } from "./repo/projects";
+import { countUnread } from "./repo/readings";
 
 type Given<Body> = Partial<Record<keyof Body, unknown>>;
 
@@ -64,6 +78,30 @@ export const replaceTerm = async (
   termId: string,
   body: unknown,
 ): Promise<ApiTerm> => asApi(await updateTerm(db, target, termId, termOf(body)));
+
+export async function proofreadTexts(
+  proofreading: Proofreading,
+  target: Project,
+  body: unknown,
+  { access, now }: Doer,
+): Promise<ApiProofread> {
+  const given: Given<ApiProofreadRequest> = fields(body);
+  const asked =
+    given.languages === undefined
+      ? target.languages
+      : languageList(given.languages, "field.languages");
+  const languages = asked.filter((lang) => mayTranslate(access, lang));
+  if (asked.length > 0 && languages.length === 0) {
+    throw new AuthzError(403, "refusal.notAssignedShown");
+  }
+  const skip = given.skip === undefined ? 0 : wholeNumber(given.skip, "field.skip");
+  const isDryRun = given.dryRun === undefined ? false : flag(given.dryRun, "field.dryRun");
+  if (isDryRun) {
+    const left = await countUnread(proofreading.db, target, languages);
+    return { read: 0, mistakes: 0, notRead: 0, left: Math.max(0, left - skip) };
+  }
+  return proofreadPart(proofreading, target, { languages, skip }, now);
+}
 
 export async function changeFinding(
   db: Db,

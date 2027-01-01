@@ -12,6 +12,8 @@ export type Happening = {
   actorId: string | null;
   now: Date;
   changed?: SQL<number>;
+  by?: WebhookBody["by"];
+  when?: SQL;
 };
 
 export function bodyOf(
@@ -32,14 +34,14 @@ export const newEventId = () => `evt_${crypto.randomUUID()}`;
 export function announce(
   db: Db,
   target: Project,
-  { event, actorId, now, changed }: Happening,
+  { event, actorId, now, changed, by, when }: Happening,
 ): Statement[] {
   const eventId = newEventId();
   const at = now.getTime();
-  const body = bodyOf(target, { event, by: actorId === null ? "api" : "person", now });
+  const body = bodyOf(target, { event, by: by ?? (actorId === null ? "api" : "person"), now });
   const written =
     changed === undefined ? sql`${body}` : sql`json_set(${body}, '$.data.changed', ${changed})`;
-  const happened = changed === undefined ? sql`true` : sql`${changed} > 0`;
+  const happened = when ?? (changed === undefined ? sql`true` : sql`${changed} > 0`);
   return [
     db.insert(webhookDelivery).select(
       sql`select lower(hex(randomblob(16))), hook.id, ${eventId}, ${event.type}, ${written},

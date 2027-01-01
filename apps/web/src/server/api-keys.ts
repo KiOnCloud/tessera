@@ -34,8 +34,8 @@ import {
 } from "./input";
 import type { Db } from "./platform";
 import { Refusal } from "./refusal";
+import { completeNewKeys } from "./repo/auto-draft";
 import { suggestFromMemory } from "./repo/memory";
-import { fillFromMemory } from "./repo/operations";
 import type { Project } from "./repo/projects";
 import {
   approveTranslation,
@@ -138,7 +138,7 @@ export async function addKey(
     by.now,
   );
   await replaceKeyTags(db, target, created.id, tags);
-  await fillFromMemory(db, target, [created.id], by);
+  await completeNewKeys(db, target, [created.id], by);
   return readKey(db, target, created.id);
 }
 

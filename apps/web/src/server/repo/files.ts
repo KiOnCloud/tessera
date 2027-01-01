@@ -26,9 +26,9 @@ import { fileLayout, stringKey, translation, translationEvent } from "../db/sche
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { hashSource } from "../source-hash";
+import { completeNewKeys } from "./auto-draft";
 import { readChecker } from "./checks";
 import { storedLayouts } from "./file-layouts";
-import { fillFromMemory } from "./operations";
 import type { Project } from "./projects";
 import {
   languagesInUpload,
@@ -319,7 +319,7 @@ export async function applySourceImport(
   await runBatch(db, statements);
 
   const reworded = new Set([...plan.diff.added, ...plan.diff.changed.map((change) => change.name)]);
-  const filledFromMemory = await fillFromMemory(
+  const filledFromMemory = await completeNewKeys(
     db,
     target,
     plan.writes.filter((row) => reworded.has(row.name)).map((row) => row.id),

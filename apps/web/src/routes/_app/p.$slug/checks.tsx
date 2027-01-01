@@ -6,6 +6,7 @@ import { useState } from "react";
 import { type FindingFilter, useFindings, useIgnored } from "~/components/checks/checks-data";
 import { FindingsTable } from "~/components/checks/findings-table";
 import { LevelSettings } from "~/components/checks/level-settings";
+import { ProofreadSection } from "~/components/checks/proofread-section";
 import { languageName } from "~/components/strings/language-name";
 import { type DoneOperation, UndoNote } from "~/components/strings/undo-note";
 import { Button } from "~/components/ui/button";
@@ -14,18 +15,23 @@ import { useIgnoreFinding } from "~/hooks/use-ignore-finding";
 import { useSubmit } from "~/hooks/use-submit";
 import { useText } from "~/hooks/use-text";
 import { allows, mayTranslate } from "~/server/authz";
+import { getAiStatusFn } from "~/server/functions/ai";
 import { changeTilesFn } from "~/server/functions/bulk";
 
 const projectRoute = getRouteApi("/_app/p/$slug");
 const ANY = "";
 const KEYS_PER_FIX = 500;
 
-export const Route = createFileRoute("/_app/p/$slug/checks")({ component: ChecksPage });
+export const Route = createFileRoute("/_app/p/$slug/checks")({
+  loader: () => getAiStatusFn(),
+  component: ChecksPage,
+});
 
 function ChecksPage() {
   const t = useText();
   const { project, access } = projectRoute.useLoaderData();
   const slug = project.slug;
+  const ai = Route.useLoaderData();
   const allowed = (lang: string) => mayTranslate(access, lang);
   const mine = project.languages.filter(allowed);
   const [lang, setLang] = useState(ANY);
@@ -38,6 +44,7 @@ function ChecksPage() {
     check: CHECK_IDS.find((id) => id === check) ?? null,
     level: level === "error" || level === "warn" ? level : null,
   };
+  const readable = filter.languages.filter(allowed);
   const found = useFindings(slug, filter);
   const ignored = useIgnored(slug);
   const ignoring = useIgnoreFinding(slug);
@@ -159,6 +166,15 @@ function ChecksPage() {
           </Button>
         ) : null}
       </section>
+
+      {ai.available && readable.length > 0 ? (
+        <ProofreadSection
+          key={readable.join(" ")}
+          slug={slug}
+          languages={readable}
+          onRead={() => found.refetch()}
+        />
+      ) : null}
 
       <section className="card" aria-labelledby="ignored-heading">
         <h2 id="ignored-heading">{t("checks.ignoredFindings")}</h2>

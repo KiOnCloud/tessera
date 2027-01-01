@@ -193,6 +193,14 @@ test("a program does through the API what people do on the web, and every answer
     },
   });
 
+  expect(
+    await done<{ left: number }>({
+      method: "POST",
+      path: "/checks/proofread",
+      body: { languages: ["vi"], dryRun: true },
+    }),
+  ).toMatchObject({ read: 0, left: expect.any(Number) });
+
   const said = await done<{ thread: { id: string } }>({
     method: "POST",
     path: "/comments",

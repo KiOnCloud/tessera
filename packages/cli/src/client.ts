@@ -10,6 +10,8 @@ import {
   type ApiLoginState,
   type ApiMemoryImport,
   type ApiMemoryImportRequest,
+  type ApiProofread,
+  type ApiProofreadRequest,
   type ApiStatus,
   type ApiThread,
   type ApiThreadSaid,
@@ -39,6 +41,7 @@ export type Client = {
   exportLanguage(lang: string, options: ExportQuery & { format: FormatId }): Promise<string>;
   entries(lang: string, options: ExportQuery): Promise<ApiEntries["entries"]>;
   checks(lang: string | undefined, cursor: string | null): Promise<ApiChecks>;
+  proofread(request: ApiProofreadRequest): Promise<ApiProofread>;
   importMemory(file: ApiMemoryImportRequest): Promise<ApiMemoryImport>;
   exportMemory(part: number): Promise<{ text: string; parts: number }>;
   comments(query: CommentsQuery): Promise<ApiComments>;
@@ -52,6 +55,7 @@ export type Client = {
 };
 
 const TIMEOUT_MS = 60_000;
+const READING_TIMEOUT_MS = 300_000;
 const TOO_MANY_REQUESTS = 429;
 const MOST_WAITS = 3;
 const LONGEST_WAIT_SECONDS = 60;
@@ -91,7 +95,7 @@ export function createClient(settings: ClientSettings): Client {
       `${settings.url} answered ${status}, but not as a Tessera server. Check "url" in ${CONFIG_FILE} or pass --url.`,
     );
 
-  async function send(path: string, init: RequestInit): Promise<Response> {
+  async function send(path: string, init: RequestInit, timeout: number): Promise<Response> {
     try {
       return await settings.fetch(`${settings.url}${path}`, {
         ...init,
@@ -101,7 +105,7 @@ export function createClient(settings: ClientSettings): Client {
             ? {}
             : { authorization: `Bearer ${settings.credential.token}` }),
         },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeout),
       });
     } catch (error) {
       const cause =
@@ -114,14 +118,14 @@ export function createClient(settings: ClientSettings): Client {
     }
   }
 
-  async function request(path: string, init: RequestInit): Promise<Response> {
-    let response = await send(path, init);
+  async function request(path: string, init: RequestInit, timeout = TIMEOUT_MS): Promise<Response> {
+    let response = await send(path, init, timeout);
     for (let waits = 0; response.status === TOO_MANY_REQUESTS && waits < MOST_WAITS; waits++) {
       const seconds = Number(response.headers.get("retry-after") ?? "");
       if (!(seconds > 0 && seconds <= LONGEST_WAIT_SECONDS)) break;
       settings.onWait(seconds);
       await settings.sleep(seconds * 1000);
-      response = await send(path, init);
+      response = await send(path, init, timeout);
     }
     if (response.ok) return response;
     const reason = reasonOf(await response.text());
@@ -138,13 +142,22 @@ export function createClient(settings: ClientSettings): Client {
     }
   }
 
-  const sendJson = async (method: "POST" | "PATCH", path: string, body: unknown) =>
+  const sendJson = async (
+    method: "POST" | "PATCH",
+    path: string,
+    body: unknown,
+    timeout = TIMEOUT_MS,
+  ) =>
     json(
-      await request(path, {
-        method,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      }),
+      await request(
+        path,
+        {
+          method,
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        },
+        timeout,
+      ),
     );
 
   return {
@@ -196,6 +209,14 @@ export function createClient(settings: ClientSettings): Client {
         throw notTessera(200);
       }
       return body as ApiChecks;
+    },
+    async proofread(asked) {
+      const path = apiPath(settings.project, "checks/proofread");
+      const body = await sendJson("POST", path, asked, READING_TIMEOUT_MS);
+      if (!isRecord(body) || typeof body.read !== "number" || typeof body.left !== "number") {
+        throw notTessera(200);
+      }
+      return body as ApiProofread;
     },
     async importMemory(file) {
       const response = await request(apiPath(settings.project, "memory"), {
@@ -260,7 +281,7 @@ export function createClient(settings: ClientSettings): Client {
       return body as ApiLoginState;
     },
     async endLogin() {
-      const response = await send("/api/v1/login/end", { method: "POST" });
+      const response = await send("/api/v1/login/end", { method: "POST" }, TIMEOUT_MS);
       if (!response.ok && response.status !== UNAUTHORIZED) throw notTessera(response.status);
     },
   };

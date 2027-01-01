@@ -60,7 +60,7 @@ from the Team page.
 | `CLIENT_ADDRESS_HEADER` | The header in which your reverse proxy passes the address of the visitor, such as `x-forwarded-for`. The last address in it counts. | none |
 | `ANTHROPIC_API_KEY` | Claude API key. Without it AI draft is off and its buttons are hidden. | none |
 | `AI_MODEL` | Claude model that writes AI drafts | `claude-sonnet-5-6` |
-| `AI_MONTHLY_CELL_LIMIT` | AI drafts one workspace may request in a calendar month. `0` turns AI draft off. | no limit |
+| `AI_MONTHLY_CELL_LIMIT` | Texts of one workspace that AI may draft or read in a calendar month. `0` turns both off. | no limit |
 | `WEBHOOK_PRIVATE_HOSTS` | Comma-separated hosts of your own network that webhooks may be sent to, such as `ci.internal` | none |
 | `FEATURES` | Comma-separated optional features to turn on: `ai-vendors`, `public-pages`, `guide-emails`, `billing`. An unknown name stops the server. | empty |
 
@@ -115,8 +115,10 @@ what it said before it last changed, the project description, the note for the
 language, the glossary terms it contains, up to eight nearby strings and up to
 three approved translations to the Claude API. These come from the same project,
 and from another project of the workspace only when both share their translation
-memory. Nothing is sent until someone presses a Draft with
-AI button. The bill is on the Claude Console account that owns the key.
+memory. Reading with AI sends the translation, its source text and the
+glossary terms it contains. Nothing is sent until someone asks for a draft or a
+reading, or a project drafts its new texts automatically, which is off at
+first. The bill is on the Claude Console account that owns the key.
 
 To serve the app on your own domain, put a reverse proxy that terminates HTTPS
 in front of port 3000 and set `APP_URL` to the public `https://` address.

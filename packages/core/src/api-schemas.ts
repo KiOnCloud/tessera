@@ -1,3 +1,4 @@
+import type { ApiProofread, ApiProofreadRequest } from "./api";
 import {
   type ApiBulk,
   type ApiBulkRequest,
@@ -294,6 +295,26 @@ export const checks: Schema<ApiChecks> = named(
     ),
     checked: count,
     nextCursor: cursor,
+  }),
+);
+export const proofreadRequest: Schema<ApiProofreadRequest> = named(
+  "ProofreadRequest",
+  record(
+    {},
+    {
+      languages: about("Languages to read. All when left out", list(text())),
+      skip: about("How many texts to pass over: the sum of notRead so far", count),
+      dryRun: about("true: only count the texts that were not read yet, in left", yesNo),
+    },
+  ),
+);
+export const proofread: Schema<ApiProofread> = named(
+  "Proofread",
+  record({
+    read: about("Texts that were read now", count),
+    mistakes: about("Mistakes found in them, which /checks lists from now on", count),
+    notRead: about("Texts that AI would not read", count),
+    left: about("Texts that are still to be read. Send the request again until it is 0", count),
   }),
 );
 export const findingChange: Schema<ApiFindingChange> = named(

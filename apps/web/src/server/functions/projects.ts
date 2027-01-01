@@ -5,6 +5,7 @@ import { guarded, guardedProject } from "../guard";
 import { fields, language, languageList, oneOf, type ProjectInput, slugOf, text } from "../input";
 import { runJobsSoon } from "../jobs/due";
 import { platform } from "../platform";
+import { queueDrafts } from "../repo/auto-draft";
 import { deleteProject } from "../repo/deletion";
 import {
   addProjectLanguage,
@@ -95,6 +96,7 @@ export const addProjectLanguageFn = createServerFn({ method: "POST" })
   .handler(
     guardedProject("project.update", async ({ data, project }) => {
       await addProjectLanguage(platform.db, project, data.lang);
+      await queueDrafts(platform.db, project, new Date());
     }),
   );
 

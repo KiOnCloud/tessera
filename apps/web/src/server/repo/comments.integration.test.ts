@@ -1,7 +1,12 @@
 import { createTestStorage } from "tessera:test-db";
 import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
-import { addUser, createProjectFixture, nothingLeaves } from "../../../test/project-fixture";
+import {
+  addUser,
+  createProjectFixture,
+  nothingLeaves,
+  withoutAi,
+} from "../../../test/project-fixture";
 import { openOrClose, readThreads, sayInThread } from "../api-comments";
 import { type Access, accessTo, type Role } from "../authz";
 import { readStopEmailsToken, stopEmailsToken } from "../comment-emails";
@@ -101,6 +106,7 @@ async function setUp() {
     },
     secret: SECRET,
     sendOutbound: nothingLeaves,
+    ai: withoutAi,
     clock,
   };
   return {

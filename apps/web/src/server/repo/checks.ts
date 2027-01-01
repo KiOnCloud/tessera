@@ -17,6 +17,7 @@ import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { listGlossary } from "./glossary";
 import type { Project } from "./projects";
+import { readReadings } from "./readings";
 import { afterCursor, type Cursor, inJson } from "./string-filter";
 
 const TILES_PER_SCAN = 2000;
@@ -66,9 +67,10 @@ export async function readChecker(
   target: Project,
   keyIds: readonly string[],
 ): Promise<Checker> {
-  const [glossary, ignored] = await Promise.all([
+  const [glossary, ignored, readings] = await Promise.all([
     listGlossary(db, target),
     readIgnored(db, keyIds),
+    readReadings(db, keyIds),
   ]);
   const inputOf = (at: CheckedText): ChecksInput => ({
     source: at.source,
@@ -80,6 +82,7 @@ export async function readChecker(
     syntax: syntaxForFormat(target.fileFormat),
     levels: levelsFor(target.checks, target.languageChecks[at.lang]),
     ignored: ignored.get(at.keyId)?.[at.lang] ?? [],
+    reading: readings.get(at.keyId)?.[at.lang] ?? null,
   });
   const run = (at: CheckedText) => (at.text.trim() === "" ? [] : runChecks(inputOf(at)));
   return {

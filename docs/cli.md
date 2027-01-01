@@ -216,6 +216,15 @@ npx tessera check --lang vi --fail-on warning
 Looks at one language and also fails on a warning. `--fail-on never` only
 reports.
 
+```sh
+npx tessera check --spelling
+```
+
+Says how many translations AI has not read for spelling and grammar since they
+last changed. With `--yes` as well it reads them first, each of which counts
+towards the monthly limit, and lists what it found with the rest. The key needs
+the scope `write`.
+
 ### comments
 
 ```sh

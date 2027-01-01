@@ -1,7 +1,7 @@
 import * as schemas from "@tessera/core/api-schemas";
 import { type AnySchema, problemsWith } from "@tessera/core/json-schema";
 import { expect, test } from "vitest";
-import { createProjectFixture, later, now } from "../../test/project-fixture";
+import { createProjectFixture, later, now, withoutAi } from "../../test/project-fixture";
 import {
   addKey,
   changeKey,
@@ -20,7 +20,7 @@ import {
   readTrash,
   undoChange,
 } from "./api-many";
-import { addTerm, changeFinding, readGlossary, replaceTerm } from "./api-quality";
+import { addTerm, changeFinding, proofreadTexts, readGlossary, replaceTerm } from "./api-quality";
 import { readFindings } from "./api-v1";
 import { EVERYTHING } from "./authz";
 import { deleteKey } from "./repo/strings";
@@ -277,6 +277,37 @@ test("a finding is ignored with its detail and reported again", async () => {
 
   await changeFinding(db, project, { ...ref, ignored: false }, program);
   expect(await findings()).toEqual(before);
+});
+
+test("proofreading counts what it would read, in the languages it is asked for", async () => {
+  const { db, project, empty } = await twoKeys();
+  const count = async (body: object) =>
+    inContract(
+      await proofreadTexts({ db, ai: withoutAi }, project, { ...body, dryRun: true }, program),
+      schemas.proofread,
+    ).left;
+  const before = await count({});
+  await writeTranslation(
+    db,
+    project,
+    { keyId: empty.id, lang: "vi" },
+    { text: "Giỏ trống", status: "review" },
+    program,
+  );
+  expect(await count({})).toBe(before + 1);
+  expect(await count({ skip: before + 1 })).toBe(0);
+  expect(await count({ languages: ["ja"] })).toBe(0);
+  await expect(proofreadTexts({ db, ai: withoutAi }, project, {}, program)).rejects.toMatchObject({
+    status: 503,
+  });
+  await expect(
+    proofreadTexts(
+      { db, ai: withoutAi },
+      project,
+      { languages: ["vi"], dryRun: true },
+      { ...program, access: { permission: "translate", languages: ["ja"] } },
+    ),
+  ).rejects.toMatchObject({ status: 403 });
 });
 
 test("translation memory suggests what a like text was translated as", async () => {

@@ -1,10 +1,12 @@
 import { createServer } from "node:http";
-import { translated } from "../src/server/ai/recorded-claude";
+import { proofread, translated } from "../src/server/ai/recorded-claude";
 
 export const CLAUDE_STUB_PORT = Number(process.env.E2E_PORT ?? 3100) + 90;
 export const CLAUDE_STUB_KEY = "e2e-claude-key-that-opens-nothing";
 export const MONTHLY_LIMIT = 7;
 export const STUBBORN_REPLY = "Dòng này bỏ mất tên";
+
+export const TYPO = { wrong: "hangf", right: "hàng" };
 
 const ANSWER_DELAY_MS = 250;
 const STUB_HOST = process.env.E2E_BASE_URL === undefined ? "127.0.0.1" : "0.0.0.0";
@@ -23,6 +25,18 @@ export type ClaudeStub = {
 
 export const draftOf = (source: string) => `Bản nháp: ${source}`;
 
+const draftFor = ({ source }: Record<string, unknown>) => {
+  const text = String(source);
+  return translated(text.includes("stubborn") ? STUBBORN_REPLY : draftOf(text));
+};
+
+const readingOf = (passages: unknown) =>
+  proofread(
+    (Array.isArray(passages) ? passages : [])
+      .filter(({ text }) => String(text).includes(TYPO.wrong))
+      .map(({ n }) => ({ ...TYPO, n: Number(n), kind: "spelling", why: "One letter too many" })),
+  );
+
 export async function startClaudeStub(): Promise<ClaudeStub> {
   const calls: StubCall[] = [];
   let answering = 0;
@@ -34,18 +48,14 @@ export async function startClaudeStub(): Promise<ClaudeStub> {
     request.on("end", () => {
       const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
       const document: Record<string, unknown> = JSON.parse(body.messages[0].content);
-      const source = String(document.source);
+      const answer = "passages" in document ? readingOf(document.passages) : draftFor(document);
       calls.push({ path: request.url, authorization: request.headers.authorization, document });
       answering += 1;
       peak = Math.max(peak, answering);
       setTimeout(() => {
         answering -= 1;
         response.writeHead(200, { "content-type": "application/json" });
-        response.end(
-          JSON.stringify(
-            translated(source.includes("stubborn") ? STUBBORN_REPLY : draftOf(source)).body,
-          ),
-        );
+        response.end(JSON.stringify(answer.body));
       }, ANSWER_DELAY_MS);
     });
   });

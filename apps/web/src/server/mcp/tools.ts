@@ -27,6 +27,7 @@ import {
 import { CHECK_IDS, GLOSSARY_KINDS } from "@tessera/core/qa/index";
 import { TILE_STATUSES, TRANSLATION_STATUSES } from "@tessera/core/status";
 import { untranslated } from "~/i18n/text";
+import type { Proofreading } from "../ai/proofread";
 import type { Caller, Seat } from "../api-auth";
 import { openOrClose, readThreads, sayInThread } from "../api-comments";
 import {
@@ -49,7 +50,7 @@ import {
   undoChange,
 } from "../api-many";
 import { markInboxRead, readInbox, readProjects, requirePerson } from "../api-personal";
-import { addTerm, changeFinding, readGlossary, replaceTerm } from "../api-quality";
+import { addTerm, changeFinding, proofreadTexts, readGlossary, replaceTerm } from "../api-quality";
 import { exportFile, importFile, readFindings, readStatus } from "../api-v1";
 import { authorizeKey, type KeyAction } from "../authz";
 import { InputError, namespaceOf } from "../input";
@@ -63,13 +64,14 @@ import type { Talk } from "../talk";
 
 export type Visit = {
   db: Db;
+  proofreading: Proofreading;
   caller: Caller;
   now: Date;
   seat: (projectRef: string | undefined) => Promise<Seat>;
   talk: (seat: Seat) => Talk;
 };
 
-type Effect = "read" | "add" | "change" | "delete";
+type Effect = "read" | "add" | "spend" | "change" | "delete";
 
 export type Tool = {
   name: string;
@@ -468,6 +470,31 @@ export const TOOLS: readonly Tool[] = [
       const body = { ...given, dryRun: !done };
       if (changesKeys(body)) authorizeKey("key.bulk", seat.scopes);
       return { done, result: await changeMany(visit.db, seat.project, body, seat.by) };
+    },
+  }),
+  tool({
+    name: "proofread",
+    title: "Proofread translations with AI",
+    description: `Let Claude on the server read translations for spelling and grammar. Each text counts towards the monthly limit of the workspace. list_findings shows what it found. Without confirm: true nothing is read and left says how many texts there are: show that to the person before you confirm. Call it again until left is 0.`,
+    action: "translation.proofread",
+    effect: "spend",
+    input: record(
+      {},
+      {
+        project,
+        languages: langs,
+        confirm,
+        skip: about("How many texts to pass over: the sum of notRead so far", count),
+      },
+    ),
+    output: change(schemas.proofread),
+    run: async ({ proofreading, seat }, { project: ref, confirm: sure, ...given }) => {
+      const { project: target, by } = await seat(ref);
+      const done = sure === true;
+      return {
+        done,
+        result: await proofreadTexts(proofreading, target, { ...given, dryRun: !done }, by),
+      };
     },
   }),
   tool({

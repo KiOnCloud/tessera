@@ -66,6 +66,7 @@ import { Route as ApiV1ProjectsIdStatusRouteImport } from './routes/api/v1/proje
 import { Route as ApiV1ProjectsIdTagsRouteImport } from './routes/api/v1/projects.$id.tags'
 import { Route as ApiV1ProjectsIdTrashRouteImport } from './routes/api/v1/projects.$id.trash'
 import { Route as ApiV1ProjectsIdChecksIgnoredRouteImport } from './routes/api/v1/projects.$id.checks.ignored'
+import { Route as ApiV1ProjectsIdChecksProofreadRouteImport } from './routes/api/v1/projects.$id.checks.proofread'
 import { Route as ApiV1ProjectsIdCommentsThreadIdRouteImport } from './routes/api/v1/projects.$id.comments.$threadId'
 import { Route as ApiV1ProjectsIdGlossaryTermIdRouteImport } from './routes/api/v1/projects.$id.glossary.$termId'
 import { Route as ApiV1ProjectsIdKeysKeyIdRouteImport } from './routes/api/v1/projects.$id.keys.$keyId'
@@ -365,6 +366,12 @@ const ApiV1ProjectsIdChecksIgnoredRoute =
     path: '/ignored',
     getParentRoute: () => ApiV1ProjectsIdChecksRoute,
   } as any)
+const ApiV1ProjectsIdChecksProofreadRoute =
+  ApiV1ProjectsIdChecksProofreadRouteImport.update({
+    id: '/proofread',
+    path: '/proofread',
+    getParentRoute: () => ApiV1ProjectsIdChecksRoute,
+  } as any)
 const ApiV1ProjectsIdCommentsThreadIdRoute =
   ApiV1ProjectsIdCommentsThreadIdRouteImport.update({
     id: '/$threadId',
@@ -477,6 +484,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/projects/$id/tags': typeof ApiV1ProjectsIdTagsRoute
   '/api/v1/projects/$id/trash': typeof ApiV1ProjectsIdTrashRouteWithChildren
   '/api/v1/projects/$id/checks/ignored': typeof ApiV1ProjectsIdChecksIgnoredRoute
+  '/api/v1/projects/$id/checks/proofread': typeof ApiV1ProjectsIdChecksProofreadRoute
   '/api/v1/projects/$id/comments/$threadId': typeof ApiV1ProjectsIdCommentsThreadIdRoute
   '/api/v1/projects/$id/glossary/$termId': typeof ApiV1ProjectsIdGlossaryTermIdRoute
   '/api/v1/projects/$id/keys/$keyId': typeof ApiV1ProjectsIdKeysKeyIdRouteWithChildren
@@ -543,6 +551,7 @@ export interface FileRoutesByTo {
   '/api/v1/projects/$id/tags': typeof ApiV1ProjectsIdTagsRoute
   '/api/v1/projects/$id/trash': typeof ApiV1ProjectsIdTrashRouteWithChildren
   '/api/v1/projects/$id/checks/ignored': typeof ApiV1ProjectsIdChecksIgnoredRoute
+  '/api/v1/projects/$id/checks/proofread': typeof ApiV1ProjectsIdChecksProofreadRoute
   '/api/v1/projects/$id/comments/$threadId': typeof ApiV1ProjectsIdCommentsThreadIdRoute
   '/api/v1/projects/$id/glossary/$termId': typeof ApiV1ProjectsIdGlossaryTermIdRoute
   '/api/v1/projects/$id/keys/$keyId': typeof ApiV1ProjectsIdKeysKeyIdRouteWithChildren
@@ -612,6 +621,7 @@ export interface FileRoutesById {
   '/api/v1/projects/$id/tags': typeof ApiV1ProjectsIdTagsRoute
   '/api/v1/projects/$id/trash': typeof ApiV1ProjectsIdTrashRouteWithChildren
   '/api/v1/projects/$id/checks/ignored': typeof ApiV1ProjectsIdChecksIgnoredRoute
+  '/api/v1/projects/$id/checks/proofread': typeof ApiV1ProjectsIdChecksProofreadRoute
   '/api/v1/projects/$id/comments/$threadId': typeof ApiV1ProjectsIdCommentsThreadIdRoute
   '/api/v1/projects/$id/glossary/$termId': typeof ApiV1ProjectsIdGlossaryTermIdRoute
   '/api/v1/projects/$id/keys/$keyId': typeof ApiV1ProjectsIdKeysKeyIdRouteWithChildren
@@ -681,6 +691,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$id/tags'
     | '/api/v1/projects/$id/trash'
     | '/api/v1/projects/$id/checks/ignored'
+    | '/api/v1/projects/$id/checks/proofread'
     | '/api/v1/projects/$id/comments/$threadId'
     | '/api/v1/projects/$id/glossary/$termId'
     | '/api/v1/projects/$id/keys/$keyId'
@@ -747,6 +758,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$id/tags'
     | '/api/v1/projects/$id/trash'
     | '/api/v1/projects/$id/checks/ignored'
+    | '/api/v1/projects/$id/checks/proofread'
     | '/api/v1/projects/$id/comments/$threadId'
     | '/api/v1/projects/$id/glossary/$termId'
     | '/api/v1/projects/$id/keys/$keyId'
@@ -815,6 +827,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$id/tags'
     | '/api/v1/projects/$id/trash'
     | '/api/v1/projects/$id/checks/ignored'
+    | '/api/v1/projects/$id/checks/proofread'
     | '/api/v1/projects/$id/comments/$threadId'
     | '/api/v1/projects/$id/glossary/$termId'
     | '/api/v1/projects/$id/keys/$keyId'
@@ -1256,6 +1269,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1ProjectsIdChecksIgnoredRouteImport
       parentRoute: typeof ApiV1ProjectsIdChecksRoute
     }
+    '/api/v1/projects/$id/checks/proofread': {
+      id: '/api/v1/projects/$id/checks/proofread'
+      path: '/proofread'
+      fullPath: '/api/v1/projects/$id/checks/proofread'
+      preLoaderRoute: typeof ApiV1ProjectsIdChecksProofreadRouteImport
+      parentRoute: typeof ApiV1ProjectsIdChecksRoute
+    }
     '/api/v1/projects/$id/comments/$threadId': {
       id: '/api/v1/projects/$id/comments/$threadId'
       path: '/$threadId'
@@ -1399,10 +1419,12 @@ const ApiV1InboxRouteWithChildren = ApiV1InboxRoute._addFileChildren(
 
 interface ApiV1ProjectsIdChecksRouteChildren {
   ApiV1ProjectsIdChecksIgnoredRoute: typeof ApiV1ProjectsIdChecksIgnoredRoute
+  ApiV1ProjectsIdChecksProofreadRoute: typeof ApiV1ProjectsIdChecksProofreadRoute
 }
 
 const ApiV1ProjectsIdChecksRouteChildren: ApiV1ProjectsIdChecksRouteChildren = {
   ApiV1ProjectsIdChecksIgnoredRoute: ApiV1ProjectsIdChecksIgnoredRoute,
+  ApiV1ProjectsIdChecksProofreadRoute: ApiV1ProjectsIdChecksProofreadRoute,
 }
 
 const ApiV1ProjectsIdChecksRouteWithChildren =

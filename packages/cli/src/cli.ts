@@ -8,6 +8,7 @@ import { init } from "./commands/init";
 import { login, logout } from "./commands/login";
 import { bridge } from "./commands/mcp";
 import { exportMemory, importMemory } from "./commands/memory";
+import { proofread } from "./commands/proofread";
 import { pull } from "./commands/pull";
 import { push } from "./commands/push";
 import { status } from "./commands/status";
@@ -43,6 +44,7 @@ Commands:
               [--fail-under <percent>]
   check    List what the checks found; exits with 1 when there is an error
               [--lang <code>] [--fail-on error|warning|never]
+              [--spelling [--yes]] to let AI read the translations first
   comments   List the open comments on the strings of the project
               [--lang <code>] [--all]
   comments add <key> <text>   Ask something about a string
@@ -211,9 +213,18 @@ async function dispatch(context: Context, command: string | undefined, args: str
       return status(context, client, { failUnder: options["fail-under"] });
     }
     case "check": {
-      const options = parse(args, { url: text, lang: text, "fail-on": text });
+      const options = parse(args, {
+        url: text,
+        lang: text,
+        "fail-on": text,
+        spelling: flag,
+        yes: flag,
+      });
       const failOn = failOnOf(options["fail-on"]);
+      if (options.yes && !options.spelling) throw new UsageError("--yes goes with --spelling.");
       const { client } = await connect(context, options.url);
+      if (options.spelling)
+        await proofread(context, client, { lang: options.lang, yes: options.yes });
       return check(context, client, { lang: options.lang, failOn });
     }
     case "comments":

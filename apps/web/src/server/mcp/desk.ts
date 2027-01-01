@@ -3,6 +3,7 @@ import { type Caller, takeSeat } from "../api-auth";
 import { readProjects } from "../api-personal";
 import { type ProjectAction, RULES, scopesFor } from "../authz";
 import type { Db } from "../platform";
+import type { AiSettings } from "../platform/settings";
 import { ShownError } from "../shown-error";
 import type { Desk, ToolAnswer } from "./protocol";
 import { TOOLS, type Tool, type Visit } from "./tools";
@@ -11,6 +12,8 @@ export type DeskSettings = {
   db: Db;
   origin: string;
   emailOrigin: string | null;
+  ai: AiSettings;
+  fetch?: typeof fetch;
   clock: () => Date;
   afterChange: (action: ProjectAction) => void;
 };
@@ -88,13 +91,14 @@ function withoutEmpty(given: object, { json, names }: AnySchema): Record<string,
 }
 
 export function openDesk(settings: DeskSettings, caller: Caller): Desk {
-  const { db, origin, emailOrigin, clock, afterChange } = settings;
+  const { db, origin, emailOrigin, ai, fetch, clock, afterChange } = settings;
   const usable = TOOLS.filter((tool) => mayUse(caller, tool));
 
   const visitFor = ({ action }: Tool): Visit => {
     const now = clock();
     return {
       db,
+      proofreading: { db, ai, fetch },
       caller,
       now,
       seat: async (projectRef) => {

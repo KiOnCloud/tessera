@@ -1,7 +1,7 @@
 import { type Coverage, KEYS_PER_PAGE } from "@tessera/core/api";
 import { nearKeys } from "@tessera/core/memory/near-keys";
 import { DEFAULT_NAMESPACE, nameInProject } from "@tessera/core/namespaces";
-import type { IgnoredFinding } from "@tessera/core/qa/index";
+import type { IgnoredFinding, Reading } from "@tessera/core/qa/index";
 import {
   type ApprovalRequest,
   approve,
@@ -17,13 +17,14 @@ import { and, count, desc, eq, gt, inArray, isNull, lt, ne, notExists, sql } fro
 import { untranslated } from "~/i18n/text";
 import { runBatch, type Statement } from "../db/batch";
 import { chunkRows } from "../db/chunk";
-import { stringKey, translation, translationEvent, user } from "../db/schema";
+import { rejectedDraft, stringKey, translation, translationEvent, user } from "../db/schema";
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { hashSource } from "../source-hash";
 import { readChecker, readIgnored } from "./checks";
 import { countOpenThreads, type OpenThreads } from "./open-threads";
 import type { Project } from "./projects";
+import { readReadings } from "./readings";
 import { afterCursor, type Cursor, matchingKeys, type StringFilter } from "./string-filter";
 import { readTags } from "./tags";
 import { announce } from "./webhook-events";
@@ -69,6 +70,7 @@ export type StringRow = {
   tags: string[];
   tiles: Record<string, Tile>;
   ignored: Record<string, IgnoredFinding[]>;
+  readings: Record<string, Reading>;
   openThreads: OpenThreads;
 };
 
@@ -405,6 +407,64 @@ export async function saveTranslation(
   return applyTransition(db, target, key, input.lang, result, actorId, now);
 }
 
+export type MissingText = {
+  keyId: string;
+  lang: string;
+  text: string;
+  origin: "ai" | "memory";
+  sourceHash: string;
+};
+
+export async function addMissingTranslation(
+  db: Db,
+  target: Project,
+  { keyId, lang, text, origin, sourceHash }: MissingText,
+  now: Date,
+): Promise<boolean> {
+  const key = await findKey(db, target, keyId);
+  const eventId = crypto.randomUUID();
+  const at = now.getTime();
+  const whileMissing = sql`from string_key live
+    where live.id = ${keyId} and live.source_hash = ${sourceHash} and live.deleted_at is null
+      and not exists (select 1 from translation held
+        where held.key_id = ${keyId} and held.lang = ${lang})`;
+  await runBatch(db, [
+    db
+      .insert(translationEvent)
+      .select(
+        sql`select ${eventId}, live.id, ${lang}, ${text}, 'review', ${origin}, null, ${at} ${whileMissing}`,
+      ),
+    ...announce(db, target, {
+      event: {
+        type: "translation.updated",
+        data: {
+          id: key.id,
+          ...nameOfKey(key),
+          lang,
+          text,
+          status: "review",
+          origin,
+          stale: false,
+        },
+      },
+      actorId: null,
+      by: "automatic",
+      when: sql`exists (select 1 ${whileMissing})`,
+      now,
+    }),
+    db
+      .insert(translation)
+      .select(
+        sql`select live.id, ${lang}, ${text}, 'review', ${origin}, 0, null, ${at}, null ${whileMissing}`,
+      ),
+  ]);
+  const [written] = await db
+    .select({ id: translationEvent.id })
+    .from(translationEvent)
+    .where(eq(translationEvent.id, eventId));
+  return written !== undefined;
+}
+
 export async function approveTranslation(
   db: Db,
   target: Project,
@@ -494,18 +554,19 @@ async function readTiles(
 }
 
 async function readDetails(db: Db, target: Project, keyIds: readonly string[]) {
-  const [tiles, tags, ignored, openThreads] = await Promise.all([
+  const [tiles, tags, ignored, readings, openThreads] = await Promise.all([
     readTiles(db, target, keyIds),
     readTags(db, keyIds),
     readIgnored(db, keyIds),
+    readReadings(db, keyIds),
     countOpenThreads(db, keyIds),
   ]);
-  return { tiles, tags, ignored, openThreads };
+  return { tiles, tags, ignored, readings, openThreads };
 }
 
 function toStringRow(
   key: Key,
-  { tiles, tags, ignored, openThreads }: Awaited<ReturnType<typeof readDetails>>,
+  { tiles, tags, ignored, readings, openThreads }: Awaited<ReturnType<typeof readDetails>>,
 ): StringRow {
   return {
     id: key.id,
@@ -517,6 +578,7 @@ function toStringRow(
     tags: tags.get(key.id) ?? [],
     tiles: tiles.get(key.id) ?? {},
     ignored: ignored.get(key.id) ?? {},
+    readings: readings.get(key.id) ?? {},
     openThreads: openThreads.get(key.id) ?? {},
   };
 }
@@ -625,6 +687,7 @@ export async function listMissingTiles(
   target: Project,
   languages: readonly string[],
   limit: number,
+  { leaveRejected = false }: { leaveRejected?: boolean } = {},
 ): Promise<MissingTile[]> {
   const wanted = target.languages.filter((lang) => languages.includes(lang));
   const perLanguage = await Promise.all(
@@ -639,6 +702,15 @@ export async function listMissingTiles(
             notExists(
               sql`(select 1 from ${translation} where ${eq(translation.keyId, stringKey.id)} and ${eq(translation.lang, lang)})`,
             ),
+            leaveRejected
+              ? notExists(
+                  sql`(select 1 from ${rejectedDraft} where ${and(
+                    eq(rejectedDraft.keyId, stringKey.id),
+                    eq(rejectedDraft.lang, lang),
+                    eq(rejectedDraft.sourceHash, stringKey.sourceHash),
+                  )})`,
+                )
+              : undefined,
           ),
         )
         .orderBy(stringKey.name, stringKey.id)

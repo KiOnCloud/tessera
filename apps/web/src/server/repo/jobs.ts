@@ -1,4 +1,4 @@
-import { and, count, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, lte, notInArray, or, sql } from "drizzle-orm";
 import { job } from "../db/schema";
 import type { Db } from "../platform";
 
@@ -15,10 +15,25 @@ export const jobInsert = (db: Db, { id, kind, payload, runAt }: NewJob) =>
     .values({ id: id ?? crypto.randomUUID(), kind, payload, runAt, createdAt: runAt })
     .onConflictDoNothing();
 
-export async function claimJob(db: Db, now: Date): Promise<ClaimedJob | null> {
+export const reviveOrInsert = (db: Db, { id, runAt, ...entry }: NewJob & { id: string }) =>
+  db
+    .insert(job)
+    .values({ ...entry, id, runAt, createdAt: runAt })
+    .onConflictDoUpdate({
+      target: job.id,
+      set: { runAt, attempts: 0, leaseUntil: null, failedAt: null },
+      setWhere: isNotNull(job.failedAt),
+    });
+
+export async function claimJob(
+  db: Db,
+  now: Date,
+  except: readonly string[] = [],
+): Promise<ClaimedJob | null> {
   const due = sql`(select ${job.id} from ${job} where ${and(
     isNull(job.failedAt),
     lte(job.runAt, now),
+    except.length === 0 ? undefined : notInArray(job.kind, [...except]),
     or(isNull(job.leaseUntil), lte(job.leaseUntil, now)),
   )} order by ${job.runAt}, ${job.id} limit 1)`;
   const [claimed] = await db

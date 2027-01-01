@@ -19,6 +19,7 @@ export const Route = createFileRoute("/mcp")({
             db: platform.db,
             origin,
             emailOrigin: platform.mailer === null ? null : origin,
+            ai: platform.env.ai,
             clock: () => new Date(),
             afterChange: announceChange,
           },

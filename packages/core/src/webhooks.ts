@@ -67,5 +67,5 @@ export type WebhookEvent =
 export type WebhookBody = WebhookEvent & {
   timestamp: string;
   project: string;
-  by: "person" | "api";
+  by: "person" | "api" | "automatic";
 };

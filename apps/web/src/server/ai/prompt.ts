@@ -48,7 +48,7 @@ const SYNTAX_NOTES: Record<PlaceholderSyntax, string> = {
 
 const englishNames = new Intl.DisplayNames(["en"], { type: "language", fallback: "none" });
 
-function describeLanguage(code: string): { code: string; name?: string } {
+export function describeLanguage(code: string): { code: string; name?: string } {
   try {
     const name = englishNames.of(code);
     return name === undefined ? { code } : { code, name };

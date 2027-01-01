@@ -153,6 +153,10 @@ export type ApiChecks = {
   nextCursor: string | null;
 };
 
+export type ApiProofreadRequest = { languages?: string[]; skip?: number; dryRun?: boolean };
+
+export type ApiProofread = { read: number; mistakes: number; notRead: number; left: number };
+
 export type ApiComment = {
   id: string;
   author: { kind: "person" } | { kind: "key"; name: string };
@@ -400,7 +404,15 @@ export const API_KEY_HEADER = "authorization";
 
 export function apiPath(
   project: string,
-  endpoint: "status" | "import" | "export" | "entries" | "memory" | "checks" | "comments",
+  endpoint:
+    | "status"
+    | "import"
+    | "export"
+    | "entries"
+    | "memory"
+    | "checks"
+    | "checks/proofread"
+    | "comments",
 ): string {
   return `/api/v1/projects/${encodeURIComponent(project)}/${endpoint}`;
 }

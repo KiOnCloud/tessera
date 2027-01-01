@@ -123,7 +123,7 @@ secret (locally from `apps/web/.dev.vars`; copy `.dev.vars.example`). On the Wor
 | `DATABASE_URL` | Node only: the libSQL database | `file:./data/tessera.db` |
 | `ANTHROPIC_API_KEY` | Claude API key. Without it AI draft is off and its buttons are hidden. | none |
 | `AI_MODEL` | Claude model that writes AI drafts, for example `claude-haiku-5-5` for lower cost | `claude-sonnet-5-6` |
-| `AI_MONTHLY_CELL_LIMIT` | AI drafts one workspace may request in a calendar month (UTC). `0` turns AI draft off. | no limit; `2000` in `wrangler.jsonc` |
+| `AI_MONTHLY_CELL_LIMIT` | Texts of one workspace that AI may draft or read in a calendar month (UTC). `0` turns both off. | no limit; `2000` in `wrangler.jsonc` |
 | `ANTHROPIC_BASE_URL` | Address of the Claude API, for a gateway or a test server | the Claude API |
 
 On a new server the first person to sign up needs no invitation; create that
@@ -139,8 +139,9 @@ language can ask Claude for a first draft of a missing translation, one tile
 from the Editor or every missing tile from the Strings board. Each draft sends
 the source text, its context, the length limit, the glossary terms found in the
 source and up to three approved translations of the same project to the Claude
-API, and nothing else; nothing is sent until someone presses a Draft with AI
-button. A draft is saved as To review and is never approved by the server. The
+API, and nothing else. A project can also draft its new texts by itself, and AI
+can read translations for spelling and grammar on the Checks page. Nothing is
+sent until someone asks for one of these. A draft is saved as To review and is never approved by the server. The
 key stays on the server: it is not sent to the browser and not written to logs.
 Usage is counted per workspace and month in the `ai_usage` table and shown in
 the project's Settings; the bill itself is on the Claude Console account that

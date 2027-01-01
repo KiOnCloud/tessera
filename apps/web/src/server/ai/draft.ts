@@ -1,7 +1,14 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { jsonSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/json-schema";
 import { blockingErrors, runChecks } from "@tessera/core/qa/index";
-import { type Message, show, type Untranslated, untranslated } from "~/i18n/text";
+import { type Message, type Untranslated, untranslated } from "~/i18n/text";
+import {
+  askClaude,
+  type ClaudeSettings,
+  explain,
+  isUnreadableAnswer,
+  openClaude,
+  type TokenUsage,
+} from "./claude";
 import {
   buildDraftDocument,
   type DraftRequest,
@@ -9,39 +16,11 @@ import {
   SYSTEM_PROMPT,
 } from "./prompt";
 
-export type ClaudeSettings = {
-  apiKey: string;
-  baseUrl?: string | undefined;
-  model: string;
-  fetch?: typeof fetch;
-};
-
-export type TokenUsage = { inputTokens: number; outputTokens: number };
-
 export type DraftOutcome =
   | { ok: true; text: string; usage: TokenUsage }
   | { ok: false; reason: Message | Untranslated; usage: TokenUsage };
 
-export type ClaudeFailureKind = "key" | "busy" | "request" | "unreachable";
-
-export class ClaudeFailure extends Error {
-  readonly kind: ClaudeFailureKind;
-  readonly shown: Message;
-  readonly usage: TokenUsage;
-
-  constructor(kind: ClaudeFailureKind, shown: Message, usage: TokenUsage) {
-    super(show("en", shown));
-    this.shown = shown;
-    this.name = "ClaudeFailure";
-    this.kind = kind;
-    this.usage = usage;
-  }
-}
-
 const ATTEMPTS = 2;
-const MAX_OUTPUT_TOKENS = 16_000;
-const REQUEST_TIMEOUT_MS = 60_000;
-const RATE_LIMIT_RETRIES = 3;
 
 const translationFormat = jsonSchemaOutputFormat({
   type: "object",
@@ -61,52 +40,21 @@ const STOPPED: Partial<Record<string, { unusable: Message; retry: boolean }>> = 
   },
 };
 
-function explain(error: unknown, usage: TokenUsage): ClaudeFailure | null {
-  if (
-    error instanceof Anthropic.AuthenticationError ||
-    error instanceof Anthropic.PermissionDeniedError
-  ) {
-    return new ClaudeFailure("key", { key: "ai.keyRejected" }, usage);
-  }
-  if (error instanceof Anthropic.RateLimitError) {
-    return new ClaudeFailure("busy", { key: "ai.busy" }, usage);
-  }
-  if (error instanceof Anthropic.APIConnectionError) {
-    return new ClaudeFailure("unreachable", { key: "ai.unreachable" }, usage);
-  }
-  if (error instanceof Anthropic.APIError) {
-    const status = error.status ?? 0;
-    return status >= 500
-      ? new ClaudeFailure("unreachable", { key: "ai.trouble" }, usage)
-      : new ClaudeFailure("request", { key: "ai.notAccepted", values: { status } }, usage);
-  }
-  return null;
-}
-
 async function ask(
-  client: Anthropic,
-  model: string,
+  client: ReturnType<typeof openClaude>,
+  settings: ClaudeSettings,
   request: DraftRequest,
   rejected: RejectedAttempt | undefined,
 ): Promise<{ reply: Reply; usage: TokenUsage }> {
-  const message = await client.messages.parse({
-    model,
-    max_tokens: MAX_OUTPUT_TOKENS,
+  const { answer, stopReason, usage } = await askClaude(client, settings, {
     system: SYSTEM_PROMPT,
-    messages: [{ role: "user", content: buildDraftDocument(request, rejected) }],
-    output_config: { effort: "medium", format: translationFormat },
+    document: buildDraftDocument(request, rejected),
+    format: translationFormat,
   });
-  const usage = {
-    inputTokens:
-      message.usage.input_tokens +
-      (message.usage.cache_creation_input_tokens ?? 0) +
-      (message.usage.cache_read_input_tokens ?? 0),
-    outputTokens: message.usage.output_tokens,
-  };
-  const stopped = STOPPED[message.stop_reason ?? ""];
+  const stopped = STOPPED[stopReason ?? ""];
   if (stopped !== undefined) return { reply: stopped, usage };
-  const text = message.parsed_output?.text ?? "";
-  if (message.stop_reason !== "end_turn" || text.trim() === "") {
+  const text = answer?.text ?? "";
+  if (stopReason !== "end_turn" || text.trim() === "") {
     return { reply: { unusable: { key: "ai.emptyReply" }, retry: true }, usage };
   }
   return { reply: { text }, usage };
@@ -116,13 +64,7 @@ export async function draftTranslation(
   settings: ClaudeSettings,
   request: DraftRequest,
 ): Promise<DraftOutcome> {
-  const client = new Anthropic({
-    apiKey: settings.apiKey,
-    baseURL: settings.baseUrl ?? null,
-    maxRetries: RATE_LIMIT_RETRIES,
-    timeout: REQUEST_TIMEOUT_MS,
-    ...(settings.fetch === undefined ? {} : { fetch: settings.fetch }),
-  });
+  const client = openClaude(settings);
   const usage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
   let rejected: RejectedAttempt | undefined;
   let withinRules: string | null = null;
@@ -131,11 +73,11 @@ export async function draftTranslation(
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     let answer: Awaited<ReturnType<typeof ask>>;
     try {
-      answer = await ask(client, settings.model, request, rejected);
+      answer = await ask(client, settings, request, rejected);
     } catch (error) {
       const failure = explain(error, usage);
       if (failure !== null) throw failure;
-      if (!(error instanceof Anthropic.AnthropicError)) throw error;
+      if (!isUnreadableAnswer(error)) throw error;
       reason = { key: "ai.wrongShape" };
       continue;
     }
