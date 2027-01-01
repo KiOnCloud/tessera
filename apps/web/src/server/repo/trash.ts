@@ -40,6 +40,24 @@ export async function listTrash(
   return { total: counted?.total ?? 0, keys };
 }
 
+export async function countTrashed(
+  db: Db,
+  target: Project,
+  keyIds: readonly string[],
+): Promise<number> {
+  const [counted] = await db
+    .select({ total: count() })
+    .from(stringKey)
+    .where(
+      and(
+        eq(stringKey.projectId, target.id),
+        isNotNull(stringKey.deletedAt),
+        inJson(stringKey.id, keyIds),
+      ),
+    );
+  return counted?.total ?? 0;
+}
+
 export async function restoreKeys(
   db: Db,
   target: Project,

@@ -1,6 +1,7 @@
 import type { ApiCommentRequest, ApiComments, ApiThread, ApiThreadSaid } from "@tessera/core/api";
 import { COMMENT_MAX_LENGTH, SOMEONE, WHOLE_STRING } from "@tessera/core/comments";
 import { unreadableCursor } from "./api-query";
+import type { Access } from "./authz";
 import { fields, flag, language, namespaceOf, oneOf, text } from "./input";
 import type { Db } from "./platform";
 import { listThreads, type Thread, type ThreadPlace } from "./repo/comments";
@@ -59,7 +60,7 @@ export async function readThreads(
   };
 }
 
-export async function saidByKey(talk: Talk, body: unknown): Promise<ApiThreadSaid> {
+export async function sayInThread(talk: Talk, body: unknown): Promise<ApiThreadSaid> {
   const given = fields(body) as Partial<Record<keyof ApiCommentRequest, unknown>>;
   const words = text(given.text, "field.comment", COMMENT_MAX_LENGTH);
   const at =
@@ -76,7 +77,12 @@ export async function saidByKey(talk: Talk, body: unknown): Promise<ApiThreadSai
   return { commentId, thread: asApi(thread) };
 }
 
-export async function openedByKey(talk: Talk, threadId: string, body: unknown): Promise<ApiThread> {
+export async function openOrClose(
+  talk: Talk,
+  threadId: string,
+  body: unknown,
+  access: Access,
+): Promise<ApiThread> {
   const closed = !flag(fields(body).open, "field.status");
-  return asApi(await setClosed(talk, { threadId, closed }, null));
+  return asApi(await setClosed(talk, { threadId, closed }, access));
 }

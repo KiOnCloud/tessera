@@ -189,13 +189,3 @@ export function translationPath({ translations, format }: FileConfig, lang: stri
   }
   return translations.replaceAll(LANG_SLOT, languageInPath(format, lang));
 }
-
-export function requireKey(context: Context): string {
-  const key = context.env[KEY_VARIABLE]?.trim();
-  if (key === undefined || key === "") {
-    throw new Failure(
-      `Set ${KEY_VARIABLE} to an API key of the project. Create one in the project's Settings, under API keys.`,
-    );
-  }
-  return key;
-}

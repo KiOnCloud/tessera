@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../db/schema";
 import { createBucketStorage } from "./bucket-storage";
 import type { Mailer, Platform } from "./index";
-import { createFetchOutbound } from "./outbound-fetch";
+import { createFetchOutbound, createFetchReader } from "./outbound-fetch";
 import { readSettings } from "./settings";
 
 const settings = readSettings({
@@ -41,6 +41,7 @@ export const platform: Platform = {
   mailer: createEmailSendingMailer(),
   storage: createBucketStorage(bindings.FILES),
   sendOutbound: createFetchOutbound(settings.webhookPrivateHosts),
+  readOutbound: createFetchReader([]),
   afterResponse: (task) => waitUntil(task),
   everyMinute: () => {},
 };

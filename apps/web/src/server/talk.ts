@@ -241,13 +241,13 @@ const mayClose = (access: Access, lang: string | null) =>
 export async function setClosed(
   talk: Talk,
   input: { threadId: string; closed: boolean },
-  access: Access | null,
+  access: Access,
 ): Promise<Thread> {
   const { db, project, by, now } = talk;
   const first = await findComment(db, project, input.threadId);
   if (first.threadId !== null) throw new Refusal(400, "refusal.closeTheThread");
-  const allowed = access === null || mayClose(access, first.lang);
-  if (!allowed && !wrote(talk, first)) throw new Refusal(403, "refusal.mayNotClose");
+  if (!mayClose(access, first.lang) && !wrote(talk, first))
+    throw new Refusal(403, "refusal.mayNotClose");
   if (input.closed !== (first.closedAt !== null)) {
     await runBatch(db, [
       closeThread(db, first.id, input.closed, by, now),

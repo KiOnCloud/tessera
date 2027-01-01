@@ -9,6 +9,7 @@ import {
 } from "@tessera/core/api";
 import { CHECK_IDS, GLOSSARY_KINDS } from "@tessera/core/qa/index";
 import type { Doer } from "./api-keys";
+import { allows, requireLanguage } from "./authz";
 import { fields, flag, language, oneOf, optionalText, text, textByLanguage } from "./input";
 import type { Db } from "./platform";
 import { ignoreFinding, reportFindingAgain } from "./repo/checks";
@@ -78,7 +79,9 @@ export async function changeFinding(
     detail: text(given.detail, "field.finding", DETAIL_LENGTH),
   };
   const ignored = flag(given.ignored, "field.ignored");
-  if (ignored) await ignoreFinding(db, target, at, { ...by, mayIgnoreErrors: true });
+  requireLanguage(by.access, at.lang);
+  const mayIgnoreErrors = allows(by.access, "edit");
+  if (ignored) await ignoreFinding(db, target, at, { ...by, mayIgnoreErrors });
   else await reportFindingAgain(db, target, at);
   return { ignored };
 }

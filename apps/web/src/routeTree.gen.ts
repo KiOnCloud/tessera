@@ -10,22 +10,34 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ConnectRouteImport } from './routes/connect'
+import { Route as DeviceRouteImport } from './routes/device'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as StopEmailsRouteImport } from './routes/stop-emails'
+import { Route as DotwellKnownOauthAuthorizationServerRouteImport } from './routes/[.]well-known/oauth-authorization-server'
+import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as OauthAuthorizeRouteImport } from './routes/oauth/authorize'
+import { Route as OauthRegisterRouteImport } from './routes/oauth/register'
+import { Route as OauthRevokeRouteImport } from './routes/oauth/revoke'
+import { Route as OauthTokenRouteImport } from './routes/oauth/token'
 import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password.$token'
+import { Route as DotwellKnownOauthProtectedResourceMcpRouteImport } from './routes/[.]well-known/oauth-protected-resource.mcp'
 import { Route as AppNCommentIdRouteImport } from './routes/_app/n.$commentId'
 import { Route as AppPSlugRouteImport } from './routes/_app/p.$slug'
 import { Route as AppProjectsNewRouteImport } from './routes/_app/projects.new'
 import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiV1InboxRouteImport } from './routes/api/v1/inbox'
 import { Route as ApiV1OpenapiDotjsonRouteImport } from './routes/api/v1/openapi[.]json'
+import { Route as ApiV1ProjectsRouteImport } from './routes/api/v1/projects'
 import { Route as AppPSlugIndexRouteImport } from './routes/_app/p.$slug/index'
 import { Route as AppPSlugActivityRouteImport } from './routes/_app/p.$slug/activity'
 import { Route as AppPSlugChecksRouteImport } from './routes/_app/p.$slug/checks'
@@ -36,6 +48,10 @@ import { Route as AppPSlugSettingsRouteImport } from './routes/_app/p.$slug/sett
 import { Route as AppPSlugStringsRouteImport } from './routes/_app/p.$slug/strings'
 import { Route as ApiPSlugExportRouteImport } from './routes/api/p.$slug.export'
 import { Route as ApiPSlugMemoryRouteImport } from './routes/api/p.$slug.memory'
+import { Route as ApiV1InboxReadRouteImport } from './routes/api/v1/inbox.read'
+import { Route as ApiV1LoginCollectRouteImport } from './routes/api/v1/login/collect'
+import { Route as ApiV1LoginEndRouteImport } from './routes/api/v1/login/end'
+import { Route as ApiV1LoginStartRouteImport } from './routes/api/v1/login/start'
 import { Route as ApiV1ProjectsIdBulkRouteImport } from './routes/api/v1/projects.$id.bulk'
 import { Route as ApiV1ProjectsIdChecksRouteImport } from './routes/api/v1/projects.$id.checks'
 import { Route as ApiV1ProjectsIdCommentsRouteImport } from './routes/api/v1/projects.$id.comments'
@@ -64,9 +80,24 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeviceRoute = DeviceRouteImport.update({
+  id: '/device',
+  path: '/device',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -84,6 +115,18 @@ const StopEmailsRoute = StopEmailsRouteImport.update({
   path: '/stop-emails',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownOauthAuthorizationServerRoute =
+  DotwellKnownOauthAuthorizationServerRouteImport.update({
+    id: '/.well-known/oauth-authorization-server',
+    path: '/.well-known/oauth-authorization-server',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DotwellKnownOauthProtectedResourceRoute =
+  DotwellKnownOauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -109,11 +152,37 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OauthAuthorizeRoute = OauthAuthorizeRouteImport.update({
+  id: '/oauth/authorize',
+  path: '/oauth/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthRegisterRoute = OauthRegisterRouteImport.update({
+  id: '/oauth/register',
+  path: '/oauth/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthRevokeRoute = OauthRevokeRouteImport.update({
+  id: '/oauth/revoke',
+  path: '/oauth/revoke',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthTokenRoute = OauthTokenRouteImport.update({
+  id: '/oauth/token',
+  path: '/oauth/token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordTokenRoute = ResetPasswordTokenRouteImport.update({
   id: '/reset-password/$token',
   path: '/reset-password/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownOauthProtectedResourceMcpRoute =
+  DotwellKnownOauthProtectedResourceMcpRouteImport.update({
+    id: '/mcp',
+    path: '/mcp',
+    getParentRoute: () => DotwellKnownOauthProtectedResourceRoute,
+  } as any)
 const AppNCommentIdRoute = AppNCommentIdRouteImport.update({
   id: '/n/$commentId',
   path: '/n/$commentId',
@@ -139,9 +208,19 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1InboxRoute = ApiV1InboxRouteImport.update({
+  id: '/api/v1/inbox',
+  path: '/api/v1/inbox',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1OpenapiDotjsonRoute = ApiV1OpenapiDotjsonRouteImport.update({
   id: '/api/v1/openapi.json',
   path: '/api/v1/openapi.json',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ProjectsRoute = ApiV1ProjectsRouteImport.update({
+  id: '/api/v1/projects',
+  path: '/api/v1/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppPSlugIndexRoute = AppPSlugIndexRouteImport.update({
@@ -194,71 +273,91 @@ const ApiPSlugMemoryRoute = ApiPSlugMemoryRouteImport.update({
   path: '/api/p/$slug/memory',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiV1ProjectsIdBulkRoute = ApiV1ProjectsIdBulkRouteImport.update({
-  id: '/api/v1/projects/$id/bulk',
-  path: '/api/v1/projects/$id/bulk',
+const ApiV1InboxReadRoute = ApiV1InboxReadRouteImport.update({
+  id: '/read',
+  path: '/read',
+  getParentRoute: () => ApiV1InboxRoute,
+} as any)
+const ApiV1LoginCollectRoute = ApiV1LoginCollectRouteImport.update({
+  id: '/api/v1/login/collect',
+  path: '/api/v1/login/collect',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1LoginEndRoute = ApiV1LoginEndRouteImport.update({
+  id: '/api/v1/login/end',
+  path: '/api/v1/login/end',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1LoginStartRoute = ApiV1LoginStartRouteImport.update({
+  id: '/api/v1/login/start',
+  path: '/api/v1/login/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ProjectsIdBulkRoute = ApiV1ProjectsIdBulkRouteImport.update({
+  id: '/$id/bulk',
+  path: '/$id/bulk',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
 const ApiV1ProjectsIdChecksRoute = ApiV1ProjectsIdChecksRouteImport.update({
-  id: '/api/v1/projects/$id/checks',
-  path: '/api/v1/projects/$id/checks',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id/checks',
+  path: '/$id/checks',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
 const ApiV1ProjectsIdCommentsRoute = ApiV1ProjectsIdCommentsRouteImport.update({
-  id: '/api/v1/projects/$id/comments',
-  path: '/api/v1/projects/$id/comments',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id/comments',
+  path: '/$id/comments',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
 const ApiV1ProjectsIdEntriesRoute = ApiV1ProjectsIdEntriesRouteImport.update({
-  id: '/api/v1/projects/$id/entries',
-  path: '/api/v1/projects/$id/entries',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id/entries',
+  path: '/$id/entries',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
 const ApiV1ProjectsIdExportRoute = ApiV1ProjectsIdExportRouteImport.update({
-  id: '/api/v1/projects/$id/export',
-  path: '/api/v1/projects/$id/export',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id/export',
+  path: '/$id/export',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
 const ApiV1ProjectsIdGlossaryRoute = ApiV1ProjectsIdGlossaryRouteImport.update({
-  id: '/api/v1/projects/$id/glossary',
-  path: '/api/v1/projects/$id/glossary',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id/glossary',
+  path: '/$id/glossary',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
 const ApiV1ProjectsIdImportRoute = ApiV1ProjectsIdImportRouteImport.update({
-  id: '/api/v1/projects/$id/import',
-  path: '/api/v1/projects/$id/import',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id/import',
+  path: '/$id/import',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
 const ApiV1ProjectsIdKeysRoute = ApiV1ProjectsIdKeysRouteImport.update({
-  id: '/api/v1/projects/$id/keys',
-  path: '/api/v1/projects/$id/keys',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id/keys',
+  path: '/$id/keys',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
 const ApiV1ProjectsIdMemoryRoute = ApiV1ProjectsIdMemoryRouteImport.update({
-  id: '/api/v1/projects/$id/memory',
-  path: '/api/v1/projects/$id/memory',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id/memory',
+  path: '/$id/memory',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
 const ApiV1ProjectsIdOperationsRoute =
   ApiV1ProjectsIdOperationsRouteImport.update({
-    id: '/api/v1/projects/$id/operations',
-    path: '/api/v1/projects/$id/operations',
-    getParentRoute: () => rootRouteImport,
+    id: '/$id/operations',
+    path: '/$id/operations',
+    getParentRoute: () => ApiV1ProjectsRoute,
   } as any)
 const ApiV1ProjectsIdStatusRoute = ApiV1ProjectsIdStatusRouteImport.update({
-  id: '/api/v1/projects/$id/status',
-  path: '/api/v1/projects/$id/status',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id/status',
+  path: '/$id/status',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
 const ApiV1ProjectsIdTagsRoute = ApiV1ProjectsIdTagsRouteImport.update({
-  id: '/api/v1/projects/$id/tags',
-  path: '/api/v1/projects/$id/tags',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id/tags',
+  path: '/$id/tags',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
 const ApiV1ProjectsIdTrashRoute = ApiV1ProjectsIdTrashRouteImport.update({
-  id: '/api/v1/projects/$id/trash',
-  path: '/api/v1/projects/$id/trash',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id/trash',
+  path: '/$id/trash',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
 const ApiV1ProjectsIdChecksIgnoredRoute =
   ApiV1ProjectsIdChecksIgnoredRouteImport.update({
@@ -323,21 +422,33 @@ const ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/connect': typeof ConnectRoute
+  '/device': typeof DeviceRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/mcp': typeof McpRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/stop-emails': typeof StopEmailsRoute
+  '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/account': typeof AppAccountRoute
   '/team': typeof AppTeamRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/register': typeof OauthRegisterRoute
+  '/oauth/revoke': typeof OauthRevokeRoute
+  '/oauth/token': typeof OauthTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
+  '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/n/$commentId': typeof AppNCommentIdRoute
   '/p/$slug': typeof AppPSlugRouteWithChildren
   '/projects/new': typeof AppProjectsNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/inbox': typeof ApiV1InboxRouteWithChildren
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/api/v1/projects': typeof ApiV1ProjectsRouteWithChildren
   '/p/$slug/activity': typeof AppPSlugActivityRoute
   '/p/$slug/checks': typeof AppPSlugChecksRoute
   '/p/$slug/files': typeof AppPSlugFilesRoute
@@ -347,6 +458,10 @@ export interface FileRoutesByFullPath {
   '/p/$slug/strings': typeof AppPSlugStringsRoute
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
   '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
+  '/api/v1/inbox/read': typeof ApiV1InboxReadRoute
+  '/api/v1/login/collect': typeof ApiV1LoginCollectRoute
+  '/api/v1/login/end': typeof ApiV1LoginEndRoute
+  '/api/v1/login/start': typeof ApiV1LoginStartRoute
   '/p/$slug/': typeof AppPSlugIndexRoute
   '/api/v1/projects/$id/bulk': typeof ApiV1ProjectsIdBulkRoute
   '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRouteWithChildren
@@ -373,21 +488,33 @@ export interface FileRoutesByFullPath {
   '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute
 }
 export interface FileRoutesByTo {
+  '/connect': typeof ConnectRoute
+  '/device': typeof DeviceRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/mcp': typeof McpRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/stop-emails': typeof StopEmailsRoute
+  '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/account': typeof AppAccountRoute
   '/team': typeof AppTeamRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/register': typeof OauthRegisterRoute
+  '/oauth/revoke': typeof OauthRevokeRoute
+  '/oauth/token': typeof OauthTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/': typeof AppIndexRoute
+  '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/n/$commentId': typeof AppNCommentIdRoute
   '/projects/new': typeof AppProjectsNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/inbox': typeof ApiV1InboxRouteWithChildren
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/api/v1/projects': typeof ApiV1ProjectsRouteWithChildren
   '/p/$slug/activity': typeof AppPSlugActivityRoute
   '/p/$slug/checks': typeof AppPSlugChecksRoute
   '/p/$slug/files': typeof AppPSlugFilesRoute
@@ -397,6 +524,10 @@ export interface FileRoutesByTo {
   '/p/$slug/strings': typeof AppPSlugStringsRoute
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
   '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
+  '/api/v1/inbox/read': typeof ApiV1InboxReadRoute
+  '/api/v1/login/collect': typeof ApiV1LoginCollectRoute
+  '/api/v1/login/end': typeof ApiV1LoginEndRoute
+  '/api/v1/login/start': typeof ApiV1LoginStartRoute
   '/p/$slug': typeof AppPSlugIndexRoute
   '/api/v1/projects/$id/bulk': typeof ApiV1ProjectsIdBulkRoute
   '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRouteWithChildren
@@ -425,22 +556,34 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/connect': typeof ConnectRoute
+  '/device': typeof DeviceRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/mcp': typeof McpRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/stop-emails': typeof StopEmailsRoute
+  '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/_app/account': typeof AppAccountRoute
   '/_app/team': typeof AppTeamRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/register': typeof OauthRegisterRoute
+  '/oauth/revoke': typeof OauthRevokeRoute
+  '/oauth/token': typeof OauthTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/_app/n/$commentId': typeof AppNCommentIdRoute
   '/_app/p/$slug': typeof AppPSlugRouteWithChildren
   '/_app/projects/new': typeof AppProjectsNewRoute
   '/_app/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/inbox': typeof ApiV1InboxRouteWithChildren
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/api/v1/projects': typeof ApiV1ProjectsRouteWithChildren
   '/_app/p/$slug/activity': typeof AppPSlugActivityRoute
   '/_app/p/$slug/checks': typeof AppPSlugChecksRoute
   '/_app/p/$slug/files': typeof AppPSlugFilesRoute
@@ -450,6 +593,10 @@ export interface FileRoutesById {
   '/_app/p/$slug/strings': typeof AppPSlugStringsRoute
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
   '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
+  '/api/v1/inbox/read': typeof ApiV1InboxReadRoute
+  '/api/v1/login/collect': typeof ApiV1LoginCollectRoute
+  '/api/v1/login/end': typeof ApiV1LoginEndRoute
+  '/api/v1/login/start': typeof ApiV1LoginStartRoute
   '/_app/p/$slug/': typeof AppPSlugIndexRoute
   '/api/v1/projects/$id/bulk': typeof ApiV1ProjectsIdBulkRoute
   '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRouteWithChildren
@@ -479,21 +626,33 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/connect'
+    | '/device'
     | '/forgot-password'
+    | '/mcp'
     | '/sign-in'
     | '/sign-up'
     | '/stop-emails'
+    | '/.well-known/oauth-authorization-server'
+    | '/.well-known/oauth-protected-resource'
     | '/account'
     | '/team'
     | '/api/health'
     | '/invite/$token'
+    | '/oauth/authorize'
+    | '/oauth/register'
+    | '/oauth/revoke'
+    | '/oauth/token'
     | '/reset-password/$token'
+    | '/.well-known/oauth-protected-resource/mcp'
     | '/n/$commentId'
     | '/p/$slug'
     | '/projects/new'
     | '/workspaces/new'
     | '/api/auth/$'
+    | '/api/v1/inbox'
     | '/api/v1/openapi.json'
+    | '/api/v1/projects'
     | '/p/$slug/activity'
     | '/p/$slug/checks'
     | '/p/$slug/files'
@@ -503,6 +662,10 @@ export interface FileRouteTypes {
     | '/p/$slug/strings'
     | '/api/p/$slug/export'
     | '/api/p/$slug/memory'
+    | '/api/v1/inbox/read'
+    | '/api/v1/login/collect'
+    | '/api/v1/login/end'
+    | '/api/v1/login/start'
     | '/p/$slug/'
     | '/api/v1/projects/$id/bulk'
     | '/api/v1/projects/$id/checks'
@@ -529,21 +692,33 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/connect'
+    | '/device'
     | '/forgot-password'
+    | '/mcp'
     | '/sign-in'
     | '/sign-up'
     | '/stop-emails'
+    | '/.well-known/oauth-authorization-server'
+    | '/.well-known/oauth-protected-resource'
     | '/account'
     | '/team'
     | '/api/health'
     | '/invite/$token'
+    | '/oauth/authorize'
+    | '/oauth/register'
+    | '/oauth/revoke'
+    | '/oauth/token'
     | '/reset-password/$token'
     | '/'
+    | '/.well-known/oauth-protected-resource/mcp'
     | '/n/$commentId'
     | '/projects/new'
     | '/workspaces/new'
     | '/api/auth/$'
+    | '/api/v1/inbox'
     | '/api/v1/openapi.json'
+    | '/api/v1/projects'
     | '/p/$slug/activity'
     | '/p/$slug/checks'
     | '/p/$slug/files'
@@ -553,6 +728,10 @@ export interface FileRouteTypes {
     | '/p/$slug/strings'
     | '/api/p/$slug/export'
     | '/api/p/$slug/memory'
+    | '/api/v1/inbox/read'
+    | '/api/v1/login/collect'
+    | '/api/v1/login/end'
+    | '/api/v1/login/start'
     | '/p/$slug'
     | '/api/v1/projects/$id/bulk'
     | '/api/v1/projects/$id/checks'
@@ -580,22 +759,34 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/connect'
+    | '/device'
     | '/forgot-password'
+    | '/mcp'
     | '/sign-in'
     | '/sign-up'
     | '/stop-emails'
+    | '/.well-known/oauth-authorization-server'
+    | '/.well-known/oauth-protected-resource'
     | '/_app/account'
     | '/_app/team'
     | '/api/health'
     | '/invite/$token'
+    | '/oauth/authorize'
+    | '/oauth/register'
+    | '/oauth/revoke'
+    | '/oauth/token'
     | '/reset-password/$token'
     | '/_app/'
+    | '/.well-known/oauth-protected-resource/mcp'
     | '/_app/n/$commentId'
     | '/_app/p/$slug'
     | '/_app/projects/new'
     | '/_app/workspaces/new'
     | '/api/auth/$'
+    | '/api/v1/inbox'
     | '/api/v1/openapi.json'
+    | '/api/v1/projects'
     | '/_app/p/$slug/activity'
     | '/_app/p/$slug/checks'
     | '/_app/p/$slug/files'
@@ -605,6 +796,10 @@ export interface FileRouteTypes {
     | '/_app/p/$slug/strings'
     | '/api/p/$slug/export'
     | '/api/p/$slug/memory'
+    | '/api/v1/inbox/read'
+    | '/api/v1/login/collect'
+    | '/api/v1/login/end'
+    | '/api/v1/login/start'
     | '/_app/p/$slug/'
     | '/api/v1/projects/$id/bulk'
     | '/api/v1/projects/$id/checks'
@@ -633,30 +828,31 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  ConnectRoute: typeof ConnectRoute
+  DeviceRoute: typeof DeviceRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  McpRoute: typeof McpRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   StopEmailsRoute: typeof StopEmailsRoute
+  DotwellKnownOauthAuthorizationServerRoute: typeof DotwellKnownOauthAuthorizationServerRoute
+  DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  OauthAuthorizeRoute: typeof OauthAuthorizeRoute
+  OauthRegisterRoute: typeof OauthRegisterRoute
+  OauthRevokeRoute: typeof OauthRevokeRoute
+  OauthTokenRoute: typeof OauthTokenRoute
   ResetPasswordTokenRoute: typeof ResetPasswordTokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiV1InboxRoute: typeof ApiV1InboxRouteWithChildren
   ApiV1OpenapiDotjsonRoute: typeof ApiV1OpenapiDotjsonRoute
+  ApiV1ProjectsRoute: typeof ApiV1ProjectsRouteWithChildren
   ApiPSlugExportRoute: typeof ApiPSlugExportRoute
   ApiPSlugMemoryRoute: typeof ApiPSlugMemoryRoute
-  ApiV1ProjectsIdBulkRoute: typeof ApiV1ProjectsIdBulkRoute
-  ApiV1ProjectsIdChecksRoute: typeof ApiV1ProjectsIdChecksRouteWithChildren
-  ApiV1ProjectsIdCommentsRoute: typeof ApiV1ProjectsIdCommentsRouteWithChildren
-  ApiV1ProjectsIdEntriesRoute: typeof ApiV1ProjectsIdEntriesRoute
-  ApiV1ProjectsIdExportRoute: typeof ApiV1ProjectsIdExportRoute
-  ApiV1ProjectsIdGlossaryRoute: typeof ApiV1ProjectsIdGlossaryRouteWithChildren
-  ApiV1ProjectsIdImportRoute: typeof ApiV1ProjectsIdImportRoute
-  ApiV1ProjectsIdKeysRoute: typeof ApiV1ProjectsIdKeysRouteWithChildren
-  ApiV1ProjectsIdMemoryRoute: typeof ApiV1ProjectsIdMemoryRoute
-  ApiV1ProjectsIdOperationsRoute: typeof ApiV1ProjectsIdOperationsRouteWithChildren
-  ApiV1ProjectsIdStatusRoute: typeof ApiV1ProjectsIdStatusRoute
-  ApiV1ProjectsIdTagsRoute: typeof ApiV1ProjectsIdTagsRoute
-  ApiV1ProjectsIdTrashRoute: typeof ApiV1ProjectsIdTrashRouteWithChildren
+  ApiV1LoginCollectRoute: typeof ApiV1LoginCollectRoute
+  ApiV1LoginEndRoute: typeof ApiV1LoginEndRoute
+  ApiV1LoginStartRoute: typeof ApiV1LoginStartRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -668,11 +864,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/device': {
+      id: '/device'
+      path: '/device'
+      fullPath: '/device'
+      preLoaderRoute: typeof DeviceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/forgot-password': {
       id: '/forgot-password'
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -694,6 +911,20 @@ declare module '@tanstack/react-router' {
       path: '/stop-emails'
       fullPath: '/stop-emails'
       preLoaderRoute: typeof StopEmailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-authorization-server': {
+      id: '/.well-known/oauth-authorization-server'
+      path: '/.well-known/oauth-authorization-server'
+      fullPath: '/.well-known/oauth-authorization-server'
+      preLoaderRoute: typeof DotwellKnownOauthAuthorizationServerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof DotwellKnownOauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -731,12 +962,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oauth/authorize': {
+      id: '/oauth/authorize'
+      path: '/oauth/authorize'
+      fullPath: '/oauth/authorize'
+      preLoaderRoute: typeof OauthAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/register': {
+      id: '/oauth/register'
+      path: '/oauth/register'
+      fullPath: '/oauth/register'
+      preLoaderRoute: typeof OauthRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/revoke': {
+      id: '/oauth/revoke'
+      path: '/oauth/revoke'
+      fullPath: '/oauth/revoke'
+      preLoaderRoute: typeof OauthRevokeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/token': {
+      id: '/oauth/token'
+      path: '/oauth/token'
+      fullPath: '/oauth/token'
+      preLoaderRoute: typeof OauthTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password/$token': {
       id: '/reset-password/$token'
       path: '/reset-password/$token'
       fullPath: '/reset-password/$token'
       preLoaderRoute: typeof ResetPasswordTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource/mcp': {
+      id: '/.well-known/oauth-protected-resource/mcp'
+      path: '/mcp'
+      fullPath: '/.well-known/oauth-protected-resource/mcp'
+      preLoaderRoute: typeof DotwellKnownOauthProtectedResourceMcpRouteImport
+      parentRoute: typeof DotwellKnownOauthProtectedResourceRoute
     }
     '/_app/n/$commentId': {
       id: '/_app/n/$commentId'
@@ -773,11 +1039,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/inbox': {
+      id: '/api/v1/inbox'
+      path: '/api/v1/inbox'
+      fullPath: '/api/v1/inbox'
+      preLoaderRoute: typeof ApiV1InboxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/openapi.json': {
       id: '/api/v1/openapi.json'
       path: '/api/v1/openapi.json'
       fullPath: '/api/v1/openapi.json'
       preLoaderRoute: typeof ApiV1OpenapiDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/projects': {
+      id: '/api/v1/projects'
+      path: '/api/v1/projects'
+      fullPath: '/api/v1/projects'
+      preLoaderRoute: typeof ApiV1ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/p/$slug/': {
@@ -850,96 +1130,124 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPSlugMemoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/inbox/read': {
+      id: '/api/v1/inbox/read'
+      path: '/read'
+      fullPath: '/api/v1/inbox/read'
+      preLoaderRoute: typeof ApiV1InboxReadRouteImport
+      parentRoute: typeof ApiV1InboxRoute
+    }
+    '/api/v1/login/collect': {
+      id: '/api/v1/login/collect'
+      path: '/api/v1/login/collect'
+      fullPath: '/api/v1/login/collect'
+      preLoaderRoute: typeof ApiV1LoginCollectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/login/end': {
+      id: '/api/v1/login/end'
+      path: '/api/v1/login/end'
+      fullPath: '/api/v1/login/end'
+      preLoaderRoute: typeof ApiV1LoginEndRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/login/start': {
+      id: '/api/v1/login/start'
+      path: '/api/v1/login/start'
+      fullPath: '/api/v1/login/start'
+      preLoaderRoute: typeof ApiV1LoginStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/projects/$id/bulk': {
       id: '/api/v1/projects/$id/bulk'
-      path: '/api/v1/projects/$id/bulk'
+      path: '/$id/bulk'
       fullPath: '/api/v1/projects/$id/bulk'
       preLoaderRoute: typeof ApiV1ProjectsIdBulkRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/checks': {
       id: '/api/v1/projects/$id/checks'
-      path: '/api/v1/projects/$id/checks'
+      path: '/$id/checks'
       fullPath: '/api/v1/projects/$id/checks'
       preLoaderRoute: typeof ApiV1ProjectsIdChecksRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/comments': {
       id: '/api/v1/projects/$id/comments'
-      path: '/api/v1/projects/$id/comments'
+      path: '/$id/comments'
       fullPath: '/api/v1/projects/$id/comments'
       preLoaderRoute: typeof ApiV1ProjectsIdCommentsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/entries': {
       id: '/api/v1/projects/$id/entries'
-      path: '/api/v1/projects/$id/entries'
+      path: '/$id/entries'
       fullPath: '/api/v1/projects/$id/entries'
       preLoaderRoute: typeof ApiV1ProjectsIdEntriesRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/export': {
       id: '/api/v1/projects/$id/export'
-      path: '/api/v1/projects/$id/export'
+      path: '/$id/export'
       fullPath: '/api/v1/projects/$id/export'
       preLoaderRoute: typeof ApiV1ProjectsIdExportRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/glossary': {
       id: '/api/v1/projects/$id/glossary'
-      path: '/api/v1/projects/$id/glossary'
+      path: '/$id/glossary'
       fullPath: '/api/v1/projects/$id/glossary'
       preLoaderRoute: typeof ApiV1ProjectsIdGlossaryRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/import': {
       id: '/api/v1/projects/$id/import'
-      path: '/api/v1/projects/$id/import'
+      path: '/$id/import'
       fullPath: '/api/v1/projects/$id/import'
       preLoaderRoute: typeof ApiV1ProjectsIdImportRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/keys': {
       id: '/api/v1/projects/$id/keys'
-      path: '/api/v1/projects/$id/keys'
+      path: '/$id/keys'
       fullPath: '/api/v1/projects/$id/keys'
       preLoaderRoute: typeof ApiV1ProjectsIdKeysRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/memory': {
       id: '/api/v1/projects/$id/memory'
-      path: '/api/v1/projects/$id/memory'
+      path: '/$id/memory'
       fullPath: '/api/v1/projects/$id/memory'
       preLoaderRoute: typeof ApiV1ProjectsIdMemoryRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/operations': {
       id: '/api/v1/projects/$id/operations'
-      path: '/api/v1/projects/$id/operations'
+      path: '/$id/operations'
       fullPath: '/api/v1/projects/$id/operations'
       preLoaderRoute: typeof ApiV1ProjectsIdOperationsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/status': {
       id: '/api/v1/projects/$id/status'
-      path: '/api/v1/projects/$id/status'
+      path: '/$id/status'
       fullPath: '/api/v1/projects/$id/status'
       preLoaderRoute: typeof ApiV1ProjectsIdStatusRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/tags': {
       id: '/api/v1/projects/$id/tags'
-      path: '/api/v1/projects/$id/tags'
+      path: '/$id/tags'
       fullPath: '/api/v1/projects/$id/tags'
       preLoaderRoute: typeof ApiV1ProjectsIdTagsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/trash': {
       id: '/api/v1/projects/$id/trash'
-      path: '/api/v1/projects/$id/trash'
+      path: '/$id/trash'
       fullPath: '/api/v1/projects/$id/trash'
       preLoaderRoute: typeof ApiV1ProjectsIdTrashRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/checks/ignored': {
       id: '/api/v1/projects/$id/checks/ignored'
@@ -1062,6 +1370,33 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface DotwellKnownOauthProtectedResourceRouteChildren {
+  DotwellKnownOauthProtectedResourceMcpRoute: typeof DotwellKnownOauthProtectedResourceMcpRoute
+}
+
+const DotwellKnownOauthProtectedResourceRouteChildren: DotwellKnownOauthProtectedResourceRouteChildren =
+  {
+    DotwellKnownOauthProtectedResourceMcpRoute:
+      DotwellKnownOauthProtectedResourceMcpRoute,
+  }
+
+const DotwellKnownOauthProtectedResourceRouteWithChildren =
+  DotwellKnownOauthProtectedResourceRoute._addFileChildren(
+    DotwellKnownOauthProtectedResourceRouteChildren,
+  )
+
+interface ApiV1InboxRouteChildren {
+  ApiV1InboxReadRoute: typeof ApiV1InboxReadRoute
+}
+
+const ApiV1InboxRouteChildren: ApiV1InboxRouteChildren = {
+  ApiV1InboxReadRoute: ApiV1InboxReadRoute,
+}
+
+const ApiV1InboxRouteWithChildren = ApiV1InboxRoute._addFileChildren(
+  ApiV1InboxRouteChildren,
+)
+
 interface ApiV1ProjectsIdChecksRouteChildren {
   ApiV1ProjectsIdChecksIgnoredRoute: typeof ApiV1ProjectsIdChecksIgnoredRoute
 }
@@ -1175,19 +1510,23 @@ const ApiV1ProjectsIdTrashRouteChildren: ApiV1ProjectsIdTrashRouteChildren = {
 const ApiV1ProjectsIdTrashRouteWithChildren =
   ApiV1ProjectsIdTrashRoute._addFileChildren(ApiV1ProjectsIdTrashRouteChildren)
 
-const rootRouteChildren: RootRouteChildren = {
-  AppRoute: AppRouteWithChildren,
-  ForgotPasswordRoute: ForgotPasswordRoute,
-  SignInRoute: SignInRoute,
-  SignUpRoute: SignUpRoute,
-  StopEmailsRoute: StopEmailsRoute,
-  ApiHealthRoute: ApiHealthRoute,
-  InviteTokenRoute: InviteTokenRoute,
-  ResetPasswordTokenRoute: ResetPasswordTokenRoute,
-  ApiAuthSplatRoute: ApiAuthSplatRoute,
-  ApiV1OpenapiDotjsonRoute: ApiV1OpenapiDotjsonRoute,
-  ApiPSlugExportRoute: ApiPSlugExportRoute,
-  ApiPSlugMemoryRoute: ApiPSlugMemoryRoute,
+interface ApiV1ProjectsRouteChildren {
+  ApiV1ProjectsIdBulkRoute: typeof ApiV1ProjectsIdBulkRoute
+  ApiV1ProjectsIdChecksRoute: typeof ApiV1ProjectsIdChecksRouteWithChildren
+  ApiV1ProjectsIdCommentsRoute: typeof ApiV1ProjectsIdCommentsRouteWithChildren
+  ApiV1ProjectsIdEntriesRoute: typeof ApiV1ProjectsIdEntriesRoute
+  ApiV1ProjectsIdExportRoute: typeof ApiV1ProjectsIdExportRoute
+  ApiV1ProjectsIdGlossaryRoute: typeof ApiV1ProjectsIdGlossaryRouteWithChildren
+  ApiV1ProjectsIdImportRoute: typeof ApiV1ProjectsIdImportRoute
+  ApiV1ProjectsIdKeysRoute: typeof ApiV1ProjectsIdKeysRouteWithChildren
+  ApiV1ProjectsIdMemoryRoute: typeof ApiV1ProjectsIdMemoryRoute
+  ApiV1ProjectsIdOperationsRoute: typeof ApiV1ProjectsIdOperationsRouteWithChildren
+  ApiV1ProjectsIdStatusRoute: typeof ApiV1ProjectsIdStatusRoute
+  ApiV1ProjectsIdTagsRoute: typeof ApiV1ProjectsIdTagsRoute
+  ApiV1ProjectsIdTrashRoute: typeof ApiV1ProjectsIdTrashRouteWithChildren
+}
+
+const ApiV1ProjectsRouteChildren: ApiV1ProjectsRouteChildren = {
   ApiV1ProjectsIdBulkRoute: ApiV1ProjectsIdBulkRoute,
   ApiV1ProjectsIdChecksRoute: ApiV1ProjectsIdChecksRouteWithChildren,
   ApiV1ProjectsIdCommentsRoute: ApiV1ProjectsIdCommentsRouteWithChildren,
@@ -1201,6 +1540,41 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1ProjectsIdStatusRoute: ApiV1ProjectsIdStatusRoute,
   ApiV1ProjectsIdTagsRoute: ApiV1ProjectsIdTagsRoute,
   ApiV1ProjectsIdTrashRoute: ApiV1ProjectsIdTrashRouteWithChildren,
+}
+
+const ApiV1ProjectsRouteWithChildren = ApiV1ProjectsRoute._addFileChildren(
+  ApiV1ProjectsRouteChildren,
+)
+
+const rootRouteChildren: RootRouteChildren = {
+  AppRoute: AppRouteWithChildren,
+  ConnectRoute: ConnectRoute,
+  DeviceRoute: DeviceRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  McpRoute: McpRoute,
+  SignInRoute: SignInRoute,
+  SignUpRoute: SignUpRoute,
+  StopEmailsRoute: StopEmailsRoute,
+  DotwellKnownOauthAuthorizationServerRoute:
+    DotwellKnownOauthAuthorizationServerRoute,
+  DotwellKnownOauthProtectedResourceRoute:
+    DotwellKnownOauthProtectedResourceRouteWithChildren,
+  ApiHealthRoute: ApiHealthRoute,
+  InviteTokenRoute: InviteTokenRoute,
+  OauthAuthorizeRoute: OauthAuthorizeRoute,
+  OauthRegisterRoute: OauthRegisterRoute,
+  OauthRevokeRoute: OauthRevokeRoute,
+  OauthTokenRoute: OauthTokenRoute,
+  ResetPasswordTokenRoute: ResetPasswordTokenRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiV1InboxRoute: ApiV1InboxRouteWithChildren,
+  ApiV1OpenapiDotjsonRoute: ApiV1OpenapiDotjsonRoute,
+  ApiV1ProjectsRoute: ApiV1ProjectsRouteWithChildren,
+  ApiPSlugExportRoute: ApiPSlugExportRoute,
+  ApiPSlugMemoryRoute: ApiPSlugMemoryRoute,
+  ApiV1LoginCollectRoute: ApiV1LoginCollectRoute,
+  ApiV1LoginEndRoute: ApiV1LoginEndRoute,
+  ApiV1LoginStartRoute: ApiV1LoginStartRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

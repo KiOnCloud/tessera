@@ -22,6 +22,7 @@ export type ApiEndpoint = {
   id: string;
   method: ApiMethod;
   path: string;
+  outsideProject?: true;
   group: string;
   scopes: readonly ApiScope[];
   summary: string;
@@ -31,7 +32,11 @@ export type ApiEndpoint = {
   answer: ApiAnswer;
 };
 
-export const API_BASE = "/api/v1/projects/{project}";
+const API_ROOT = "/api/v1";
+export const API_BASE = `${API_ROOT}/projects/{project}`;
+
+export const pathOf = ({ path, outsideProject }: ApiEndpoint): string =>
+  `${outsideProject === true ? API_ROOT : API_BASE}${path}`;
 
 export const PATH_PARAMETERS: Readonly<Record<string, string>> = {
   project: "The project's address name or its id",
@@ -85,6 +90,7 @@ const KEYS = "Keys and translations";
 const MANY = "Many strings at once";
 const QUALITY = "Checks, glossary and memory";
 const COMMENTS = "Comments";
+const PERSONAL = "Projects and inbox";
 
 export const API_ENDPOINTS: readonly ApiEndpoint[] = [
   {
@@ -460,5 +466,38 @@ export const API_ENDPOINTS: readonly ApiEndpoint[] = [
     summary: "Close a thread, or open it again",
     body: schemas.threadChange,
     answer: ok(schemas.thread, "The thread as it is now"),
+  },
+  {
+    id: "listProjects",
+    method: "GET",
+    path: "/projects",
+    outsideProject: true,
+    group: PERSONAL,
+    scopes: read,
+    summary: "The projects the key or the login opens",
+    answer: ok(schemas.projects, "The projects, and what the caller may do in each"),
+  },
+  {
+    id: "readInbox",
+    method: "GET",
+    path: "/inbox",
+    outsideProject: true,
+    group: PERSONAL,
+    scopes: read,
+    summary: "The latest notifications of the person who logged in",
+    note: "An API key has no inbox.",
+    answer: ok(schemas.inbox, "Up to 30, newest first"),
+  },
+  {
+    id: "markInboxRead",
+    method: "POST",
+    path: "/inbox/read",
+    outsideProject: true,
+    group: PERSONAL,
+    scopes: read,
+    summary: "Mark notifications as read",
+    note: "An API key has no inbox.",
+    body: schemas.inboxReadRequest,
+    answer: ok(schemas.inboxRead, "Up to when everything is read"),
   },
 ];

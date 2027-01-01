@@ -6,7 +6,7 @@ import { platform } from "~/server/platform";
 export const Route = createFileRoute("/api/v1/projects/$id/trash")({
   server: {
     handlers: {
-      GET: guardedKeyRoute("operation.list", async ({ project }) =>
+      GET: guardedKeyRoute("trash.list", async ({ project }) =>
         Response.json(await readTrash(platform.db, project)),
       ),
     },

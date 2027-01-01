@@ -1,3 +1,4 @@
+import { PERMISSIONS, type Permission } from "@tessera/core/permissions";
 import { type TextValues, untranslated } from "~/i18n/text";
 import type { Feature } from "./features";
 import { type Shown, ShownError } from "./shown-error";
@@ -5,8 +6,7 @@ import { type Shown, ShownError } from "./shown-error";
 export const ROLES = ["owner", "developer", "translator"] as const;
 export type Role = (typeof ROLES)[number];
 
-export const PERMISSIONS = ["view", "translate", "review", "edit", "manage"] as const;
-export type Permission = (typeof PERMISSIONS)[number];
+export { PERMISSIONS, type Permission };
 
 export const KEY_SCOPES = ["read", "write", "translate"] as const;
 export type KeyScope = (typeof KEY_SCOPES)[number];
@@ -14,7 +14,7 @@ export type KeyScope = (typeof KEY_SCOPES)[number];
 export type Access = { permission: Permission; languages: readonly string[] | null };
 
 type Rule = { feature?: Feature } & (
-  | { scope: "account" }
+  | { scope: "account"; keys?: readonly KeyScope[] }
   | { scope: "workspace"; roles: readonly Role[] }
   | {
       scope: "project";
@@ -28,8 +28,12 @@ export const RULES = {
   "account.signOut": { scope: "account" },
   "account.update": { scope: "account" },
   "account.delete": { scope: "account" },
-  "notification.list": { scope: "account" },
-  "notification.update": { scope: "account" },
+  "notification.list": { scope: "account", keys: ["read"] },
+  "notification.update": { scope: "account", keys: ["read"] },
+  "connection.list": { scope: "account" },
+  "connection.approve": { scope: "account" },
+  "connection.end": { scope: "account", keys: KEY_SCOPES },
+  "project.list": { scope: "account", keys: ["read"] },
   "workspace.create": { scope: "account" },
   "workspace.switch": { scope: "account" },
   "invitation.accept": { scope: "account" },
@@ -53,6 +57,7 @@ export const RULES = {
   "key.purge": { scope: "project", needs: "edit", keys: ["write"] },
   "translation.bulk": { scope: "project", needs: "translate", keys: ["write", "translate"] },
   "operation.list": { scope: "project", needs: "view", keys: ["read"] },
+  "trash.list": { scope: "project", needs: "edit", keys: ["read"] },
   "operation.undo": { scope: "project", needs: "translate", keys: ["write"] },
   "translation.save": { scope: "project", needs: "translate", keys: ["write", "translate"] },
   "translation.approve": { scope: "project", needs: "review", keys: ["write", "translate"] },
@@ -118,7 +123,7 @@ export const isRole = isOneOf(ROLES);
 export const isPermission = isOneOf(PERMISSIONS);
 export const isKeyScope = isOneOf(KEY_SCOPES);
 
-const EVERYTHING: Access = { permission: "manage", languages: null };
+export const EVERYTHING: Access = { permission: "manage", languages: null };
 
 const rank = (permission: Permission) => PERMISSIONS.indexOf(permission);
 
@@ -160,7 +165,7 @@ export function requireLanguage(
     : permissionRefused(access, needed);
 }
 
-const permissionRefused = (access: Access, needed: Permission) =>
+export const permissionRefused = (access: Access, needed: Permission) =>
   new AuthzError(403, "refusal.needsPermission", {
     held: { key: `permissionName.${access.permission}` },
     needed: { key: `permissionName.${needed}` },
@@ -214,8 +219,17 @@ export function authorizeInProject(action: ProjectAction, role: Role, access: Ac
   throw allows(access, needs) ? roleRefused(role, action) : permissionRefused(access, needs);
 }
 
-export function authorizeKey(action: ProjectAction, scopes: readonly KeyScope[]): void {
-  const rule: Extract<Rule, { scope: "project" }> = RULES[action];
+export type KeyAction = {
+  [A in Action]: (typeof RULES)[A] extends { keys: readonly KeyScope[] } ? A : never;
+}[Action];
+
+export const scopesFor = (action: KeyAction): readonly KeyScope[] => RULES[action].keys;
+
+export function authorizeKey(
+  action: ProjectAction | AccountAction,
+  scopes: readonly KeyScope[],
+): void {
+  const rule: Exclude<Rule, { scope: "workspace" }> = RULES[action];
   if (rule.keys === undefined) {
     throw new AuthzError(403, untranslated(`An API key is not allowed to do this (${action}).`));
   }
@@ -227,7 +241,7 @@ export function requireScope(held: readonly KeyScope[], anyOf: readonly KeyScope
   throw new AuthzError(
     403,
     untranslated(
-      `This API key may ${held.join(" and ")}, and this takes the scope ${anyOf.join(" or ")}. Create a key with that scope in the project's settings.`,
+      `This API key or connection may ${held.join(" and ")}, and this takes the scope ${anyOf.join(" or ")}. Create a key with that scope in the project's settings, or connect again and allow it.`,
     ),
   );
 }

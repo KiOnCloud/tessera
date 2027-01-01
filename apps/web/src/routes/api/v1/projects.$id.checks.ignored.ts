@@ -7,13 +7,8 @@ import { readJson } from "~/server/request-body";
 export const Route = createFileRoute("/api/v1/projects/$id/checks/ignored")({
   server: {
     handlers: {
-      POST: guardedKeyRoute("check.ignore", async ({ request, project }) =>
-        Response.json(
-          await changeFinding(platform.db, project, await readJson(request), {
-            actorId: null,
-            now: new Date(),
-          }),
-        ),
+      POST: guardedKeyRoute("check.ignore", async ({ request, project, by }) =>
+        Response.json(await changeFinding(platform.db, project, await readJson(request), by)),
       ),
     },
   },

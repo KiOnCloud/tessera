@@ -8,6 +8,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { open, signedIn } from "./helpers";
 
 const LONG_SCENARIO_MS = 180_000;
+const NEEDS_A_PERSON = ["login", "logout", "inbox", "mcp"];
 const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const cliBundle = join(repositoryRoot, "packages", "cli", "dist", "tessera.mjs");
 
@@ -124,7 +125,7 @@ test("a developer creates an API key and syncs a repository with the tessera com
 
   const noKey = await tessera(["status"], "");
   expect(noKey.code).toBe(1);
-  expect(noKey.err).toContain("Set TESSERA_API_KEY");
+  expect(noKey.err).toContain("or set TESSERA_API_KEY");
   const wrongKey = await tessera(["status"], `${key.slice(0, -1)}${key.endsWith("A") ? "B" : "A"}`);
   expect(wrongKey.code).toBe(1);
   expect(wrongKey.err).toContain("This API key is not valid. It may have been revoked.");
@@ -206,9 +207,7 @@ test("a developer creates an API key and syncs a repository with the tessera com
   expect(Number(limited?.headers.get("retry-after"))).toBeLessThanOrEqual(60);
   expect(await limited?.text()).toMatch(/^\{"error":"Too many requests with this API key\./);
   const throttled = await runTessera(repository, ["status"], burst, /Trying again/);
-  expect(throttled.err).toMatch(
-    /^Too many requests with this API key\. Trying again in \d+ seconds\.\n$/,
-  );
+  expect(throttled.err).toMatch(/^Too many requests\. Trying again in \d+ seconds\.\n$/);
   expect(throttled.out).toBe("");
   expect((await api("status", key)).status).toBe(200);
 
@@ -232,10 +231,13 @@ test("every tessera command in docs/cli.md runs against the server", async ({
 }) => {
   test.setTimeout(LONG_SCENARIO_MS);
   const server = baseURL ?? "";
-  const documented = (await readFile(join(repositoryRoot, "docs", "cli.md"), "utf8"))
+  const every = (await readFile(join(repositoryRoot, "docs", "cli.md"), "utf8"))
     .split(/\r?\n/)
     .filter((line) => line.startsWith("npx tessera "))
     .map((line) => line.replace("http://localhost:3000", server));
+  const needsPerson = (line: string) => NEEDS_A_PERSON.some((name) => line.includes(` ${name}`));
+  expect(every.filter(needsPerson)).toHaveLength(NEEDS_A_PERSON.length);
+  const documented = every.filter((line) => !needsPerson(line));
   expect(documented.join("\n")).not.toMatch(/["'$`\\]/);
   for (const command of ["init", "push", "pull", "status", "check", "comments", "memory"]) {
     expect(documented.some((line) => line.startsWith(`npx tessera ${command}`))).toBe(true);

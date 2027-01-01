@@ -10,14 +10,10 @@ export const Route = createFileRoute("/api/v1/projects/$id/keys")({
       GET: guardedKeyRoute("string.list", async ({ request, project }) =>
         Response.json(await readKeys(platform.db, project, new URL(request.url).searchParams)),
       ),
-      POST: guardedKeyRoute("key.create", async ({ request, project }) =>
-        Response.json(
-          await addKey(platform.db, project, await readJson(request), {
-            actorId: null,
-            now: new Date(),
-          }),
-          { status: 201 },
-        ),
+      POST: guardedKeyRoute("key.create", async ({ request, project, by }) =>
+        Response.json(await addKey(platform.db, project, await readJson(request), by), {
+          status: 201,
+        }),
       ),
     },
   },

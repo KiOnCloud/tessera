@@ -98,6 +98,16 @@ addresses, where clouds keep the credentials of a machine, are never allowed.
 The signing secrets are stored encrypted with `BETTER_AUTH_SECRET`. When you
 change it, make each webhook again.
 
+### AI agents and logins
+
+AI agents connect at `/mcp` and terminals with `tessera login`. Both need
+`APP_URL` to be the address people use, because it is part of every sign-in. Use
+`https` for it on anything but your own computer: most agents refuse to
+sign in otherwise. An app may name itself with the address of a document, which the
+server then reads from the public internet; it never reads one from a private
+address, and `WEBHOOK_PRIVATE_HOSTS` does not change that. No setting turns
+agents on, and none of this needs a Claude API key.
+
 ### AI draft
 
 With `ANTHROPIC_API_KEY` set, a draft sends the source text, its context and

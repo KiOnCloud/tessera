@@ -425,11 +425,12 @@ async function planTranslations(
 function translationPreview(
   notes: FileNotes,
   diff: TranslationDiff,
-  options: TranslationOptions,
+  { lang, status }: TranslationOptions,
 ): TranslationPreview {
   return {
     ...notes,
-    ...options,
+    lang,
+    status,
     kind: "translation",
     added: sample(diff.added),
     changed: sample(diff.changed),

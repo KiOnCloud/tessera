@@ -1,6 +1,6 @@
-import { API_BASE, API_ENDPOINTS, type ApiEndpoint } from "@tessera/core/api-contract";
+import { API_ENDPOINTS, pathOf } from "@tessera/core/api-contract";
 import { expect, test } from "vitest";
-import { type KeyScope, type ProjectAction, RULES } from "./authz";
+import { type KeyAction, scopesFor } from "./authz";
 
 const files = import.meta.glob<string>("../routes/api/v1/*.ts", {
   query: "?raw",
@@ -10,24 +10,19 @@ const files = import.meta.glob<string>("../routes/api/v1/*.ts", {
 
 const nameless = (path: string) => path.replace(/\$\w+|\{\w+\}/g, "{}");
 
-const keysOf = (action: string): readonly KeyScope[] => {
-  const rule = RULES[action as ProjectAction];
-  return "keys" in rule ? rule.keys : [];
-};
-
 const served = Object.values(files).flatMap((source) => {
   const path = /createFileRoute\(\s*"([^"]+)"/.exec(source)?.[1] ?? "";
-  return [...source.matchAll(/([A-Z]+): guardedKeyRoute\(\s*"([^"]+)"/g)].map(
+  return [...source.matchAll(/([A-Z]+): guarded(?:Key|Caller)Route\(\s*"([^"]+)"/g)].map(
     ([, method, action = ""]) => ({
       request: `${method} ${nameless(path)}`,
-      scopes: [...keysOf(action)].sort(),
+      scopes: [...scopesFor(action as KeyAction)].sort(),
     }),
   );
 });
 
-const described = API_ENDPOINTS.map(({ method, path, scopes }: ApiEndpoint) => ({
-  request: `${method} ${nameless(`${API_BASE}${path}`)}`,
-  scopes: [...scopes].sort(),
+const described = API_ENDPOINTS.map((endpoint) => ({
+  request: `${endpoint.method} ${nameless(pathOf(endpoint))}`,
+  scopes: [...endpoint.scopes].sort(),
 }));
 
 const byRequest = (a: { request: string }, b: { request: string }) =>

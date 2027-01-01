@@ -1,4 +1,4 @@
-import { API_BASE, API_ENDPOINTS, type ApiEndpoint, PATH_PARAMETERS } from "./api-contract";
+import { API_ENDPOINTS, type ApiEndpoint, PATH_PARAMETERS, pathOf } from "./api-contract";
 import * as schemas from "./api-schemas";
 import type { AnySchema, JsonSchema } from "./json-schema";
 import { WEBHOOK_DATA, webhookBody } from "./webhook-schemas";
@@ -34,8 +34,8 @@ export type OpenApiDocument = {
 
 const ERRORS = {
   400: "The request cannot be read or cannot be done as asked",
-  401: "There is no API key, or it is not valid",
-  403: "The API key may not do this, or belongs to another project",
+  401: "There is no API key or login, or it is not valid",
+  403: "The caller may not do this, or the API key belongs to another project",
   404: "There is no such thing in this project",
   409: "It does not fit what is there",
   422: "A check found an error in the text",
@@ -79,9 +79,9 @@ function operationOf(endpoint: ApiEndpoint): Operation {
     operationId: endpoint.id,
     tags: [endpoint.group],
     summary: endpoint.summary,
-    description: [endpoint.note, `The API key needs: ${mays}.`].filter(Boolean).join(" "),
+    description: [endpoint.note, `The API key or login needs: ${mays}.`].filter(Boolean).join(" "),
     parameters: [
-      ...pathParameters(`${API_BASE}${endpoint.path}`),
+      ...pathParameters(pathOf(endpoint)),
       ...(endpoint.query ?? []).map(({ name, description, schema, required = false }) => ({
         name,
         in: "query",
@@ -106,7 +106,7 @@ function operationOf(endpoint: ApiEndpoint): Operation {
 function pathsOf(endpoints: readonly ApiEndpoint[]) {
   const paths: Record<string, Record<string, Operation>> = {};
   for (const endpoint of endpoints) {
-    const path = `${API_BASE}${endpoint.path}`;
+    const path = pathOf(endpoint);
     paths[path] = { ...paths[path], [endpoint.method.toLowerCase()]: operationOf(endpoint) };
   }
   return paths;
@@ -158,7 +158,7 @@ export function openApiDocument(origin: string): OpenApiDocument {
       title: "Tessera API",
       version: "1",
       description:
-        "Read and change the strings of one project. Make an API key in the project's settings.",
+        "Read and change the strings of a project. Make an API key in the project's settings, or log in with the tessera command.",
     },
     servers: [{ url: origin }],
     tags: groups.map((name) => ({ name })),

@@ -642,3 +642,95 @@ export const webhookDelivery = sqliteTable(
     index("webhook_delivery_created_idx").on(table.createdAt),
   ],
 );
+
+export const connectedClient = sqliteTable(
+  "connected_client",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind", { enum: ["registered", "document"] }).notNull(),
+    name: text("name").notNull(),
+    redirectUris: text("redirect_uris", { mode: "json" }).$type<string[]>().notNull(),
+    secretHash: text("secret_hash"),
+    checkedAt: timestamp("checked_at").notNull(),
+    lastUsedAt: timestamp("last_used_at").notNull(),
+  },
+  (table) => [index("connected_client_last_used_at_idx").on(table.lastUsedAt)],
+);
+
+export const connectionRequest = sqliteTable(
+  "connection_request",
+  {
+    idHash: text("id_hash").primaryKey(),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => connectedClient.id, { onDelete: "cascade" }),
+    redirectUri: text("redirect_uri").notNull(),
+    scopes: text("scopes", { mode: "json" }).$type<KeyScope[]>().notNull(),
+    state: text("state"),
+    codeChallenge: text("code_challenge").notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+  },
+  (table) => [index("connection_request_expires_at_idx").on(table.expiresAt)],
+);
+
+export const connection = sqliteTable(
+  "connection",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    clientId: text("client_id").references(() => connectedClient.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    scopes: text("scopes", { mode: "json" }).$type<KeyScope[]>().notNull(),
+    createdAt: timestamp("created_at").notNull(),
+    lastUsedAt: timestamp("last_used_at"),
+  },
+  (table) => [
+    index("connection_user_idx").on(table.userId),
+    index("connection_client_idx").on(table.clientId),
+  ],
+);
+
+export const CONNECTION_TOKEN_KINDS = ["code", "access", "refresh", "command"] as const;
+export type ConnectionTokenKind = (typeof CONNECTION_TOKEN_KINDS)[number];
+
+export const connectionToken = sqliteTable(
+  "connection_token",
+  {
+    hash: text("hash").primaryKey(),
+    connectionId: text("connection_id")
+      .notNull()
+      .references(() => connection.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: CONNECTION_TOKEN_KINDS }).notNull(),
+    redirectUri: text("redirect_uri"),
+    codeChallenge: text("code_challenge"),
+    expiresAt: timestamp("expires_at").notNull(),
+    spentAt: timestamp("spent_at"),
+    spentBy: text("spent_by"),
+  },
+  (table) => [
+    index("connection_token_connection_idx").on(table.connectionId),
+    index("connection_token_expires_at_idx").on(table.expiresAt),
+  ],
+);
+
+export const deviceLogin = sqliteTable(
+  "device_login",
+  {
+    deviceHash: text("device_hash").primaryKey(),
+    userCode: text("user_code").notNull().unique(),
+    name: text("name").notNull(),
+    scopes: text("scopes", { mode: "json" }).$type<KeyScope[]>().notNull(),
+    status: text("status", { enum: ["pending", "approved", "denied"] })
+      .notNull()
+      .default("pending"),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    workspaceId: text("workspace_id").references(() => workspace.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at").notNull(),
+  },
+  (table) => [index("device_login_expires_at_idx").on(table.expiresAt)],
+);

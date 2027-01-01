@@ -1,6 +1,6 @@
 import type { FormatId } from "@tessera/core/formats/types";
 import { describe, expect, test } from "vitest";
-import { checkUrl, parseConfig, requireKey, serializeConfig, translationPath } from "./config";
+import { checkUrl, parseConfig, serializeConfig, translationPath } from "./config";
 
 const config = {
   url: "https://tessera.example.com",
@@ -9,15 +9,6 @@ const config = {
   source: "locales/en.json",
   translations: "locales/{lang}.json",
 } as const;
-
-const context = (env: Record<string, string | undefined>) => ({
-  cwd: ".",
-  env,
-  fetch,
-  sleep: async () => {},
-  out: () => {},
-  err: () => {},
-});
 
 describe("tessera.config.json", () => {
   test("what init writes is what the other commands read", () => {
@@ -129,11 +120,5 @@ describe("the server address and the key", () => {
   test("an address needs a scheme", () => {
     expect(checkUrl("https://t.example.com//", "--url")).toBe("https://t.example.com");
     expect(() => checkUrl("localhost:3000", "--url")).toThrow("--url must be the address");
-  });
-
-  test("the key comes from the environment and nowhere else", () => {
-    expect(requireKey(context({ TESSERA_API_KEY: " tsr_abc " }))).toBe("tsr_abc");
-    expect(() => requireKey(context({}))).toThrow("Set TESSERA_API_KEY");
-    expect(() => requireKey(context({ TESSERA_API_KEY: "  " }))).toThrow("Set TESSERA_API_KEY");
   });
 });

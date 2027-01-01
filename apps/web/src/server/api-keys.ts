@@ -17,6 +17,7 @@ import {
 } from "@tessera/core/api";
 import { TILE_STATUSES, TRANSLATION_STATUSES } from "@tessera/core/status";
 import { listed, readCursor, writeCursor } from "./api-query";
+import { type Access, requireLanguage } from "./authz";
 import {
   fields,
   language,
@@ -52,7 +53,7 @@ import { listTags, replaceKeyTags } from "./repo/tags";
 
 const SUGGESTIONS = 5;
 
-export type Doer = { actorId: string | null; now: Date };
+export type Doer = { actorId: string | null; access: Access; now: Date };
 type Given<Body> = Partial<Record<keyof Body, unknown>>;
 
 const asApi = (row: StringRow): ApiKeyEntry => ({
@@ -180,6 +181,7 @@ export async function writeTranslation(
   const given: Given<ApiTranslationRequest> = fields(body);
   const status = oneOf(given.status, TRANSLATION_STATUSES, "field.status");
   const tile = { keyId: at.keyId, lang: language(at.lang, "field.language") };
+  requireLanguage(by.access, tile.lang, status === "approved" ? "review" : "translate");
   const words =
     given.text === undefined ? undefined : plainText(given.text, "field.translation", TEXT_LENGTH);
   const saved =

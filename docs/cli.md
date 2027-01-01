@@ -5,8 +5,8 @@ project. It sends the source file up, writes the translations back, and tells a
 pipeline how much of each language is approved. It works the same against the
 hosted service and against a server you run yourself.
 
-It needs Node.js 24.15 or newer and an API key of the project. The commands
-below use `http://localhost:3000`, the address of a server started with
+It needs Node.js 24.15 or newer, and a login or an API key of the project. The
+commands below use `http://localhost:3000`, the address of a server started with
 `pnpm --filter @tessera/web start`; use the address of your own server instead.
 
 ## Install
@@ -26,15 +26,35 @@ path to it. `npx tessera` then runs the command.
 The package is under the [PolyForm Noncommercial License 1.0.0](../LICENSE),
 for noncommercial use only, and carries its `LICENSE` file.
 
+## Log in
+
+On your own computer, log in once:
+
+```sh
+npx tessera login --url http://localhost:3000
+```
+
+It shows a page and a code. Open the page, compare the code, and choose what the
+terminal may do. From then on every command works as you, in the projects you can
+open in the workspace you chose, with no more rights than you have. Inside a repository that is
+set up, `--url` is not needed.
+
+The login is kept in `~/.config/tessera/logins.json`, which only you can read.
+It ends after 90 days without use, when you run `tessera logout`, or when you
+disconnect it on your account page.
+
+Pushing and pulling files takes the right to edit keys and files. A pipeline
+uses an API key instead.
+
 ## Set up a repository
 
-1. In the project's **Settings**, under **API keys**, a person who
+1. Log in as above, or use an API key, as a pipeline does. In the project's **Settings**, under **API keys**, a person who
    manages the project creates a key. It is shown once. A key works for that one
    project, within its scopes: `read` for `pull`, `status` and `check`, `write`
    for `push`, and `translate` for a job that may send translations but never
    the source. Revoking it stops it at once.
-2. Give the key to the shell or the pipeline as `TESSERA_API_KEY`. It is read
-   from the environment only, and a key written into the config file is
+2. Give a key to the shell or the pipeline as `TESSERA_API_KEY`. It goes before a
+   login. It is read from the environment only, and a key written into the config file is
    refused, so it cannot end up in the repository.
 3. Write the config file:
 
@@ -204,7 +224,7 @@ npx tessera comments
 
 Lists the open [comments](feature-map.md#comments-and-notifications) on the
 strings of the project, the newest thread first, with the id of each thread.
-People appear as "someone": an API key does not see the names of members.
+People appear as "someone": the command does not see the names of members.
 
 ```sh
 npx tessera comments --lang vi --all
@@ -218,7 +238,8 @@ npx tessera comments add cart.empty --lang vi Is this about the basket or the or
 
 Asks something about a string, in one language or, without `--lang`, about the
 string itself. `--namespace` picks another file of the project than `default`.
-The comment carries the name of the API key and notifies the people who can edit
+The comment is yours after a login and carries the name of an API key otherwise.
+It notifies the people who can edit
 the project. An `@name` in it stays plain text.
 
 `tessera comments answer <thread> <text>` answers in a thread,
@@ -244,14 +265,41 @@ Adds the translations of a TMX file to the memory and counts the entries it
 left out. It changes no string; the texts are suggested in the Editor and fill
 keys that are added later.
 
+### inbox
+
+```sh
+npx tessera inbox
+```
+
+Shows the comments that are new for you, in all projects of the workspace. `--all` shows
+those you have read too, and `--read` marks what it shows as read. It needs a
+login: an API key has no inbox.
+
+### mcp
+
+```sh
+npx tessera mcp
+```
+
+Passes the messages of an AI agent on to the server. An agent starts it itself;
+[mcp.md](mcp.md) says how.
+
+### logout
+
+```sh
+npx tessera logout
+```
+
+Ends the login of this terminal on the server and forgets it.
+
 ### Another server
 
-`push`, `pull` and `status` take `--url <address>` to use a server other than
+Every command but `init` takes `--url <address>` to use a server other than
 the one in the config file, for example a staging server.
 
 ### Too many requests
 
-A server takes 120 requests a minute from one key. When a command reaches that,
+A server takes 120 requests a minute from one key or login. When a command reaches that,
 it says so, waits as long as the server asks and goes on. It gives up after
 waiting three times.
 

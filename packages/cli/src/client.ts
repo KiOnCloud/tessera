@@ -5,6 +5,9 @@ import {
   type ApiEntries,
   type ApiImport,
   type ApiImportRequest,
+  type ApiInbox,
+  type ApiLogin,
+  type ApiLoginState,
   type ApiMemoryImport,
   type ApiMemoryImportRequest,
   type ApiStatus,
@@ -16,11 +19,12 @@ import {
 import type { FormatId } from "@tessera/core/formats/types";
 import { CONFIG_FILE, KEY_VARIABLE } from "./config";
 import { Failure } from "./context";
+import type { Credential } from "./logins";
 
 export type ClientSettings = {
   url: string;
   project: string;
-  apiKey: string;
+  credential: Credential | null;
   fetch: typeof fetch;
   sleep: (milliseconds: number) => Promise<void>;
   onWait: (seconds: number) => void;
@@ -40,6 +44,11 @@ export type Client = {
   comments(query: CommentsQuery): Promise<ApiComments>;
   comment(said: ApiCommentRequest): Promise<ApiThreadSaid>;
   openThread(threadId: string, open: boolean): Promise<ApiThread>;
+  inbox(): Promise<ApiInbox>;
+  markInboxRead(upTo: string): Promise<void>;
+  startLogin(name: string): Promise<ApiLogin>;
+  collectLogin(device: string): Promise<ApiLoginState>;
+  endLogin(): Promise<void>;
 };
 
 const TIMEOUT_MS = 60_000;
@@ -47,10 +56,18 @@ const TOO_MANY_REQUESTS = 429;
 const MOST_WAITS = 3;
 const LONGEST_WAIT_SECONDS = 60;
 
-const advice: Record<number, string> = {
-  401: ` Create a key in the project's Settings and set ${KEY_VARIABLE} to it.`,
-  403: ` Check "project" in ${CONFIG_FILE}: a key works for the one project it was created in.`,
+const ADVICE: Record<Credential["kind"], Record<number, string>> = {
+  key: {
+    401: ` Create a key in the project's Settings and set ${KEY_VARIABLE} to it.`,
+    403: ` Check "project" in ${CONFIG_FILE}: a key works for the one project it was created in.`,
+  },
+  login: {
+    401: " Run tessera login again.",
+    404: ` Check "project" in ${CONFIG_FILE}, and that you chose its workspace when you logged in.`,
+  },
 };
+
+const UNAUTHORIZED = 401;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -78,7 +95,12 @@ export function createClient(settings: ClientSettings): Client {
     try {
       return await settings.fetch(`${settings.url}${path}`, {
         ...init,
-        headers: { ...init.headers, authorization: `Bearer ${settings.apiKey}` },
+        headers: {
+          ...init.headers,
+          ...(settings.credential === null
+            ? {}
+            : { authorization: `Bearer ${settings.credential.token}` }),
+        },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (error) {
@@ -104,6 +126,7 @@ export function createClient(settings: ClientSettings): Client {
     if (response.ok) return response;
     const reason = reasonOf(await response.text());
     if (reason === null) throw notTessera(response.status);
+    const advice = settings.credential === null ? {} : ADVICE[settings.credential.kind];
     throw new Failure(`${reason}${advice[response.status] ?? ""}`);
   }
 
@@ -214,6 +237,30 @@ export function createClient(settings: ClientSettings): Client {
       const body = await sendJson("PATCH", path, { open });
       if (!isRecord(body) || !Array.isArray(body.comments)) throw notTessera(200);
       return body as ApiThread;
+    },
+    async inbox() {
+      const body = await json(await request("/api/v1/inbox", { method: "GET" }));
+      if (!isRecord(body) || !Array.isArray(body.notifications)) throw notTessera(200);
+      return body as ApiInbox;
+    },
+    async markInboxRead(upTo) {
+      await sendJson("POST", "/api/v1/inbox/read", { upTo });
+    },
+    async startLogin(name) {
+      const body = await sendJson("POST", "/api/v1/login/start", { name });
+      if (!isRecord(body) || typeof body.device !== "string" || typeof body.page !== "string") {
+        throw notTessera(200);
+      }
+      return body as ApiLogin;
+    },
+    async collectLogin(device) {
+      const body = await sendJson("POST", "/api/v1/login/collect", { device });
+      if (!isRecord(body) || typeof body.status !== "string") throw notTessera(200);
+      return body as ApiLoginState;
+    },
+    async endLogin() {
+      const response = await send("/api/v1/login/end", { method: "POST" });
+      if (!response.ok && response.status !== UNAUTHORIZED) throw notTessera(response.status);
     },
   };
 }

@@ -18,7 +18,7 @@ import { type AccountEnd, deleteAccount, readAccountEnd } from "../repo/deletion
 import { listWorkspacesOf, type WorkspaceSummary } from "../repo/members";
 import { listWaysIn, PASSWORD, saveLocaleOf } from "../repo/people";
 import { listOpenProjects, type Project } from "../repo/projects";
-import { auth, team } from "../request";
+import { auth, siteOrigin, team } from "../request";
 import { providersOn } from "../sign-in-providers";
 import { describeInvite, type InviteSummary, switchWorkspace } from "../team";
 
@@ -57,6 +57,10 @@ export const getAppContext = createServerFn({ method: "GET" }).handler(
       };
     },
   ),
+);
+
+export const getSiteOriginFn = createServerFn({ method: "GET" }).handler(
+  guarded("connection.list", async () => siteOrigin()),
 );
 
 export type SignInOptions = {

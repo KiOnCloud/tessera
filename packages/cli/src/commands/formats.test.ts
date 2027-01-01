@@ -215,7 +215,7 @@ test("a server that asks to wait gets the request again after that time", async 
   expect(answer.code).toBe(0);
   expect(waits).toEqual([30_000, 30_000]);
   expect(answer.err.split("\n")).toEqual([
-    "Too many requests with this API key. Trying again in 30 seconds.",
-    "Too many requests with this API key. Trying again in 30 seconds.",
+    "Too many requests. Trying again in 30 seconds.",
+    "Too many requests. Trying again in 30 seconds.",
   ]);
 });

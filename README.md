@@ -160,6 +160,12 @@ client of that API; [docs/cli.md](docs/cli.md) describes it. To build it:
 pnpm --filter @tessera/cli run build   # writes packages/cli/dist/tessera.mjs
 ```
 
+### AI agents
+
+An AI agent works with a server at `/mcp`, after a person approves it in the
+browser or with an API key. [docs/mcp.md](docs/mcp.md) describes how to connect
+one and what it may do.
+
 ### Browser tests
 
 ```sh

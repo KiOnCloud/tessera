@@ -7,7 +7,7 @@ import { createTransport } from "nodemailer";
 import * as schema from "../db/schema";
 import { createDirectoryStorage } from "./directory-storage";
 import type { Mailer, Platform } from "./index";
-import { createNodeOutbound } from "./outbound-node";
+import { createNodeOutbound, createNodeReader } from "./outbound-node";
 import { readSettings } from "./settings";
 import { backUpBeforeMigrating } from "./sqlite-backup";
 
@@ -46,6 +46,7 @@ export const platform: Platform = {
   mailer: createSmtpMailer(),
   storage: createDirectoryStorage(storageFolder),
   sendOutbound: createNodeOutbound(settings.webhookPrivateHosts),
+  readOutbound: createNodeReader([]),
   afterResponse: (task) => {
     task.catch(() => {
       console.error("background task failed");

@@ -179,7 +179,23 @@ export const readThreadUpdate = (db: Db, userId: string, threadId: string, now: 
     .set({ readAt: now })
     .where(and(eq(notification.userId, userId), isNull(notification.readAt), inThread(threadId)));
 
-export async function readEverything(db: Db, userId: string, upTo: Date, now: Date): Promise<void> {
+const saidInWorkspace = (db: Db, workspaceId: string) =>
+  inArray(
+    notification.commentId,
+    db
+      .select({ id: comment.id })
+      .from(comment)
+      .innerJoin(project, eq(project.id, comment.projectId))
+      .where(eq(project.workspaceId, workspaceId)),
+  );
+
+export async function readEverything(
+  db: Db,
+  userId: string,
+  upTo: Date,
+  now: Date,
+  workspaceId?: string,
+): Promise<void> {
   await db
     .update(notification)
     .set({ readAt: now })
@@ -188,6 +204,7 @@ export async function readEverything(db: Db, userId: string, upTo: Date, now: Da
         eq(notification.userId, userId),
         isNull(notification.readAt),
         lte(notification.createdAt, upTo),
+        workspaceId === undefined ? undefined : saidInWorkspace(db, workspaceId),
       ),
     );
 }
@@ -226,7 +243,10 @@ export type NotificationView = {
   by: Speaker;
   parts: ShownPart[];
   project: string;
+  slug: string;
+  threadId: string;
   key: string;
+  namespace: string;
   lang: string | null;
   createdAt: Date;
   read: boolean;
@@ -245,7 +265,9 @@ async function readNotifications(
       createdAt: notification.createdAt,
       readAt: notification.readAt,
       project: project.name,
+      slug: project.slug,
       key: stringKey.name,
+      namespace: stringKey.namespace,
     })
     .from(notification)
     .innerJoin(comment, eq(comment.id, notification.commentId))
@@ -261,6 +283,7 @@ async function readNotifications(
   return rows.map(({ comment: about, readAt, ...row }) => ({
     ...row,
     commentId: about.id,
+    threadId: about.threadId ?? about.id,
     lang: about.lang,
     by: speakerOf({ id: about.authorId, key: about.authorKey }, names),
     parts: shownParts(about.text, names, userId),
@@ -268,8 +291,17 @@ async function readNotifications(
   }));
 }
 
-export const listNotifications = (db: Db, userId: string): Promise<NotificationView[]> =>
-  readNotifications(db, userId, undefined, SHOWN_AT_ONCE);
+export const listNotifications = (
+  db: Db,
+  userId: string,
+  workspaceId?: string,
+): Promise<NotificationView[]> =>
+  readNotifications(
+    db,
+    userId,
+    workspaceId === undefined ? undefined : eq(project.workspaceId, workspaceId),
+    SHOWN_AT_ONCE,
+  );
 
 export type CommentAddress = {
   workspaceId: string;

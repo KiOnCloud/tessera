@@ -1,6 +1,6 @@
 import { createTestDbBefore } from "tessera:test-db";
 import { expect, test } from "vitest";
-import { createProjectFixture, later, now } from "../../../test/project-fixture";
+import { createProjectFixture, later, now, programAt } from "../../../test/project-fixture";
 import { exportFile, importFile, readStatus } from "../api-v1";
 import { stringKey } from "../db/schema";
 import type { Db } from "../platform";
@@ -33,7 +33,7 @@ const pushed = (
     },
     none,
     full,
-    now,
+    programAt(now),
   );
 
 const named = async (db: Db, project: Project, namespace?: string) =>
@@ -66,7 +66,7 @@ test("files of a project hold the same key name without touching each other", as
     },
     none,
     full,
-    now,
+    programAt(now),
   );
   const exported = (query: Record<string, string>) =>
     exportFile(db, project, new URLSearchParams({ lang: "vi", ...query }));

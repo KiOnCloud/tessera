@@ -36,6 +36,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.72.4",
     "@cloudflare/vitest-plugin": "1.13.2",
+    "@modelcontextprotocol/client": "2.6.0",
     "@playwright/test": "1.66.1",
     "@types/nodemailer": "8.0.2",
     "@types/react": "19.3.4",

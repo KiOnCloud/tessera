@@ -6,6 +6,10 @@ const URL_LENGTH = 1000;
 
 export type OutboundRequest = { headers: Record<string, string>; body: string };
 export type SendOutbound = (url: string, request: OutboundRequest) => Promise<{ status: number }>;
+export type ReadOutbound = (
+  url: string,
+  request: { headers: Record<string, string>; mostBytes: number },
+) => Promise<{ status: number; text: string | null }>;
 export type OutboundProblem = "timeout" | "unreachable" | "private-address";
 
 export class OutboundFailure extends Error {

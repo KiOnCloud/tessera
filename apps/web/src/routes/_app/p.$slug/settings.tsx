@@ -1,4 +1,5 @@
 import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
+import { AgentsSection } from "~/components/settings/agents-section";
 import { AiContextSection } from "~/components/settings/ai-context-section";
 import { AiSection } from "~/components/settings/ai-section";
 import { ApiKeysSection } from "~/components/settings/api-keys-section";
@@ -10,6 +11,7 @@ import { Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
 import { useText } from "~/hooks/use-text";
 import { allows } from "~/server/authz";
+import { getSiteOriginFn } from "~/server/functions/account";
 import { getAiStatusFn } from "~/server/functions/ai";
 import { getMemoryFn } from "~/server/functions/memory";
 import {
@@ -26,11 +28,12 @@ export const Route = createFileRoute("/_app/p/$slug/settings")({
   loader: async ({ params }) => {
     const { slug } = params;
     const { access } = await getProjectFn({ data: { slug } });
-    const [ai, memory] = await Promise.all([
+    const [ai, memory, origin] = await Promise.all([
       getAiStatusFn(),
       allows(access, "manage") ? getMemoryFn({ data: { slug } }) : null,
+      getSiteOriginFn(),
     ]);
-    return { ai, memory };
+    return { ai, memory, origin };
   },
   component: ProjectSettings,
 });
@@ -39,7 +42,7 @@ function ProjectSettings() {
   const t = useText();
   const { project, access, canDelete } = projectRoute.useLoaderData();
   const canManage = allows(access, "manage");
-  const { ai, memory } = Route.useLoaderData();
+  const { ai, memory, origin } = Route.useLoaderData();
   const router = useRouter();
   const navigate = useNavigate();
   const slug = project.slug;
@@ -159,6 +162,7 @@ function ProjectSettings() {
       </section>
 
       <AiSection status={ai} />
+      <AgentsSection origin={origin} project={project} maySetUp={allows(access, "edit")} />
       {memory === null ? null : (
         <>
           <AiContextSection project={project} context={memory.context} />

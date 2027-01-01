@@ -4,7 +4,7 @@ import { writeLanguages } from "@tessera/core/formats/write-languages";
 import { describe, expect, test } from "vitest";
 import csvFile from "../../../../../packages/core/fixtures/csv/translations.csv?raw";
 import xliffFile from "../../../../../packages/core/fixtures/xliff/messages.vi.xlf?raw";
-import { createProjectFixture, later, now } from "../../../test/project-fixture";
+import { createProjectFixture, later, now, programAt } from "../../../test/project-fixture";
 import { exportFile, importFile, readEntriesOf, readStatus } from "../api-v1";
 import type { Db } from "../platform";
 import { exportProject } from "./file-export";
@@ -57,14 +57,21 @@ describe.each(FORMAT_IDS.filter((format) => !isFileFormatId(format)))("a %s proj
 
     const sourceFile = fileOf("en");
     const kept = source.filter(({ name }) => !sourceFile.losses.some((loss) => loss.name === name));
-    await importFile(db, project, { ...sourceFile.body, kind: "source" }, none, full, now);
+    await importFile(
+      db,
+      project,
+      { ...sourceFile.body, kind: "source" },
+      none,
+      full,
+      programAt(now),
+    );
     await importFile(
       db,
       project,
       { ...fileOf("vi").body, kind: "translation", lang: "vi", status: "approved" },
       none,
       full,
-      later,
+      programAt(later),
     );
 
     const tiles = await tilesOf(db, project);
@@ -80,7 +87,7 @@ describe.each(FORMAT_IDS.filter((format) => !isFileFormatId(format)))("a %s proj
       { ...sourceFile.body, kind: "source" },
       dryRun,
       full,
-      later,
+      programAt(later),
     );
     expect(again).toMatchObject({
       preview: { added: { total: 0 }, changed: { total: 0 }, layoutChanged: false },
@@ -104,7 +111,7 @@ describe.each(FORMAT_IDS.filter((format) => !isFileFormatId(format)))("a %s proj
       },
       dryRun,
       full,
-      later,
+      programAt(later),
     );
     expect(answer).toMatchObject({
       preview: { added: { total: 0 }, changed: { total: 0 }, unchanged: kept.length },
@@ -124,7 +131,7 @@ test("one file brings the source and every language the project has, and names t
   const { db, project } = await createProjectFixture(["ja"]);
   const file = everyLanguage(csvFile, "translations.csv", "csv");
 
-  expect(await importFile(db, project, file, dryRun, full, now)).toMatchObject({
+  expect(await importFile(db, project, file, dryRun, full, programAt(now))).toMatchObject({
     preview: {
       kind: "every-language",
       source: { added: { total: 4 }, losses: { total: 0 } },
@@ -139,7 +146,7 @@ test("the preview of several languages counts the translations of keys the file 
   const { db, project } = await createProjectFixture();
   const file = everyLanguage(csvFile, "translations.csv", "csv");
 
-  const preview = await importFile(db, project, file, dryRun, full, now);
+  const preview = await importFile(db, project, file, dryRun, full, programAt(now));
   expect(preview).toMatchObject({
     preview: {
       source: { added: { total: 4 } },
@@ -147,7 +154,7 @@ test("the preview of several languages counts the translations of keys the file 
       otherLanguages: [],
     },
   });
-  expect(await importFile(db, project, file, none, full, now)).toMatchObject({
+  expect(await importFile(db, project, file, none, full, programAt(now))).toMatchObject({
     result: {
       kind: "every-language",
       source: { added: 4 },
@@ -156,14 +163,14 @@ test("the preview of several languages counts the translations of keys the file 
   });
 
   const reworded = everyLanguage(csvFile.replace(";Checkout;", ";Pay;"), "translations.csv", "csv");
-  const again = await importFile(db, project, reworded, dryRun, full, later);
+  const again = await importFile(db, project, reworded, dryRun, full, programAt(later));
   expect(again).toMatchObject({
     preview: {
       source: { changed: { total: 1 } },
       translations: [{ lang: "vi", statusOnly: { total: 1, items: ["checkout.title"] } }],
     },
   });
-  expect(await importFile(db, project, reworded, none, full, later)).toMatchObject({
+  expect(await importFile(db, project, reworded, none, full, programAt(later))).toMatchObject({
     result: { source: { changed: 1, sentBackToReview: 1 }, translations: [{ statusOnly: 1 }] },
   });
 });
@@ -176,7 +183,7 @@ test("an XLIFF file keeps its notes as context, and the API gives the entries wi
     everyLanguage(xliffFile, "messages.vi.xlf", "xliff"),
     none,
     full,
-    now,
+    programAt(now),
   );
 
   const entries = (query: Record<string, string>) =>
@@ -208,7 +215,7 @@ test("a project exports in another format than its own, and says what does not f
     { kind: "source", filename: "en.json", text: JSON.stringify(strings) },
     none,
     full,
-    now,
+    programAt(now),
   );
   const exported = (format: string) =>
     exportFile(db, project, new URLSearchParams({ lang: "en", format }));
@@ -226,7 +233,7 @@ test("a project exports in another format than its own, and says what does not f
 
 test("one table holds every exported language", async () => {
   const { db, project } = await createProjectFixture();
-  await importFile(db, project, everyLanguage(csvFile, "t.csv", "csv"), none, full, now);
+  await importFile(db, project, everyLanguage(csvFile, "t.csv", "csv"), none, full, programAt(now));
 
   const files = await exportProject(db, project, {
     languages: ["en", "vi", "ja"],
@@ -242,7 +249,7 @@ test("one table holds every exported language", async () => {
 test("a file of another kind, a broken one and bytes that did not arrive are refused", async () => {
   const { db, project } = await createProjectFixture();
   const refused = (body: unknown, message: string) =>
-    expect(importFile(db, project, body, none, full, now)).rejects.toMatchObject({
+    expect(importFile(db, project, body, none, full, programAt(now))).rejects.toMatchObject({
       status: 400,
       message: expect.stringContaining(message),
     });

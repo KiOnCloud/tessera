@@ -1,15 +1,19 @@
 import { parseArgs } from "node:util";
 import { FORMAT_IDS } from "@tessera/core/formats/types";
-import { createClient } from "./client";
+import { type Client, createClient } from "./client";
 import { check, failOnOf } from "./commands/check";
 import { addComment, answerThread, listComments, openThread } from "./commands/comments";
+import { inbox } from "./commands/inbox";
 import { init } from "./commands/init";
+import { login, logout } from "./commands/login";
+import { bridge } from "./commands/mcp";
 import { exportMemory, importMemory } from "./commands/memory";
 import { pull } from "./commands/pull";
 import { push } from "./commands/push";
 import { status } from "./commands/status";
-import { checkUrl, readConfig, requireKey } from "./config";
+import { checkUrl, readConfig } from "./config";
 import { type Context, Failure, UsageError } from "./context";
+import { type Credential, requireCredential } from "./logins";
 
 const WIDTH = 78;
 
@@ -26,6 +30,8 @@ function formatLines(): string {
 export const USAGE = `Usage: tessera <command> [options]
 
 Commands:
+  login     Work as yourself: approve this terminal in your browser
+  logout    End the login of this terminal
   init      Write tessera.config.json for this repository
               --url <address> --project <slug> --source <file>
               [--translations <pattern with {lang}>] [--format <format>] [--force]
@@ -47,13 +53,17 @@ Commands:
               [--out <file>]
   memory import <file>   Add the translations of a TMX file to the memory
 
-Options for push, pull, status, check, comments and memory:
+  inbox     Show what is new for you
+              [--all] [--read]
+  mcp       Connect an AI agent that can only start local commands
+
+Options for every command but init:
   --url <address>   Use this server instead of "url" in tessera.config.json
 
 Formats:
 ${formatLines()}
 
-The API key is read from the TESSERA_API_KEY environment variable.`;
+An API key in the TESSERA_API_KEY environment variable goes before a login.`;
 
 const flag = { type: "boolean", default: false } as const;
 const text = { type: "string" } as const;
@@ -127,23 +137,50 @@ async function comments(context: Context, args: string[]): Promise<number> {
   }
 }
 
-async function connect(context: Context, url: string | undefined) {
-  const config = await readConfig(context);
-  const apiKey = requireKey(context);
-  const client = createClient({
-    url: url === undefined ? config.url : checkUrl(url, "--url"),
-    project: config.project,
-    apiKey,
+const clientFor = (
+  context: Context,
+  url: string,
+  credential: Credential | null,
+  project = "",
+): Client =>
+  createClient({
+    url,
+    project,
+    credential,
     fetch: context.fetch,
     sleep: context.sleep,
-    onWait: (seconds) =>
-      context.err(`Too many requests with this API key. Trying again in ${seconds} seconds.`),
+    onWait: (seconds) => context.err(`Too many requests. Trying again in ${seconds} seconds.`),
   });
-  return { config, client };
+
+async function connect(context: Context, given: string | undefined) {
+  const config = await readConfig(context);
+  const url = given === undefined ? config.url : checkUrl(given, "--url");
+  const credential = await requireCredential(context, url);
+  return { config, client: clientFor(context, url, credential, config.project) };
 }
+
+const serverOf = async (context: Context, given: string | undefined) =>
+  given === undefined ? (await readConfig(context)).url : checkUrl(given, "--url");
 
 async function dispatch(context: Context, command: string | undefined, args: string[]) {
   switch (command) {
+    case "login":
+    case "logout": {
+      const url = await serverOf(context, parse(args, { url: text }).url);
+      const clientWith = (token: string | null) =>
+        clientFor(context, url, token === null ? null : { token, kind: "login" });
+      return (command === "login" ? login : logout)(context, url, clientWith);
+    }
+    case "inbox": {
+      const options = parse(args, { url: text, all: flag, read: flag });
+      const url = await serverOf(context, options.url);
+      const client = clientFor(context, url, await requireCredential(context, url));
+      return inbox(context, client, options);
+    }
+    case "mcp": {
+      const url = await serverOf(context, parse(args, { url: text }).url);
+      return bridge(context, { url, credential: await requireCredential(context, url) });
+    }
     case "init": {
       const options = parse(args, {
         url: text,
@@ -197,7 +234,9 @@ async function dispatch(context: Context, command: string | undefined, args: str
       return importMemory(context, client, file);
     }
     case undefined:
-      throw new UsageError("Say what to do: init, push, pull, status, check, comments or memory.");
+      throw new UsageError(
+        "Say what to do: login, init, push, pull, status, check, comments, memory or inbox.",
+      );
     default:
       throw new UsageError(`"${command}" is not a tessera command.`);
   }

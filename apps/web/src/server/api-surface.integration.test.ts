@@ -18,13 +18,14 @@ import {
   deleteForGood,
   readOperations,
   readTrash,
-  undoByKey,
+  undoChange,
 } from "./api-many";
 import { addTerm, changeFinding, readGlossary, replaceTerm } from "./api-quality";
 import { readFindings } from "./api-v1";
+import { EVERYTHING } from "./authz";
 import { deleteKey } from "./repo/strings";
 
-const program = { actorId: null, now };
+const program = { actorId: null, access: EVERYTHING, now };
 const asked = (query: Record<string, string> = {}) => new URLSearchParams(query);
 
 function inContract<Answer>(answer: Answer, schema: AnySchema): Answer {
@@ -189,7 +190,7 @@ test("one request changes many strings, a dry run changes none, and an undo take
   const listed = inContract(await readOperations(db, project, now), schemas.operations);
   expect(listed.operations).toMatchObject([{ id: done.operation, action: "approve", items: 1 }]);
 
-  const undone = await undoByKey(db, project, done.operation, program);
+  const undone = await undoChange(db, project, done.operation, program);
 
   expect(inContract(undone, schemas.undone)).toEqual({ restored: 1, kept: 0 });
   expect((await readKey(db, project, greeting.id)).translations.vi?.status).toBe("review");

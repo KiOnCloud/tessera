@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import {
+  type AnySchema,
   countsOf,
   either,
   list,
@@ -51,4 +52,25 @@ test("a named schema is written once and pointed at", () => {
   const both = either(pet, record({ gone: yesNo }));
   expect(both.json.anyOf?.[0]).toEqual({ $ref: "#/components/schemas/Pet" });
   expect(Object.keys(both.names)).toEqual(["Pet"]);
+});
+
+test("text, lists and numbers stay within their limits", () => {
+  const found = (value: unknown, { json, names }: AnySchema) => problemsWith(value, json, names);
+  const short = text({ minLength: 1, maxLength: 3 });
+  const few = list(text(), { minItems: 1, maxItems: 2 });
+  const small = whole({ minimum: 1, maximum: 50 });
+
+  for (const [value, schema] of [
+    ["abc", short],
+    [["a", "b"], few],
+    [50, small],
+  ] as const) {
+    expect(found(value, schema)).toEqual([]);
+  }
+  expect(found("", short)).toEqual(["$: is shorter than 1"]);
+  expect(found("abcd", short)).toEqual(["$: is longer than 3"]);
+  expect(found([], few)).toEqual(["$: has fewer entries than 1"]);
+  expect(found(["a", "b", "c"], few)).toEqual(["$: has more entries than 2"]);
+  expect(found(0, small)).toEqual(["$: is less than 1"]);
+  expect(found(51, small)).toEqual(["$: is more than 50"]);
 });

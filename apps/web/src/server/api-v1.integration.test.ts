@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createProjectFixture, now } from "../../test/project-fixture";
+import { createProjectFixture, now, programAt } from "../../test/project-fixture";
 import { exportFile, importFile, readStatus } from "./api-v1";
 import { getHistory, listStrings } from "./repo/strings";
 
@@ -22,7 +22,7 @@ const viBody = (status: string, text = vietnamese) => ({
 test("a dry run reports what an import would change and writes nothing", async () => {
   const { db, project } = await createProjectFixture();
 
-  const answer = await importFile(db, project, sourceBody, dryRun, full, now);
+  const answer = await importFile(db, project, sourceBody, dryRun, full, programAt(now));
 
   expect(answer).toMatchObject({
     dryRun: true,
@@ -41,7 +41,7 @@ test("a dry run reports what an import would change and writes nothing", async (
 test("an import without the dry run writes the keys, and the same file again changes nothing", async () => {
   const { db, project } = await createProjectFixture();
 
-  expect(await importFile(db, project, sourceBody, none, full, now)).toEqual({
+  expect(await importFile(db, project, sourceBody, none, full, programAt(now))).toEqual({
     dryRun: false,
     result: {
       kind: "source",
@@ -53,7 +53,7 @@ test("an import without the dry run writes the keys, and the same file again cha
       filledFromMemory: 0,
     },
   });
-  expect(await importFile(db, project, sourceBody, none, full, now)).toMatchObject({
+  expect(await importFile(db, project, sourceBody, none, full, programAt(now))).toMatchObject({
     result: { added: 0, changed: 0 },
   });
   expect((await listStrings(db, project)).rows.map((row) => row.name)).toEqual([
@@ -64,10 +64,17 @@ test("an import without the dry run writes the keys, and the same file again cha
 
 test("translations imported through the API carry no person in their history and still pass the checks", async () => {
   const { db, project } = await createProjectFixture();
-  await importFile(db, project, sourceBody, none, full, now);
+  await importFile(db, project, sourceBody, none, full, programAt(now));
   const broken = vietnamese.replace("{{name}}", "bạn");
 
-  const answer = await importFile(db, project, viBody("approved", broken), none, full, now);
+  const answer = await importFile(
+    db,
+    project,
+    viBody("approved", broken),
+    none,
+    full,
+    programAt(now),
+  );
 
   expect(answer).toMatchObject({
     dryRun: false,
@@ -83,8 +90,8 @@ test("translations imported through the API carry no person in their history and
 
 test("status lists the project and the coverage of each language", async () => {
   const { db, project } = await createProjectFixture();
-  await importFile(db, project, sourceBody, none, full, now);
-  await importFile(db, project, viBody("approved"), none, full, now);
+  await importFile(db, project, sourceBody, none, full, programAt(now));
+  await importFile(db, project, viBody("approved"), none, full, programAt(now));
 
   expect(await readStatus(db, project)).toEqual({
     project: {
@@ -94,6 +101,8 @@ test("status lists the project and the coverage of each language", async () => {
       fileFormat: "json-flat",
       languages: ["vi", "ja"],
       namespaces: ["default"],
+      about: null,
+      notes: {},
     },
     keys: 2,
     coverage: [
@@ -105,8 +114,8 @@ test("status lists the project and the coverage of each language", async () => {
 
 test("an export returns the file of one language as it was imported, and leaves out what is missing", async () => {
   const { db, project } = await createProjectFixture();
-  await importFile(db, project, sourceBody, none, full, now);
-  await importFile(db, project, viBody("review"), none, full, now);
+  await importFile(db, project, sourceBody, none, full, programAt(now));
+  await importFile(db, project, viBody("review"), none, full, programAt(now));
   const onlyGreeting = '{\n  "home.greeting": "こんにちは、{{name}}"\n}\n';
   await importFile(
     db,
@@ -120,7 +129,7 @@ test("an export returns the file of one language as it was imported, and leaves 
     },
     none,
     full,
-    now,
+    programAt(now),
   );
   const exported = (query: Record<string, string>) =>
     exportFile(db, project, new URLSearchParams(query));
@@ -140,11 +149,11 @@ test("a request the API cannot read is refused with a reason", async () => {
     expect(run).rejects.toMatchObject({ status: 400, message });
 
   await refused(
-    importFile(db, project, "text", none, full, now),
+    importFile(db, project, "text", none, full, programAt(now)),
     "The request body must be an object.",
   );
   await refused(
-    importFile(db, project, { ...sourceBody, kind: "glossary" }, none, full, now),
+    importFile(db, project, { ...sourceBody, kind: "glossary" }, none, full, programAt(now)),
     "Kind of file must be one of: source, translation, every-language.",
   );
   await refused(
@@ -156,21 +165,21 @@ test("a request the API cannot read is refused with a reason", async () => {
     "de is not a language of Demo.",
   );
   await expect(
-    importFile(db, project, { ...sourceBody, text: '{ "a": 1 ' }, dryRun, full, now),
+    importFile(db, project, { ...sourceBody, text: '{ "a": 1 ' }, dryRun, full, programAt(now)),
   ).rejects.toMatchObject({ status: 400 });
 });
 
 test("a key that may only translate pushes translations and never the source", async () => {
   const { db, project } = await createProjectFixture();
-  await importFile(db, project, sourceBody, none, full, now);
+  await importFile(db, project, sourceBody, none, full, programAt(now));
 
   await expect(
-    importFile(db, project, sourceBody, none, ["read", "translate"], now),
+    importFile(db, project, sourceBody, none, ["read", "translate"], programAt(now)),
   ).rejects.toMatchObject({ status: 403 });
   await expect(
-    importFile(db, project, viBody("review"), none, ["translate"], now),
+    importFile(db, project, viBody("review"), none, ["translate"], programAt(now)),
   ).resolves.toMatchObject({ result: { kind: "translation" } });
   await expect(
-    importFile(db, project, viBody("review"), none, ["read"], now),
+    importFile(db, project, viBody("review"), none, ["read"], programAt(now)),
   ).rejects.toMatchObject({ status: 403 });
 });

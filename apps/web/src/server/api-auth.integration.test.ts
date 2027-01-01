@@ -1,6 +1,12 @@
 import { expect, test } from "vitest";
-import { addWorkspace, createProjectFixture, later, now } from "../../test/project-fixture";
-import { authenticateApiKey } from "./api-auth";
+import {
+  addWorkspace,
+  createProjectFixture,
+  later,
+  now,
+  programAt,
+} from "../../test/project-fixture";
+import { openSeat } from "./api-auth";
 import { apiKey, apiKeyUsage } from "./db/schema";
 import {
   createApiKey,
@@ -47,15 +53,16 @@ test("a new key is shown once, stored only as a hash, and listed by its first ch
 });
 
 test("a valid key opens its own project, by slug or by id, as nobody in particular", async () => {
-  const { db, project, key, secret } = await projectWithKey();
+  const { db, project, secret } = await projectWithKey();
 
-  const access = await authenticateApiKey(db, bearer(secret), project.slug, later);
+  const access = await openSeat(db, bearer(secret), project.slug, "project.status", later);
   expect(access).toEqual({
     project,
-    apiKey: { id: key.id, name: "CI" },
     scopes: ["read", "write"],
+    by: programAt(later),
+    author: { kind: "key", name: "CI" },
   });
-  expect((await authenticateApiKey(db, bearer(secret), project.id, later)).project.id).toBe(
+  expect((await openSeat(db, bearer(secret), project.id, "project.status", later)).project.id).toBe(
     project.id,
   );
   expect((await listApiKeys(db, project))[0]?.lastUsedAt).toBe(later.getTime());
@@ -64,7 +71,7 @@ test("a valid key opens its own project, by slug or by id, as nobody in particul
 test("a request without a key, with another scheme or with an unknown key is refused with 401", async () => {
   const { db, project, secret } = await projectWithKey();
   const refused = (headers: Headers) =>
-    expect(authenticateApiKey(db, headers, project.slug, now)).rejects.toMatchObject({
+    expect(openSeat(db, headers, project.slug, "project.status", now)).rejects.toMatchObject({
       status: 401,
     });
 
@@ -77,11 +84,13 @@ test("a request without a key, with another scheme or with an unknown key is ref
 
 test("a revoked key is refused at once and leaves the list", async () => {
   const { db, project, key, secret } = await projectWithKey();
-  await authenticateApiKey(db, bearer(secret), project.slug, now);
+  await openSeat(db, bearer(secret), project.slug, "project.status", now);
 
   await revokeApiKey(db, project, key.id, later);
 
-  await expect(authenticateApiKey(db, bearer(secret), project.slug, later)).rejects.toMatchObject({
+  await expect(
+    openSeat(db, bearer(secret), project.slug, "project.status", later),
+  ).rejects.toMatchObject({
     status: 401,
     message: "This API key is not valid. It may have been revoked.",
   });
@@ -109,7 +118,7 @@ test("the key of one project opens no other project, and the answer is the same 
   );
   const answers = await Promise.all(
     [other.slug, other.id, elsewhere.id, "no-such-project"].map((ref) =>
-      authenticateApiKey(db, bearer(secret), ref, now).catch((error: unknown) => error),
+      openSeat(db, bearer(secret), ref, "project.status", now).catch((error: unknown) => error),
     ),
   );
 
@@ -128,7 +137,7 @@ test("the key of one project opens no other project, and the answer is the same 
 test("past the limit of a minute the key gets 429 with the seconds to wait, and works again in the next minute", async () => {
   const { db, project, key, secret } = await projectWithKey();
   const minute = new Date("2026-03-01T09:00:20.000Z");
-  const call = (at: Date) => authenticateApiKey(db, bearer(secret), project.slug, at, 3);
+  const call = (at: Date) => openSeat(db, bearer(secret), project.slug, "project.status", at, 3);
 
   await call(minute);
   await call(minute);
@@ -157,13 +166,15 @@ test("requests at the same moment cannot pass the limit together, and each key h
     dev,
     now,
   );
-  const call = (key: string) => authenticateApiKey(db, bearer(key), project.slug, now, 2);
+  const call = (key: string) => openSeat(db, bearer(key), project.slug, "project.status", now, 2);
 
   const results = await Promise.allSettled([call(secret), call(secret), call(secret)]);
 
   expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(2);
   expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
-  await expect(call(second.secret)).resolves.toMatchObject({ apiKey: { name: "Deploy" } });
+  await expect(call(second.secret)).resolves.toMatchObject({
+    author: { kind: "key", name: "Deploy" },
+  });
 });
 
 test("a project holds a limited number of keys with distinct names", async () => {
@@ -194,7 +205,7 @@ test("a key holds the scopes chosen for it, and at least one", async () => {
     now,
   );
 
-  expect((await authenticateApiKey(db, bearer(secret), project.slug, now)).scopes).toEqual([
+  expect((await openSeat(db, bearer(secret), project.slug, "project.status", now)).scopes).toEqual([
     "read",
     "translate",
   ]);

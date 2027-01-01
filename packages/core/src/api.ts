@@ -1,9 +1,11 @@
 import type { KEY_ACTIONS, TILE_ACTIONS } from "./bulk";
+import type { NotificationKind } from "./comments";
 import type { TextChange } from "./formats/diff";
 import type { FileBody } from "./formats/file-body";
 import type { Entry, FormatId, FormatLoss } from "./formats/types";
 import type { FileLoss } from "./formats/write-languages";
 import type { TmxSkipReason } from "./memory/tmx";
+import type { Permission } from "./permissions";
 import type { CheckId, CheckLevel } from "./qa/check-catalog";
 import type { GLOSSARY_KINDS } from "./qa/index";
 import type { Origin, TileStatus, TranslationStatus } from "./status";
@@ -96,6 +98,8 @@ export type ApiStatus = {
     fileFormat: FormatId;
     languages: string[];
     namespaces: string[];
+    about: string | null;
+    notes: Record<string, string>;
   };
   keys: number;
   coverage: Coverage[];
@@ -175,6 +179,47 @@ export type ApiCommentRequest = {
   namespace?: string;
   lang?: string | null;
 };
+
+export type ApiProjects = {
+  projects: {
+    name: string;
+    slug: string;
+    sourceLang: string;
+    languages: string[];
+    permission: Permission;
+    mayTranslate: string[];
+  }[];
+};
+
+export type ApiNotification = {
+  project: string;
+  thread: string;
+  comment: string;
+  kind: NotificationKind;
+  key: string;
+  namespace: string;
+  lang: string | null;
+  author: ApiComment["author"];
+  text: string;
+  createdAt: string;
+  read: boolean;
+};
+
+export type ApiInbox = { notifications: ApiNotification[] };
+export type ApiInboxReadRequest = { upTo: string };
+export type ApiInboxRead = { readUpTo: string };
+
+export type ApiLoginRequest = { name: string };
+export type ApiLogin = {
+  device: string;
+  code: string;
+  page: string;
+  expiresInSeconds: number;
+  askAgainSeconds: number;
+};
+export type ApiLoginCollectRequest = { device: string };
+export type ApiLoginState =
+  { status: "pending" | "denied" | "expired" } | { status: "approved"; token: string };
 
 export type ApiThreadSaid = { commentId: string; thread: ApiThread };
 

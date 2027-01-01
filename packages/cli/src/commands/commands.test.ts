@@ -216,7 +216,9 @@ describe("tessera push", () => {
   test("a missing source file, a missing config and a missing key each say what to do", async () => {
     const noKey = await workspace.tessera(["push"]);
     expect(noKey).toMatchObject({ code: 1 });
-    expect(noKey.err).toContain("Set TESSERA_API_KEY to an API key of the project.");
+    expect(noKey.err).toContain(
+      "Run tessera login, or set TESSERA_API_KEY to an API key of the project.",
+    );
 
     await workspace.configure({ url: server.url, source: "locales/missing.json" });
     const noFile = await workspace.tessera(["push"], env);

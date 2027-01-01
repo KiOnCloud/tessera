@@ -8,12 +8,10 @@ import { readJson } from "~/server/request-body";
 export const Route = createFileRoute("/api/v1/projects/$id/bulk")({
   server: {
     handlers: {
-      POST: guardedKeyRoute("translation.bulk", async ({ request, project, scopes }) => {
+      POST: guardedKeyRoute("translation.bulk", async ({ request, project, scopes, by }) => {
         const body = await readJson(request);
         if (changesKeys(body)) authorizeKey("key.bulk", scopes);
-        return Response.json(
-          await changeMany(platform.db, project, body, { actorId: null, now: new Date() }),
-        );
+        return Response.json(await changeMany(platform.db, project, body, by));
       }),
     },
   },

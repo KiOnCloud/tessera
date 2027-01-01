@@ -1,5 +1,6 @@
 import { sendCommentEmails } from "../comment-emails";
 import { forgetAttempts } from "../repo/attempts";
+import { forgetConnections } from "../repo/connections";
 import {
   deleteProjectPart,
   deleteWorkspacePart,
@@ -31,6 +32,10 @@ const handlers = {
     await forgetDeliveries(db, clock());
     return "done";
   },
+  "connection.forget": async (_, { db, clock }) => {
+    await forgetConnections(db, clock());
+    return "done";
+  },
   "notification.forget": async (_, { db, clock }) => {
     await forgetNotifications(db, clock());
     return "done";
@@ -44,6 +49,7 @@ export const work: Work = {
     "operation.forget": 60,
     "sign-in.forget": 60,
     "notification.forget": 60,
+    "connection.forget": 60,
     "webhook.forget": 60,
   },
 };

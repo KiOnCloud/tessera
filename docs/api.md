@@ -1,6 +1,6 @@
 # The HTTP API and webhooks
 
-With the API a program changes the strings of one project as people do on the
+With the API a program changes the strings of a project as people do on the
 web. With a webhook Tessera tells your program that something changed.
 
 Every request, its parameters and its answers are described for machines at
@@ -32,23 +32,31 @@ curl -H "Authorization: Bearer $TESSERA_API_KEY" http://localhost:3000/api/v1/pr
 
 Everything can be read with the scope `read`.
 
+An API key belongs to one project. The login that `tessera login` makes belongs
+to a person: it reaches every project that person can open in the workspace they
+chose, with no more rights than they have. The header is the same. `/api/v1/projects` lists the
+projects of either. `/api/v1/inbox` and `/api/v1/inbox/read` are the
+notifications of a person, so a key gets 403 there.
+
 A refused request answers with JSON `{ "error": "…" }`, always in English.
 
 | Status | Means |
 |---|---|
 | 400 | The request cannot be read or cannot be done as asked |
-| 401 | There is no key, or it is unknown or revoked |
-| 403 | The key has not the scope, or belongs to another project. The answer does not say whether that project exists |
+| 401 | There is no key or login, or it is unknown, revoked or ended |
+| 403 | The key has not the scope, belongs to another project, or the person has not the right. The answer does not say whether a project exists that the caller cannot open |
 | 404 | There is no such key, term, thread or action in this project |
 | 409 | It does not fit what is there, such as a name that is taken |
 | 422 | A check found an error in the text, so it cannot be approved |
-| 429 | More than 120 requests in a minute with one key. `Retry-After` says how many seconds to wait |
+| 429 | More than 120 requests in a minute with one key or login. `Retry-After` says how many seconds to wait |
 
 A list that goes on has a `nextCursor`. Pass it as `cursor` to get the next
 page, until it is null.
 
 A change made with a key shows no person in the History. Comments carry the
-name of the key.
+name of the key. A change made with a login is the change of that person.
+
+An AI agent uses [mcp.md](mcp.md) instead.
 
 ## Changing many strings
 

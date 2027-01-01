@@ -2,7 +2,7 @@ import { createTestStorage } from "tessera:test-db";
 import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { addUser, createProjectFixture, nothingLeaves } from "../../../test/project-fixture";
-import { openedByKey, readThreads, saidByKey } from "../api-comments";
+import { openOrClose, readThreads, sayInThread } from "../api-comments";
 import { type Access, accessTo, type Role } from "../authz";
 import { readStopEmailsToken, stopEmailsToken } from "../comment-emails";
 import { comment, job, member, notification, projectAccess, user } from "../db/schema";
@@ -432,7 +432,11 @@ describe("comments of an API key", () => {
 
   test("a key asks by key name, names nobody and sees no names", async () => {
     const { db, project, talk, answer, heard, linh, olivia } = await setUp();
-    const said = await saidByKey(talk(key), { key: "cart.pay", lang: "vi", text: "@Linh Trần ?" });
+    const said = await sayInThread(talk(key), {
+      key: "cart.pay",
+      lang: "vi",
+      text: "@Linh Trần ?",
+    });
     expect(said.thread.comments).toMatchObject([
       { author: { kind: "key", name: "CI" }, text: "@Linh Trần ?" },
     ]);
@@ -454,15 +458,17 @@ describe("comments of an API key", () => {
   test("a key answers, closes and finds closed threads", async () => {
     const { db, project, talk, ask, dao } = await setUp();
     const { thread } = await ask(dao, "Where is this?", null);
-    await saidByKey(talk(key), { thread: thread.id, text: "In the cart" });
-    expect(await openedByKey(talk(key), thread.id, { open: false })).toMatchObject({ open: false });
+    await sayInThread(talk(key), { thread: thread.id, text: "In the cart" });
+    expect(await openOrClose(talk(key), thread.id, { open: false }, MANAGER)).toMatchObject({
+      open: false,
+    });
     const found = async (query: string) =>
       (await readThreads(db, project, new URLSearchParams(query))).threads.length;
     expect(await found("")).toBe(0);
     expect(await found("state=closed&lang=")).toBe(1);
     expect(await found("state=all&lang=vi")).toBe(0);
     await expect(found("cursor=nonsense")).rejects.toMatchObject({ status: 400 });
-    await expect(saidByKey(talk(key), { key: "no.such.key", text: "?" })).rejects.toMatchObject({
+    await expect(sayInThread(talk(key), { key: "no.such.key", text: "?" })).rejects.toMatchObject({
       status: 404,
     });
   });

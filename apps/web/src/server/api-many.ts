@@ -11,12 +11,13 @@ import {
   KEYS_PER_REQUEST,
   SEARCH_LENGTH,
 } from "@tessera/core/api";
-import { KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
+import { isReview, KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
 import { CHECK_IDS } from "@tessera/core/qa/index";
 import { TILE_STATUSES } from "@tessera/core/status";
 import { untranslated } from "~/i18n/text";
 import type { Doer } from "./api-keys";
 import { readCursor, writeCursor } from "./api-query";
+import { type Access, AuthzError, allows, mayTranslate, permissionRefused } from "./authz";
 import {
   fields,
   flag,
@@ -76,6 +77,10 @@ function selectionOf(given: Given<ApiBulkRequest>): Selection {
 export const changesKeys = (body: unknown): boolean =>
   KEY_ACTIONS.some((action) => action === fields(body).action);
 
+const requireKeyChange = (access: Access) => {
+  if (!allows(access, "edit")) throw permissionRefused(access, "edit");
+};
+
 export async function changeMany(
   db: Db,
   target: Project,
@@ -108,10 +113,18 @@ export async function changeMany(
         : idList(given.checks, "field.checks", CHECK_IDS.length).map((check) =>
             oneOf(check, CHECK_IDS, "field.check"),
           );
-    const languages = languagesOf(given.languages) ?? target.languages;
+    const asked = languagesOf(given.languages) ?? target.languages;
+    if (isReview(action) && !allows(by.access, "review")) {
+      throw new AuthzError(403, "refusal.onlyTranslate");
+    }
+    const languages = asked.filter((lang) => mayTranslate(by.access, lang));
+    if (asked.length > 0 && languages.length === 0) {
+      throw new AuthzError(403, "refusal.notAssignedShown");
+    }
     const status = statusOf(given.status);
     return changeTiles(db, target, { action, selection, languages, status, checks, dryRun }, ref);
   };
+  if (changesKeys(body)) requireKeyChange(by.access);
   const { changed, skipped, nextCursor } = await run();
   return { operation: ref.id, dryRun, changed, skipped, nextCursor: writeCursor(nextCursor) };
 }
@@ -129,7 +142,7 @@ export async function readOperations(db: Db, target: Project, now: Date): Promis
   };
 }
 
-export const undoByKey = (
+export const undoChange = (
   db: Db,
   target: Project,
   operationId: string,
@@ -139,7 +152,11 @@ export const undoByKey = (
     db,
     target,
     operationId,
-    { actorId: by.actorId, mayUndoOthers: true, mayTranslate: () => true },
+    {
+      actorId: by.actorId,
+      mayUndoOthers: allows(by.access, "edit"),
+      mayTranslate: (lang) => mayTranslate(by.access, lang),
+    },
     by.now,
   );
 

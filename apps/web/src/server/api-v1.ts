@@ -7,6 +7,7 @@ import type {
 } from "@tessera/core/api";
 import { FORMAT_IDS, MAX_FILE_BYTES } from "@tessera/core/formats/types";
 import { untranslated } from "~/i18n/text";
+import type { Doer } from "./api-keys";
 import { isOn, readCursor, writeCursor } from "./api-query";
 import { type KeyScope, requireScope } from "./authz";
 import { importOf } from "./import-input";
@@ -15,14 +16,15 @@ import type { Db } from "./platform";
 import { listFindings } from "./repo/checks";
 import { type ExportedFile, exportProject, readEntries } from "./repo/file-export";
 import { listNamespaces } from "./repo/namespaces";
-import type { Project } from "./repo/projects";
+import { type Project, readProjectContext } from "./repo/projects";
 import { getCoverage, requireTargetLanguage } from "./repo/strings";
 import { applyImport, previewImport } from "./run-import";
 
 export async function readStatus(db: Db, project: Project): Promise<ApiStatus> {
-  const [coverage, namespaces] = await Promise.all([
+  const [coverage, namespaces, { about, notes }] = await Promise.all([
     getCoverage(db, project),
     listNamespaces(db, project),
+    readProjectContext(db, project),
   ]);
   const { name, slug, sourceLang, fileFormat, languages } = project;
   return {
@@ -33,6 +35,8 @@ export async function readStatus(db: Db, project: Project): Promise<ApiStatus> {
       fileFormat,
       languages,
       namespaces: namespaces.map(({ namespace }) => namespace),
+      about,
+      notes,
     },
     keys: coverage[0]?.total ?? 0,
     coverage,
@@ -45,13 +49,13 @@ export async function importFile(
   body: unknown,
   query: URLSearchParams,
   scopes: readonly KeyScope[],
-  now: Date,
+  by: Doer,
 ): Promise<ApiImport> {
   const wanted = importOf(fields(body), project.fileFormat);
   requireScope(scopes, wanted.kind === "translation" ? ["write", "translate"] : ["write"]);
   return isOn(query.get("dryRun"))
     ? { dryRun: true, preview: await previewImport(db, project, wanted) }
-    : { dryRun: false, result: await applyImport(db, project, wanted, null, now) };
+    : { dryRun: false, result: await applyImport(db, project, wanted, by.actorId, by.now) };
 }
 
 function languageAsked(query: URLSearchParams): string {

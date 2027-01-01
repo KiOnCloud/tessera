@@ -1,7 +1,14 @@
 import { getRequestHeaders, setResponseStatus } from "@tanstack/react-start/server";
 import { APIError } from "better-auth/api";
 import { isTextKey, type Locale, textIn } from "~/i18n/text";
-import { authenticateApiKey, type KeyAccess, RateLimited } from "./api-auth";
+import {
+  type Caller,
+  countCaller,
+  identifyCaller,
+  openSeat,
+  RateLimited,
+  type Seat,
+} from "./api-auth";
 import {
   type Access,
   type AccountAction,
@@ -11,6 +18,7 @@ import {
   authorizeInProject,
   authorizeKey,
   featureOf,
+  KEY_SCOPES,
   type ProjectAction,
   requireMember,
   type WorkspaceAction,
@@ -19,9 +27,10 @@ import { type Feature, requireFeature } from "./features";
 import { resolveIdentity } from "./identity";
 import { runJobsSoon } from "./jobs/due";
 import { localeOf } from "./locale";
+import { messagesIn, unreadable } from "./mcp/protocol";
 import { platform } from "./platform";
 import { openProject, type Project } from "./repo/projects";
-import { auth } from "./request";
+import { auth, siteOrigin } from "./request";
 import { ShownError } from "./shown-error";
 
 type Request<Input> = { data: Input; headers: Headers };
@@ -30,7 +39,7 @@ type Refused = { status: number; messageIn: (locale: Locale) => string };
 
 const UNEXPECTED = "refusal.unexpected";
 
-function refusal(error: unknown): Refused | null {
+export function refusal(error: unknown): Refused | null {
   if (error instanceof ShownError) {
     return { status: error.status, messageIn: (locale) => error.messageIn(locale) };
   }
@@ -100,12 +109,16 @@ const ANNOUNCED: ReadonlySet<ProjectAction> = new Set<ProjectAction>([
   "comment.write",
 ]);
 
+export function announceChange(action: ProjectAction): void {
+  if (ANNOUNCED.has(action)) runJobsSoon();
+}
+
 async function announcing<Result>(
   action: ProjectAction,
   run: () => Promise<Result>,
 ): Promise<Result> {
   const result = await run();
-  if (ANNOUNCED.has(action)) runJobsSoon();
+  announceChange(action);
   return result;
 }
 
@@ -169,7 +182,7 @@ export function guardedProjectRoute(
   };
 }
 
-function apiRefusal(error: unknown): Response {
+export function apiRefusal(error: unknown): Response {
   if (error instanceof RateLimited) {
     return Response.json(
       { error: error.message },
@@ -183,23 +196,86 @@ function apiRefusal(error: unknown): Response {
   return Response.json({ error: textIn("en")(UNEXPECTED) }, { status: 500 });
 }
 
+export async function answeringApi(run: () => Promise<Response>): Promise<Response> {
+  try {
+    return await run();
+  } catch (error) {
+    return apiRefusal(error);
+  }
+}
+
 export function guardedKeyRoute(
   action: ProjectAction,
-  handler: (context: RouteContext & KeyAccess) => Promise<Response>,
+  handler: (context: RouteContext & Seat) => Promise<Response>,
 ): (context: RouteContext) => Promise<Response> {
   return async (context) => {
     try {
       requireFeature(featureOf(action), platform.env.features);
-      const access = await authenticateApiKey(
+      const seat = await openSeat(
         platform.db,
         context.request.headers,
         context.params.id ?? "",
+        action,
         new Date(),
       );
-      authorizeKey(action, access.scopes);
-      return await announcing(action, () => handler({ ...context, ...access }));
+      return await announcing(action, () => handler({ ...context, ...seat }));
     } catch (error) {
       return apiRefusal(error);
+    }
+  };
+}
+
+export function guardedCallerRoute(
+  action: AccountAction,
+  handler: (context: RouteContext & { caller: Caller; now: Date }) => Promise<Response>,
+): (context: RouteContext) => Promise<Response> {
+  return async (context) => {
+    try {
+      requireFeature(featureOf(action), platform.env.features);
+      const now = new Date();
+      const caller = await identifyCaller(platform.db, context.request.headers, now);
+      await countCaller(platform.db, caller, now);
+      authorizeKey(action, caller.scopes);
+      return await handler({ ...context, caller, now });
+    } catch (error) {
+      return apiRefusal(error);
+    }
+  };
+}
+
+function refusedAgent(error: unknown, presented: boolean): Response {
+  const response = apiRefusal(error);
+  if (response.status !== 401) return response;
+  const details = [
+    ...(presented ? ['error="invalid_token"'] : []),
+    `resource_metadata="${siteOrigin()}/.well-known/oauth-protected-resource/mcp"`,
+    `scope="${KEY_SCOPES.join(" ")}"`,
+  ];
+  response.headers.set("www-authenticate", `Bearer ${details.join(", ")}`);
+  return response;
+}
+
+export function guardedAgentRoute(
+  handler: (context: RouteContext & { caller: Caller; body: unknown }) => Promise<Response>,
+): (context: RouteContext) => Promise<Response> {
+  return async (context) => {
+    const { headers } = context.request;
+    const from = headers.get("origin");
+    if (from !== null && from !== siteOrigin()) {
+      return Response.json({ error: "Requests from other websites are refused." }, { status: 403 });
+    }
+    try {
+      const now = new Date();
+      const caller = await identifyCaller(platform.db, headers, now, "agent");
+      await countCaller(platform.db, caller, now);
+      const body: unknown = await context.request.json().catch(() => undefined);
+      if (body === undefined) return unreadable();
+      for (let others = messagesIn(body); others > 1; others--) {
+        await countCaller(platform.db, caller, now);
+      }
+      return await handler({ ...context, caller, body });
+    } catch (error) {
+      return refusedAgent(error, headers.has("authorization"));
     }
   };
 }

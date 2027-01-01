@@ -46,3 +46,12 @@ export async function importStrings(
   await page.getByRole("button", { name: "Apply import" }).click();
   await expect(page.getByRole("status")).toContainText(`Imported ${into.lang}.json`);
 }
+
+export async function approveLogin(page: Page, address: string, shown: string) {
+  await open(page, address);
+  await expect(page.getByLabel("Code", { exact: true })).toHaveValue(shown);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText(`Its code is ${shown}.`)).toBeVisible();
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByRole("heading", { name: "You are logged in" })).toBeVisible();
+}

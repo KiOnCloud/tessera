@@ -5,6 +5,7 @@ import { apiKey, apiKeyUsage, user } from "../db/schema";
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { hashToken, randomToken, sameInConstantTime } from "../secret-token";
+import type { Counted } from "./attempts";
 import type { Project } from "./projects";
 
 export const KEY_MARK = "tsr_";
@@ -24,8 +25,6 @@ export type ApiKey = {
 };
 
 export type KeyOwner = { id: string; name: string; projectId: string; scopes: KeyScope[] };
-
-export type Counted = { allowed: true } | { allowed: false; retryAfterSeconds: number };
 
 const activeIn = (target: Project) =>
   and(eq(apiKey.projectId, target.id), isNull(apiKey.revokedAt));

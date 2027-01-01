@@ -137,6 +137,27 @@ export const named = <Value>(name: string, schema: Schema<Value>): Schema<Value>
   names: { ...schema.names, [name]: schema.json },
 });
 
+const LIMITS = {
+  minLength: "is shorter than",
+  maxLength: "is longer than",
+  minItems: "has fewer entries than",
+  maxItems: "has more entries than",
+  minimum: "is less than",
+  maximum: "is more than",
+} as const;
+type Limit = keyof typeof LIMITS;
+
+function limitProblems(value: unknown, schema: JsonSchema, at: string): string[] {
+  const check = (size: number, lowest: Limit, highest: Limit) => {
+    const { [lowest]: least = size, [highest]: most = size } = schema;
+    const broken = size < least ? lowest : size > most ? highest : null;
+    return broken === null ? [] : [`${at}: ${LIMITS[broken]} ${schema[broken]}`];
+  };
+  if (typeof value === "string") return check(value.length, "minLength", "maxLength");
+  if (typeof value === "number") return check(value, "minimum", "maximum");
+  return Array.isArray(value) ? check(value.length, "minItems", "maxItems") : [];
+}
+
 export function problemsWith(
   value: unknown,
   schema: JsonSchema,
@@ -166,6 +187,8 @@ export function problemsWith(
   if (schema.enum !== undefined && !schema.enum.some((option) => option === value)) {
     return [`${at}: ${JSON.stringify(value)} is not one of ${schema.enum.join(", ")}`];
   }
+  const beyond = limitProblems(value, schema, at);
+  if (beyond.length > 0) return beyond;
   if (Array.isArray(value)) {
     const { items = {} } = schema;
     return value.flatMap((item, index) => problemsWith(item, items, names, `${at}[${index}]`));

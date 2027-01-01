@@ -6,7 +6,9 @@ import {
   type ApiEntries,
   type ApiImport,
   type ApiImportRequest,
+  type ApiLoginState,
   type ApiMemoryImportRequest,
+  type ApiNotification,
   type ApiStatus,
   type ApiThread,
   MEMORY_PARTS_HEADER,
@@ -34,6 +36,8 @@ export type SeenRequest = {
   body: unknown;
 };
 
+export type AgentAnswer = { status?: number; body?: unknown; headers?: Record<string, string> };
+
 export type StandIn = {
   url: string;
   key: string;
@@ -45,6 +49,9 @@ export type StandIn = {
   memory: string[];
   checks: ApiChecks[];
   threads: ApiThread[];
+  logins: ApiLoginState[];
+  notifications: ApiNotification[];
+  answerAgent: (body: unknown, headers: IncomingMessage["headers"]) => AgentAnswer;
   translate(lang: string, name: string, text: string, status: Tile["status"]): void;
   close(): Promise<void>;
 };
@@ -207,6 +214,46 @@ function answerComments(
   send(response, 201, { commentId, thread });
 }
 
+const LOGIN = {
+  device: "device-1",
+  code: "BCDF-GHJK",
+  page: "https://tessera.example/device?code=BCDF-GHJK",
+  expiresInSeconds: 15,
+  askAgainSeconds: 5,
+};
+
+function answerPersonal(
+  server: StandIn,
+  request: IncomingMessage,
+  response: ServerResponse,
+  path: string,
+  body: unknown,
+): boolean {
+  const known = request.headers.authorization === `Bearer ${server.key}`;
+  const personal: Record<string, () => void> = {
+    "/api/v1/login/start": () => send(response, 200, LOGIN),
+    "/api/v1/login/collect": () =>
+      send(response, 200, server.logins.shift() ?? { status: "pending" }),
+    "/api/v1/login/end": () =>
+      known
+        ? send(response, 200, { ended: true })
+        : send(response, 401, { error: "This connection has ended." }),
+    "/api/v1/inbox": () =>
+      known
+        ? send(response, 200, { notifications: server.notifications })
+        : send(response, 401, { error: "This connection has ended." }),
+    "/api/v1/inbox/read": () => send(response, 200, { readUpTo: "now" }),
+    "/mcp": () => {
+      const { status = 200, body: answer, headers } = server.answerAgent(body, request.headers);
+      if (answer === undefined) response.writeHead(status, headers).end();
+      else send(response, status, answer, headers);
+    },
+  };
+  const answer = Object.hasOwn(personal, path) ? personal[path] : undefined;
+  answer?.();
+  return answer !== undefined;
+}
+
 function entriesFrom(server: StandIn, query: URLSearchParams): Entry[] | null {
   const lang = query.get("lang") ?? "";
   if (lang === server.project.sourceLang) {
@@ -240,6 +287,8 @@ export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<
       fileFormat,
       languages: ["vi", "ja"],
       namespaces: ["default"],
+      about: null,
+      notes: {},
     },
     keys: new Map(),
     tiles: new Map(),
@@ -248,6 +297,9 @@ export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<
     memory: [],
     checks: [],
     threads: [],
+    logins: [],
+    notifications: [],
+    answerAgent: () => ({ status: 202 }),
     translate(lang, name, text, status) {
       const tiles = server.tiles.get(lang) ?? new Map<string, Tile>();
       tiles.set(name, { text, status });
@@ -266,6 +318,7 @@ export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<
         authorization: request.headers.authorization,
         body,
       });
+      if (answerPersonal(server, request, response, url.pathname, body)) return;
       const route = ROUTE.exec(url.pathname);
       if (route === null) {
         response.writeHead(404, { "content-type": "text/html" });

@@ -6,7 +6,8 @@ Built so far: accounts, workspaces, Team, projects with their target languages,
 the Glossary, Files, the Strings board with its Editor and History, comments and
 notifications, tags,
 actions on many keys with Undo, the Trash, AI draft,
-API keys with an HTTP API, webhooks and the CLI. [self-hosting.md](self-hosting.md) and
+API keys with an HTTP API, webhooks, the CLI and a server for AI agents.
+[self-hosting.md](self-hosting.md) and
 [deploy-cloudflare.md](deploy-cloudflare.md) describe the two ways it runs.
 
 ## People
@@ -71,7 +72,11 @@ with the permission to manage it; only an owner deletes a project.
 | Check | A rule a translation is tested against. An error blocks approval; a warning does not |
 | Coverage | The share of a language's keys that are approved |
 | API key | A secret that lets a program act on one project within its scopes |
-| Scope | What an API key may do: `read`, `write` or `translate` |
+| Scope | What an API key or a connection may do: `read`, `write` or `translate` |
+| Connection | What lets an app or a terminal work as one person in one workspace, within its scopes, until that person disconnects it |
+| Connected app | The app or terminal of a connection, as the account page lists it |
+| Login | The connection of a terminal, made with `tessera login` |
+| Agent | An AI program that works with Tessera through its MCP address |
 | Webhook | An address that Tessera tells about changes in one project, with the events it wants and a signing secret |
 | Event | Something that happened in a project, such as `translation.updated` |
 | Delivery | One event on its way to one webhook, with its attempts and the outcome |
@@ -101,6 +106,8 @@ with the permission to manage it; only an owner deletes a project.
 | API keys | A person who manages a project creates a named key for it in its Settings, chooses its scopes, sees it once, and revokes it |
 | API | A program reads and changes keys, translations, tags, glossary, memory, checks, comments and files of one project, and undoes its changes to many strings |
 | Webhooks | A person who manages a project adds an address and chooses the events, sees the signing secret once, sends a test, sees what was delivered, sends again, turns it off or deletes it |
+| Connected apps | Approves an app or a terminal in the browser, chooses its workspace and scopes, sees on the account page when it was last used, and disconnects it |
+| AI agents | Gives an AI agent the address in the project's Settings; the agent reads, translates, checks and comments with the rights of that person |
 | CLI | Runs `tessera` in a repository to push the source file, pull translations, and check coverage in a pipeline |
 
 ## Signing in
@@ -309,11 +316,14 @@ created it leaves. A key may make 120 requests a minute.
 
 | Command | What it does |
 |---|---|
+| `tessera login` | Makes a connection for this terminal after the person approves it in the browser; `tessera logout` ends it |
 | `tessera init` | Writes `tessera.config.json`: the server, the project, the source file, the format and where each language's file goes. It can list several files, each with its namespace |
 | `tessera push` | Sends the source file. `--dry-run` lists new, changed and removed keys and writes nothing; `--delete-removed` deletes keys that left the file |
 | `tessera pull` | Writes the file of every target language, changing only the texts that differ. `--approved-only` leaves out translations in review |
 | `tessera check` | Lists the findings of the checks. Exits with 1 on an error; `--fail-on warning` and `--fail-on never` change that |
 | `tessera memory` | `export` writes the translation memory as TMX, `import <file>` adds a TMX file to it |
+| `tessera inbox` | Shows the notifications of the person who logged in |
+| `tessera mcp` | Passes the messages of a local AI agent on to the server |
 | `tessera status` | Shows coverage per language. `--fail-under <percent>` exits with 1 below that share of approved keys |
 
 The key is read from the `TESSERA_API_KEY` environment variable and is never
@@ -321,6 +331,20 @@ written to the config file. A translation imported with a key has the origin
 Import and no person in its History. [cli.md](cli.md) has the commands, a
 GitHub Actions example. [api.md](api.md) describes the HTTP API. AI draft is
 not part of it.
+
+## Connections
+
+A person approves each connection in the browser and can have up to 50. The page
+that asks names the app, says where approving leads and warns against approving
+something the person did not start. A terminal shows a code that has to match.
+
+A connection belongs to one person and one workspace. Each request is checked
+against the rights the person has at that moment and against the scopes they
+chose, so a connection never does more than either. It ends when the person
+disconnects it, leaves the workspace or deletes their account, and after 30 days
+without use, or 90 for a terminal. Changes made through it are changes of that
+person. Only hashes of its secrets are stored. [mcp.md](mcp.md) describes the
+tools of an agent.
 
 ## Webhooks
 

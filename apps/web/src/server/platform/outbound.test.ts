@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, test } from "vitest";
 import { reachOfAddress } from "../network-reach";
 import { readOutboundUrl } from "../outbound";
-import { createNodeOutbound } from "./outbound-node";
+import { createNodeOutbound, createNodeReader } from "./outbound-node";
 
 const message = { headers: { "x-test": "yes" }, body: '{"a":"é"}' };
 const closing: (() => void)[] = [];
@@ -172,5 +172,44 @@ describe("sending from Node", () => {
     await expect(nobody("https://hooks.test/", message)).rejects.toMatchObject({
       problem: "unreachable",
     });
+  });
+});
+
+describe("reading a page of someone else", () => {
+  const reading = { headers: { accept: "application/json" }, mostBytes: 200_000 };
+  const here = (port: number) => `http://127.0.0.1:${port}/client.json`;
+
+  test("gives the status and the text, asked for with GET", async () => {
+    const { seen, port } = await receiver(200);
+
+    const page = await createNodeReader(["127.0.0.1"])(here(port), reading);
+
+    expect(page).toEqual({ status: 200, text: "x".repeat(100_000) });
+    expect(seen).toMatchObject([{ method: "GET", body: "" }]);
+  });
+
+  test("stops at the limit and follows no redirect", async () => {
+    const { port } = await receiver(200);
+    const moved = await receiver(302, { location: here(port) });
+    const read = createNodeReader(["127.0.0.1"]);
+
+    expect(await read(here(port), { ...reading, mostBytes: 5000 })).toEqual({
+      status: 200,
+      text: null,
+    });
+    expect((await read(here(moved.port), reading)).status).toBe(302);
+  });
+
+  test("never reaches into the network of the server", async () => {
+    const { seen, port } = await receiver(200);
+    const inside = async () => [{ address: "10.0.0.5", family: 4 }];
+
+    await expect(createNodeReader([])(here(port), reading)).rejects.toMatchObject({
+      problem: "private-address",
+    });
+    await expect(
+      createNodeReader([], inside)("https://app.example.com/c.json", reading),
+    ).rejects.toMatchObject({ problem: "private-address" });
+    expect(seen).toEqual([]);
   });
 });

@@ -82,7 +82,7 @@ test("a developer creates a project and manages its languages; a translator cann
   await translator.page.getByRole("link", { name: "Settings" }).click();
   const readOnly = translator.page.getByRole("region", { name: "Target languages" });
   await expect(readOnly.getByRole("row", { name: "vi" })).toBeVisible();
-  await expect(translator.page.getByRole("main").getByRole("button")).toHaveCount(0);
+  await expect(translator.page.getByRole("main").getByRole("button")).toHaveText(["Copy address"]);
   await translator.page.screenshot({
     path: testInfo.outputPath("project-settings-as-translator.png"),
     fullPage: true,
