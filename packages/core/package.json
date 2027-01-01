@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "license": "PolyForm-Noncommercial-1.0.0",
   "exports": {
     "./*": "./src/*.ts"
@@ -11,6 +12,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@formatjs/icu-messageformat-parser": "3.5.23"
+    "@formatjs/icu-messageformat-parser": "3.5.23",
+    "fflate": "0.8.4",
+    "yaml": "2.9.1"
   }
 }
