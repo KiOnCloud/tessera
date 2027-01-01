@@ -24,6 +24,7 @@ import {
 } from "../db/schema";
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
+import { memoryKey, type Remembered, recall } from "./memory";
 import type { Project } from "./projects";
 import { afterCursor, type Cursor, inJson, matchingKeys, type StringFilter } from "./string-filter";
 import { approvalErrors } from "./strings";
@@ -41,7 +42,13 @@ export type Selection =
   { keyIds: readonly string[] } | { filter: StringFilter; cursor: Cursor | null };
 
 export type SkipReason =
-  "no-translation" | "has-translation" | "failed-check" | "too-many-tags" | "changed-meanwhile";
+  | "no-translation"
+  | "has-translation"
+  | "not-in-memory"
+  | "differs-in-memory"
+  | "failed-check"
+  | "too-many-tags"
+  | "changed-meanwhile";
 
 export type BulkResult = {
   changed: number;
@@ -49,7 +56,7 @@ export type BulkResult = {
   nextCursor: Cursor | null;
 };
 
-export type OperationRef = { id: string; actorId: string; now: Date };
+export type OperationRef = { id: string; actorId: string | null; now: Date };
 
 type KeyRow = { id: string; name: string; sourceText: string; sourceHash: string };
 
@@ -191,7 +198,7 @@ function tileStatements(db: Db, ref: OperationRef, planned: readonly PlannedTile
       .select(sql`select ${field("keyId")}, ${field("lang")}, ${field("change.after.text")},
         ${field("change.after.status")}, ${field("change.after.origin")},
         ${field("change.after.stale")}, ${field("change.after.updatedBy")},
-        ${field("change.after.updatedAt")}
+        ${field("change.after.updatedAt")}, null
       from json_each(${payload}) planned
       where ${field("change.after")} is not null and ${stillAsRead}`)
       .onConflictDoUpdate(replaceTranslation),
@@ -244,12 +251,20 @@ type TilePlan = { transition: Transition } | { skip: SkipReason };
 function planTile(
   action: TileAction,
   target: Project,
-  at: { source: string; lang: string; current: Cell },
+  at: { source: string; lang: string; current: Cell; remembered: Remembered | undefined },
 ): TilePlan {
-  const { current, source, lang } = at;
+  const { current, source, lang, remembered } = at;
   const missing = tileStatus(current) === "missing";
   if (action === "copy-source") {
     return missing ? { transition: saveDraft(current, source) } : { skip: "has-translation" };
+  }
+  if (action === "memory") {
+    if (!missing) return { skip: "has-translation" };
+    if (remembered === undefined) return { skip: "not-in-memory" };
+    if (remembered.text === null) return { skip: "differs-in-memory" };
+    return approvalErrors(target, { source, text: remembered.text, lang }).length > 0
+      ? { skip: "failed-check" }
+      : { transition: saveDraft(current, remembered.text, "memory") };
   }
   if (current === null || missing) return { skip: "no-translation" };
   if (action === "clear") return { transition: clearTranslation(current) };
@@ -286,11 +301,16 @@ export async function changeTiles(
       ),
     );
   const held = new Map<string, StoredTile>(
-    rows.map(({ keyId, lang, updatedAt, ...tile }) => [
+    rows.map(({ keyId, lang, updatedAt, previousSourceText: _source, ...tile }) => [
       `${keyId} ${lang}`,
       { ...tile, updatedAt: updatedAt.getTime() },
     ]),
   );
+
+  const memory =
+    input.action === "memory"
+      ? await recall(db, target, { hashes: keys.map((key) => key.sourceHash), languages })
+      : null;
 
   const planned: PlannedTile[] = [];
   const skipped: BulkResult["skipped"] = {};
@@ -302,7 +322,12 @@ export async function changeTiles(
       const before = held.get(`${key.id} ${lang}`) ?? null;
       const current = asCell(before);
       if (input.status !== undefined && tileStatus(current) !== input.status) continue;
-      const plan = planTile(input.action, target, { source: key.sourceText, lang, current });
+      const plan = planTile(input.action, target, {
+        source: key.sourceText,
+        lang,
+        current,
+        remembered: memory?.get(memoryKey(key.sourceHash, lang)),
+      });
       if ("skip" in plan) {
         skip(plan.skip);
         continue;
@@ -328,6 +353,33 @@ export async function changeTiles(
   const changed = await writeTiles(db, ref, planned);
   if (changed < planned.length) skip("changed-meanwhile", planned.length - changed);
   return { changed, skipped, nextCursor };
+}
+
+export async function fillFromMemory(
+  db: Db,
+  target: Project,
+  keyIds: readonly string[],
+  by: { actorId: string | null; now: Date },
+): Promise<number> {
+  if (!target.memoryFill || target.languages.length === 0) return 0;
+  const ref = { ...by, id: crypto.randomUUID() };
+  let filled = 0;
+  for (let start = 0; start < keyIds.length; start += KEYS_PER_REQUEST) {
+    const { changed } = await changeTiles(
+      db,
+      target,
+      {
+        action: "memory",
+        selection: { keyIds: keyIds.slice(start, start + KEYS_PER_REQUEST) },
+        languages: target.languages,
+        status: "missing",
+        dryRun: false,
+      },
+      ref,
+    );
+    filled += changed;
+  }
+  return filled;
 }
 
 const WHOLE_KEY = "";
@@ -528,7 +580,7 @@ export async function undoOperation(
       .insert(translation)
       .select(sql`select item.key_id, item.lang, ${part("before.text")}, ${part("before.status")},
         ${part("before.origin")}, ${part("before.stale")}, ${part("before.updatedBy")},
-        ${part("before.updatedAt")}
+        ${part("before.updatedAt")}, null
       from operation_item item
       where ${restoring} and ${part("kind")} = 'tile' and ${part("before")} is not null`)
       .onConflictDoUpdate(replaceTranslation),

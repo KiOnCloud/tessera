@@ -232,7 +232,7 @@ test("every tessera command in docs/cli.md runs against the server", async ({
     .filter((line) => line.startsWith("npx tessera "))
     .map((line) => line.replace("http://localhost:3000", server));
   expect(documented.join("\n")).not.toMatch(/["'$`\\]/);
-  for (const command of ["init", "push", "pull", "status"]) {
+  for (const command of ["init", "push", "pull", "status", "memory"]) {
     expect(documented.some((line) => line.startsWith(`npx tessera ${command}`))).toBe(true);
   }
   expect(documented.filter((line) => line.includes("--url ")).join("\n")).toContain(server);

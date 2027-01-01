@@ -49,6 +49,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      name: "memory",
+      testMatch: "memory.spec.ts",
+      dependencies: ["project"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "glossary",
       testMatch: "glossary.spec.ts",
       dependencies: ["project"],

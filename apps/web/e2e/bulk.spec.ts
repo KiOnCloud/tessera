@@ -56,7 +56,7 @@ test("a developer approves every match at once, and only translations with an er
 
   const dialog = await act(page, "Approve…");
   await expect(dialog).toContainText("117 translations will be approved.");
-  await expect(dialog).toContainText("3 translations have an error and cannot be approved.");
+  await expect(dialog).toContainText("3 translations have an error and are left out.");
   await expect(title(page, "0 of 120 translations approved")).toBeAttached();
   await page.screenshot({
     path: testInfo.outputPath("bulk-approve-dialog.png"),

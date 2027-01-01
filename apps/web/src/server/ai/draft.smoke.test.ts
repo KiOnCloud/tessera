@@ -31,6 +31,10 @@ const base = {
   syntax: "json",
   glossary,
   samples: [{ source: "Add to cart", translation: "Thêm vào giỏ" }],
+  about: null,
+  languageNote: null,
+  nearby: [],
+  previous: null,
 } satisfies Partial<DraftRequest>;
 
 const samples: { name: string; request: DraftRequest }[] = [

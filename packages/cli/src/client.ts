@@ -1,4 +1,12 @@
-import { type ApiImport, type ApiImportRequest, type ApiStatus, apiPath } from "@tessera/core/api";
+import {
+  type ApiImport,
+  type ApiImportRequest,
+  type ApiMemoryImport,
+  type ApiMemoryImportRequest,
+  type ApiStatus,
+  apiPath,
+  MEMORY_PARTS_HEADER,
+} from "@tessera/core/api";
 import { CONFIG_FILE, KEY_VARIABLE } from "./config";
 import { Failure } from "./context";
 
@@ -13,6 +21,8 @@ export type Client = {
   status(): Promise<ApiStatus>;
   importFile(file: ApiImportRequest, options: { dryRun: boolean }): Promise<ApiImport>;
   exportLanguage(lang: string, options: { approvedOnly: boolean }): Promise<string>;
+  importMemory(file: ApiMemoryImportRequest): Promise<ApiMemoryImport>;
+  exportMemory(part: number): Promise<{ text: string; parts: number }>;
 };
 
 const TIMEOUT_MS = 60_000;
@@ -100,6 +110,26 @@ export function createClient(settings: ClientSettings): Client {
         method: "GET",
       });
       return response.text();
+    },
+    async importMemory(file) {
+      const response = await request(apiPath(settings.project, "memory"), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(file),
+      });
+      const body = await json(response);
+      if (!isRecord(body) || typeof body.saved !== "number" || !isRecord(body.skipped)) {
+        throw notTessera(200);
+      }
+      return body as ApiMemoryImport;
+    },
+    async exportMemory(part) {
+      const response = await request(`${apiPath(settings.project, "memory")}?part=${part}`, {
+        method: "GET",
+      });
+      const parts = Number(response.headers.get(MEMORY_PARTS_HEADER));
+      if (!Number.isInteger(parts) || parts < 1) throw notTessera(response.status);
+      return { text: await response.text(), parts };
     },
   };
 }

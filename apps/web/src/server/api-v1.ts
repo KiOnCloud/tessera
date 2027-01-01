@@ -1,6 +1,7 @@
-import type { ApiImport, ApiStatus } from "@tessera/core/api";
+import type { ApiImport, ApiMemoryImportRequest, ApiStatus } from "@tessera/core/api";
+import { MAX_FILE_BYTES } from "@tessera/core/formats/types";
 import { importOf } from "./import-input";
-import { fields, InputError, language, oneOf } from "./input";
+import { fields, InputError, language, oneOf, text, wholeText } from "./input";
 import type { Db } from "./platform";
 import {
   applySourceImport,
@@ -64,4 +65,20 @@ export async function exportFile(
   });
   if (file === undefined) throw new Error("the export produced no file");
   return file;
+}
+
+export function memoryImportOf(body: unknown): ApiMemoryImportRequest {
+  const given = fields(body);
+  return {
+    filename: text(given.filename, "File name", 255),
+    text: wholeText(given.text, "This file", MAX_FILE_BYTES),
+  };
+}
+
+export function memoryPartOf(query: URLSearchParams): number {
+  const given = query.get("part") ?? "1";
+  if (!/^[1-9]\d{0,4}$/.test(given)) {
+    throw new InputError("Say which part to export with a whole number, for example ?part=2.");
+  }
+  return Number(given);
 }

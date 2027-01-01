@@ -63,9 +63,12 @@ Without `MAIL_FROM` and `SMTP_URL` the server sends no email. Invitations are
 then shared as links that the owner copies from the Team page, and the password
 reset page says that email is not set up.
 
-With `ANTHROPIC_API_KEY` set, a draft sends the source text, its context, the
-glossary terms it contains and up to three approved translations of the same
-project to the Claude API. Nothing is sent until someone presses a Draft with
+With `ANTHROPIC_API_KEY` set, a draft sends the source text, its context and
+what it said before it last changed, the project description, the note for the
+language, the glossary terms it contains, up to eight nearby strings and up to
+three approved translations to the Claude API. These come from the same project,
+and from another project of the workspace only when both share their translation
+memory. Nothing is sent until someone presses a Draft with
 AI button. The bill is on the Claude Console account that owns the key.
 
 To serve the app on your own domain, put a reverse proxy that terminates HTTPS

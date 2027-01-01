@@ -1,9 +1,17 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { ApiImport, ApiImportRequest, ApiStatus, SourcePreview } from "@tessera/core/api";
+import {
+  type ApiImport,
+  type ApiImportRequest,
+  type ApiMemoryImportRequest,
+  type ApiStatus,
+  MEMORY_PARTS_HEADER,
+  type SourcePreview,
+} from "@tessera/core/api";
 import { adapterFor } from "@tessera/core/formats/detect";
 import { diffSource } from "@tessera/core/formats/diff";
 import { DEFAULT_LAYOUT, type FileFormatId, FormatError } from "@tessera/core/formats/types";
+import { readTmx } from "@tessera/core/memory/tmx";
 
 export type Tile = { text: string; status: "review" | "approved" };
 
@@ -22,11 +30,12 @@ export type StandIn = {
   tiles: Map<string, Map<string, Tile>>;
   requests: SeenRequest[];
   limited: boolean;
+  memory: string[];
   translate(lang: string, name: string, text: string, status: Tile["status"]): void;
   close(): Promise<void>;
 };
 
-const ROUTE = /^\/api\/v1\/projects\/([^/]+)\/(status|import|export)$/;
+const ROUTE = /^\/api\/v1\/projects\/([^/]+)\/(status|import|export|memory)$/;
 
 async function bodyOf(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
@@ -121,6 +130,7 @@ function importInto(server: StandIn, file: ApiImportRequest, dryRun: boolean): A
       contextChanged: 0,
       deleted: deleteRemoved ? diff.removed.length : 0,
       sentBackToReview,
+      filledFromMemory: 0,
     },
   };
 }
@@ -154,6 +164,7 @@ export async function startStandIn(fileFormat: FileFormatId = "json-flat"): Prom
     tiles: new Map(),
     requests: [],
     limited: false,
+    memory: [],
     translate(lang, name, text, status) {
       const tiles = server.tiles.get(lang) ?? new Map<string, Tile>();
       tiles.set(name, { text, status });
@@ -197,6 +208,21 @@ export async function startStandIn(fileFormat: FileFormatId = "json-flat"): Prom
       }
       if (route[2] === "status") {
         send(response, 200, statusOf(server));
+        return;
+      }
+      if (route[2] === "memory") {
+        if (request.method === "POST") {
+          const file = body as ApiMemoryImportRequest;
+          server.memory.push(file.text);
+          const { units, skipped } = readTmx(file.text, server.project.sourceLang);
+          const saved = units.reduce((sum, unit) => sum + unit.translations.length, 0);
+          send(response, 200, { saved, skipped });
+          return;
+        }
+        const part = Number(url.searchParams.get("part") ?? "1");
+        send(response, 200, server.memory[part - 1] ?? "", {
+          [MEMORY_PARTS_HEADER]: String(Math.max(1, server.memory.length)),
+        });
         return;
       }
       if (route[2] === "export") {

@@ -38,9 +38,7 @@ test("an invited translator joins by link and cannot manage the team", async ({
   await open(translator, new URL(link).pathname);
   await expect(translator.getByText("as translator for vi")).toBeVisible();
   if (serverDraftsWithAi) {
-    await expect(
-      translator.getByText(/approved translations from this project to the Claude API/),
-    ).toBeVisible();
+    await expect(translator.getByText(/approved translations to the Claude API/)).toBeVisible();
     await translator.screenshot({ path: testInfo.outputPath("invite-page.png"), fullPage: true });
   }
   await translator.getByLabel("Name").fill("Linh Translator");

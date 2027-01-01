@@ -18,6 +18,7 @@ import { CheckList } from "./check-list";
 import { CloseIcon, SparkIcon } from "./icons";
 import { languageName } from "./language-name";
 import { MarkedText } from "./marked-text";
+import { MemorySuggestions } from "./memory-suggestions";
 
 type EditorPanelProps = {
   open: boolean;
@@ -51,6 +52,9 @@ function whoOf(event: HistoryEvent): string {
     return event.actor === null ? "AI draft" : `AI draft, by ${event.actor}`;
   if (event.origin === "import") {
     return event.actor === null ? "Imported" : `Imported by ${event.actor}`;
+  }
+  if (event.origin === "memory") {
+    return event.actor === null ? "From memory" : `From memory, by ${event.actor}`;
   }
   return event.actor ?? "Someone";
 }
@@ -198,6 +202,16 @@ export function EditorPanel(props: EditorPanelProps) {
           ) : (
             <CheckList checks={checks} />
           )}
+          {mayTranslate ? (
+            <MemorySuggestions
+              slug={project.slug}
+              at={at}
+              source={row.sourceText}
+              draft={draft}
+              enabled={open}
+              onUse={props.onType}
+            />
+          ) : null}
           {mayTranslate ? (
             <div className="editor-actions">
               <Button

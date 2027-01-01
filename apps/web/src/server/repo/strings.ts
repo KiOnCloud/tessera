@@ -1,4 +1,5 @@
 import type { Coverage } from "@tessera/core/api";
+import { nearKeys } from "@tessera/core/memory/near-keys";
 import { blockingErrors, runChecks, syntaxForFormat } from "@tessera/core/qa/index";
 import {
   type ApprovalRequest,
@@ -10,7 +11,7 @@ import {
   type Transition,
   type TranslationStatus,
 } from "@tessera/core/status";
-import { and, count, desc, eq, inArray, isNull, ne, notExists, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNull, lt, ne, notExists, sql } from "drizzle-orm";
 import { runBatch, type Statement } from "../db/batch";
 import { chunkRows } from "../db/chunk";
 import { project, stringKey, translation, translationEvent, user } from "../db/schema";
@@ -24,6 +25,7 @@ import { readTags } from "./tags";
 const STRING_KEY_COLUMNS = 8;
 export const MAX_PAGE_SIZE = 50;
 const HISTORY_LIMIT = 100;
+const KEYS_BESIDE = 21;
 
 export type NewKey = {
   name: string;
@@ -206,7 +208,11 @@ async function writeSource(
     statements.push(
       db
         .update(translation)
-        .set({ status: result.cell.status, stale: result.cell.stale })
+        .set({
+          status: result.cell.status,
+          stale: result.cell.stale,
+          previousSourceText: row.stale ? row.previousSourceText : key.sourceText,
+        })
         .where(and(eq(translation.keyId, key.id), eq(translation.lang, row.lang))),
     );
     for (const entry of result.history) {
@@ -463,6 +469,68 @@ export async function listApprovedSamples(
     )
     .orderBy(desc(translation.updatedAt), stringKey.id)
     .limit(limit);
+}
+
+export type NearbyString = { key: string; source: string; translation?: string };
+
+export async function listNearbyStrings(
+  db: Db,
+  target: Project,
+  at: { name: string; lang: string },
+  limit: number,
+): Promise<NearbyString[]> {
+  const live = and(eq(stringKey.projectId, target.id), isNull(stringKey.deletedAt));
+  const columns = {
+    name: stringKey.name,
+    source: stringKey.sourceText,
+    translation: translation.text,
+  };
+  const approved = and(
+    eq(translation.keyId, stringKey.id),
+    eq(translation.lang, at.lang),
+    eq(translation.status, "approved"),
+    eq(translation.stale, false),
+  );
+  const [before, after] = await Promise.all([
+    db
+      .select(columns)
+      .from(stringKey)
+      .leftJoin(translation, approved)
+      .where(and(live, lt(stringKey.name, at.name)))
+      .orderBy(desc(stringKey.name))
+      .limit(KEYS_BESIDE),
+    db
+      .select(columns)
+      .from(stringKey)
+      .leftJoin(translation, approved)
+      .where(and(live, gt(stringKey.name, at.name)))
+      .orderBy(stringKey.name)
+      .limit(KEYS_BESIDE),
+  ]);
+  return nearKeys(at.name, [...before.reverse(), ...after], limit).map((near) => ({
+    key: near.name,
+    source: near.source,
+    ...(near.translation === null ? {} : { translation: near.translation }),
+  }));
+}
+
+export async function readPreviousVersion(
+  db: Db,
+  at: { keyId: string; lang: string },
+): Promise<ApprovedSample | null> {
+  const [row] = await db
+    .select({ source: translation.previousSourceText, translation: translation.text })
+    .from(translation)
+    .where(
+      and(
+        eq(translation.keyId, at.keyId),
+        eq(translation.lang, at.lang),
+        eq(translation.stale, true),
+      ),
+    );
+  return row === undefined || row.source === null
+    ? null
+    : { source: row.source, translation: row.translation };
 }
 
 export type MissingTile = { keyId: string; lang: string };

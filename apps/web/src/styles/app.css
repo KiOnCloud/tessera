@@ -1111,3 +1111,33 @@ code {
   gap: 8px;
   margin-top: 12px;
 }
+
+.check-field {
+  margin: 14px 0;
+}
+
+.check-field .field-hint {
+  margin: 2px 0 0 32px;
+}
+
+.card h3 {
+  margin: 24px 0 8px;
+  font-size: 16px;
+}
+
+.stack-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.stack-form .field {
+  margin: 0;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}

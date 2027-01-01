@@ -89,13 +89,18 @@ export async function push(
   }
   if (answer.result.kind !== "source")
     throw new Failure("The server answered for another kind of file.");
-  const { added, changed, deleted, sentBackToReview } = answer.result;
+  const { added, changed, deleted, sentBackToReview, filledFromMemory } = answer.result;
   context.out(
     `Pushed ${config.source} to ${config.project}: ${added} added, ${changed} changed, ${deleted} deleted.`,
   );
   if (sentBackToReview > 0) {
     context.out(
       `${plural(sentBackToReview, "translation was", "translations were")} sent back to review because the source text changed.`,
+    );
+  }
+  if ((filledFromMemory ?? 0) > 0) {
+    context.out(
+      `${plural(filledFromMemory, "missing translation was", "missing translations were")} filled from memory and wait for review.`,
     );
   }
   return 0;

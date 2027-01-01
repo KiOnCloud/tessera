@@ -49,6 +49,7 @@ test("an import without the dry run writes the keys, and the same file again cha
       contextChanged: 0,
       deleted: 0,
       sentBackToReview: 0,
+      filledFromMemory: 0,
     },
   });
   expect(await importFile(db, project, sourceBody, none, now)).toMatchObject({

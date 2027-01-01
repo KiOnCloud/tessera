@@ -64,6 +64,7 @@ test("a preview writes nothing; applying creates the keys; the same file again c
     contextChanged: 0,
     deleted: 0,
     sentBackToReview: 0,
+    filledFromMemory: 0,
   });
   expect(await previewSourceImport(db, project, en())).toMatchObject({
     added: { total: 0, items: [] },
@@ -116,6 +117,7 @@ test("a changed source text sends its approved translations back to review, with
   expect(await applySourceImport(db, project, edited, keep, actorId, later)).toMatchObject({
     changed: 1,
     sentBackToReview: 1,
+    filledFromMemory: 0,
   });
   expect(await tileOf(db, project, "checkout.pay", "vi")).toMatchObject({
     status: "review",

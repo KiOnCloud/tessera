@@ -1,13 +1,17 @@
 import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { FILE_FORMAT_NAMES } from "@tessera/core/formats/types";
+import { AiContextSection } from "~/components/settings/ai-context-section";
 import { AiSection } from "~/components/settings/ai-section";
 import { ApiKeysSection } from "~/components/settings/api-keys-section";
+import { MemorySection } from "~/components/settings/memory-section";
 import { Button } from "~/components/ui/button";
 import { Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
 import { getAiStatusFn } from "~/server/functions/ai";
+import { getMemoryFn } from "~/server/functions/memory";
 import {
   addProjectLanguageFn,
+  getProjectFn,
   removeProjectLanguageFn,
   renameProjectFn,
 } from "~/server/functions/projects";
@@ -15,13 +19,21 @@ import {
 const projectRoute = getRouteApi("/_app/p/$slug");
 
 export const Route = createFileRoute("/_app/p/$slug/settings")({
-  loader: () => getAiStatusFn(),
+  loader: async ({ params }) => {
+    const { slug } = params;
+    const { canManage } = await getProjectFn({ data: { slug } });
+    const [ai, memory] = await Promise.all([
+      getAiStatusFn(),
+      canManage ? getMemoryFn({ data: { slug } }) : null,
+    ]);
+    return { ai, memory };
+  },
   component: ProjectSettings,
 });
 
 function ProjectSettings() {
   const { project, canManage } = projectRoute.useLoaderData();
-  const ai = Route.useLoaderData();
+  const { ai, memory } = Route.useLoaderData();
   const router = useRouter();
   const slug = project.slug;
 
@@ -136,6 +148,12 @@ function ProjectSettings() {
       </section>
 
       <AiSection status={ai} />
+      {memory === null ? null : (
+        <>
+          <AiContextSection project={project} context={memory.context} />
+          <MemorySection project={project} files={memory.files} />
+        </>
+      )}
       {canManage ? <ApiKeysSection slug={slug} /> : null}
     </>
   );

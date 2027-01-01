@@ -247,6 +247,7 @@ export function tileLabel(tile: Tile | null): string {
   if (tile.stale) return "Source changed";
   if (tile.origin === "ai") return "AI draft";
   if (tile.origin === "import") return "Imported";
+  if (tile.origin === "memory") return "From memory";
   const by = firstName(tile.updatedBy);
   return by === "" ? "To review" : `Edited · ${by}`;
 }
@@ -261,6 +262,9 @@ export function statusLine(tile: Tile | null): string {
   }
   if (tile.origin === "ai") return "AI draft, waiting for a reviewer.";
   if (tile.origin === "import") return "Imported from a file, waiting for a reviewer.";
+  if (tile.origin === "memory") {
+    return "The same text was approved before. This translation of it waits for a reviewer.";
+  }
   return `Edited${by}. Not approved yet.`;
 }
 

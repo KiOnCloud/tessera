@@ -11,6 +11,7 @@ import { tileStatus } from "@tessera/core/status";
 import type { AiStatus } from "~/server/ai/usage";
 import { getAiStatusFn } from "~/server/functions/ai";
 import { getGlossaryFn } from "~/server/functions/glossary";
+import { suggestFn } from "~/server/functions/memory";
 import { getCoverageFn } from "~/server/functions/projects";
 import {
   approveTranslationFn,
@@ -51,6 +52,8 @@ export const boardKeys = {
   tags: (slug: string) => ["strings", slug, "tags"] as const,
   coverage: (slug: string) => ["strings", slug, "coverage"] as const,
   history: (slug: string, at: TileRef) => ["strings", slug, "history", at.keyId, at.lang] as const,
+  suggestions: (slug: string, at: TileRef, source: string) =>
+    ["strings", slug, "suggestions", at.keyId, at.lang, source] as const,
   glossary: (slug: string) => ["glossary", slug] as const,
   ai: ["ai", "status"] as const,
 };
@@ -106,6 +109,14 @@ export function useHistory(slug: string, at: TileRef, enabled: boolean) {
   return useQuery({
     queryKey: boardKeys.history(slug, at),
     queryFn: () => getHistoryFn({ data: { slug, ...at } }),
+    enabled,
+  });
+}
+
+export function useSuggestions(slug: string, at: TileRef, source: string, enabled: boolean) {
+  return useQuery({
+    queryKey: boardKeys.suggestions(slug, at, source),
+    queryFn: () => suggestFn({ data: { slug, keyId: at.keyId, lang: at.lang } }),
     enabled,
   });
 }

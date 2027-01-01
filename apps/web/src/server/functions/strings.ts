@@ -14,6 +14,7 @@ import {
   text,
 } from "../input";
 import { platform } from "../platform";
+import { fillFromMemory } from "../repo/operations";
 import { requireProject } from "../repo/projects";
 import {
   approveTranslation,
@@ -114,6 +115,10 @@ export const createKeyFn = createServerFn({ method: "POST" })
       const project = await requireProject(platform.db, membership.workspaceId, slug);
       const created = await createKey(platform.db, project, key, user.id, new Date());
       await replaceKeyTags(platform.db, project, created.id, tags);
+      await fillFromMemory(platform.db, project, [created.id], {
+        actorId: user.id,
+        now: new Date(),
+      });
       return created;
     }),
   );

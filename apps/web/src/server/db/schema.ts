@@ -1,3 +1,4 @@
+import { ORIGINS, type Origin } from "@tessera/core/status";
 import { sql } from "drizzle-orm";
 import {
   index,
@@ -161,6 +162,9 @@ export const project = sqliteTable(
     fileFormat: text("file_format").notNull(),
     createdAt: timestamp("created_at").notNull(),
     layout: text("layout"),
+    about: text("about"),
+    memoryFill: integer("memory_fill", { mode: "boolean" }).notNull().default(true),
+    sharesMemory: integer("shares_memory", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [uniqueIndex("project_workspace_slug_idx").on(table.workspaceId, table.slug)],
 );
@@ -173,8 +177,25 @@ export const projectLanguage = sqliteTable(
       .references(() => project.id, { onDelete: "cascade" }),
     lang: text("lang").notNull(),
     position: integer("position").notNull(),
+    note: text("note"),
   },
   (table) => [primaryKey({ columns: [table.projectId, table.lang] })],
+);
+
+export const memoryEntry = sqliteTable(
+  "memory_entry",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    lang: text("lang").notNull(),
+    sourceHash: text("source_hash").notNull(),
+    sourceText: text("source_text").notNull(),
+    text: text("text").notNull(),
+    fileName: text("file_name").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.lang, table.sourceHash] })],
 );
 
 export const stringKey = sqliteTable(
@@ -193,7 +214,10 @@ export const stringKey = sqliteTable(
     position: integer("position"),
     meta: text("meta"),
   },
-  (table) => [uniqueIndex("string_key_project_name_idx").on(table.projectId, table.name)],
+  (table) => [
+    uniqueIndex("string_key_project_name_idx").on(table.projectId, table.name),
+    index("string_key_source_hash_idx").on(table.sourceHash),
+  ],
 );
 
 export const keyTag = sqliteTable(
@@ -217,7 +241,7 @@ export const keyTag = sqliteTable(
 export type StoredTile = {
   text: string;
   status: "review" | "approved";
-  origin: "human" | "ai" | "import";
+  origin: Origin;
   stale: boolean;
   updatedBy: string | null;
   updatedAt: number;
@@ -271,10 +295,11 @@ export const translation = sqliteTable(
     lang: text("lang").notNull(),
     text: text("text").notNull(),
     status: text("status", { enum: ["review", "approved"] }).notNull(),
-    origin: text("origin", { enum: ["human", "ai", "import"] }).notNull(),
+    origin: text("origin", { enum: ORIGINS }).notNull(),
     stale: integer("stale", { mode: "boolean" }).notNull().default(false),
     updatedBy: text("updated_by"),
     updatedAt: timestamp("updated_at").notNull(),
+    previousSourceText: text("previous_source_text"),
   },
   (table) => [primaryKey({ columns: [table.keyId, table.lang] })],
 );
@@ -289,7 +314,7 @@ export const translationEvent = sqliteTable(
     lang: text("lang").notNull(),
     text: text("text").notNull(),
     status: text("status", { enum: ["review", "approved"] }).notNull(),
-    origin: text("origin", { enum: ["human", "ai", "import"] }).notNull(),
+    origin: text("origin", { enum: ORIGINS }).notNull(),
     actorId: text("actor_id"),
     createdAt: timestamp("created_at").notNull(),
   },

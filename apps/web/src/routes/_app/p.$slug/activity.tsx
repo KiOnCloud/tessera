@@ -51,8 +51,8 @@ function ActivityPage() {
       <section className="card" aria-labelledby="recent-heading">
         <h2 id="recent-heading">Recent actions</h2>
         <p className="muted">
-          What people changed on many strings at once in the last 24 hours. Undo leaves alone what
-          somebody changed afterwards.
+          What changed on many strings at once in the last 24 hours, and what translation memory
+          filled. Undo leaves alone what somebody changed afterwards.
         </p>
         <FormError message={undo.error} />
         {operations.length === 0 ? (
@@ -71,7 +71,7 @@ function ActivityPage() {
               {operations.map((entry) => (
                 <tr key={entry.id}>
                   <th scope="row">{describeOperation(entry.action, entry.items)}</th>
-                  <td data-label="By">{entry.actor ?? "A removed member"}</td>
+                  <td data-label="By">{entry.actor ?? "API key or deleted account"}</td>
                   <td data-label="When">
                     <Moment at={entry.at} />
                   </td>

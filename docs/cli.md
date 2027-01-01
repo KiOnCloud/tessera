@@ -124,6 +124,25 @@ npx tessera status --fail-under 100
 Exits with 1 while any language has less than that percentage of its keys
 approved. Use it to stop a release that is not fully translated.
 
+### memory
+
+```sh
+npx tessera memory export --out memory.tmx
+```
+
+Writes the [translation memory](feature-map.md#translation-memory) as TMX, the
+format translation tools exchange. Without `--out` the file is `memory.tmx`. A
+memory of more than 10,000 translations is written as `memory.tmx`,
+`memory-2.tmx` and so on.
+
+```sh
+npx tessera memory import memory.tmx
+```
+
+Adds the translations of a TMX file to the memory and counts the entries it
+left out. It changes no string; the texts are suggested in the Editor and fill
+keys that are added later.
+
 ### Another server
 
 `push`, `pull` and `status` take `--url <address>` to use a server other than
@@ -223,7 +242,7 @@ To keep a release from shipping untranslated, add
 
 ## The HTTP API
 
-The command is a thin client of three endpoints, which other tools may call
+The command is a thin client of four endpoints, which other tools may call
 directly. Send the key as `Authorization: Bearer <key>`. `<project>` is the
 project's name in its address.
 
@@ -232,6 +251,8 @@ project's name in its address.
 | `GET /api/v1/projects/<project>/status` | Returns the project, its languages and the coverage of each language |
 | `POST /api/v1/projects/<project>/import` | Imports a file. The JSON body has `kind` (`source` or `translation`), `filename`, `text`, and for a translation `lang` and `status` (`review` or `approved`); a source file may set `deleteRemoved`. With `?dryRun=1` it returns the preview and writes nothing |
 | `GET /api/v1/projects/<project>/export?lang=<code>` | Returns the file of one language. `approvedOnly=1` leaves out translations in review |
+| `GET /api/v1/projects/<project>/memory?part=<n>` | Returns one part of the translation memory as TMX. The header `x-tessera-parts` says how many parts there are |
+| `POST /api/v1/projects/<project>/memory` | Adds a TMX file to the memory. The JSON body has `filename` and `text`. Returns how many translations were `saved` and how many were `skipped` for each reason |
 
 ```sh
 curl -H "Authorization: Bearer $TESSERA_API_KEY" http://localhost:3000/api/v1/projects/my-app/status

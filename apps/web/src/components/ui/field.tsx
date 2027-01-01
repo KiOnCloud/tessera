@@ -101,3 +101,36 @@ export function FormError({ message }: { message: string | null }) {
     </p>
   );
 }
+
+type CheckFieldProps = {
+  label: string;
+  hint?: ReactNode;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+};
+
+export function CheckField({ label, hint, checked, disabled, onChange }: CheckFieldProps) {
+  const id = useId();
+  const hintId = `${id}-hint`;
+  return (
+    <div className="check-field">
+      <label className="check">
+        <input
+          type="checkbox"
+          className="check-box"
+          checked={checked}
+          disabled={disabled}
+          aria-describedby={hint ? hintId : undefined}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        {label}
+      </label>
+      {hint ? (
+        <p id={hintId} className="field-hint">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}

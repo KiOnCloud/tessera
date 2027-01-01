@@ -69,7 +69,7 @@ test("a developer imports files, sees each change before applying it, and export
   });
   await edited.getByRole("button", { name: "Apply import" }).click();
   await expect(page.getByRole("status")).toContainText(
-    "1 source text changed, 0 keys deleted, 1 approved translation sent back to review.",
+    "1 source text changed, 0 keys deleted, 1 approved translation sent back to review, 0 tiles filled from memory.",
   );
 
   await page.getByLabel("Only approved translations").check();

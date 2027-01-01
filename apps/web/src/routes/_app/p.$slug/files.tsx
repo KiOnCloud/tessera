@@ -51,6 +51,7 @@ function summaryOf(result: ImportResult, filename: string): string {
             "approved translation sent back to review",
             "approved translations sent back to review",
           ),
+          counted(result.filledFromMemory, "tile filled from memory", "tiles filled from memory"),
         ]
       : [
           counted(result.added, "translation added", "translations added"),

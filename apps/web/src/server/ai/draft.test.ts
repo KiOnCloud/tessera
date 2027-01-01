@@ -19,6 +19,10 @@ const greeting: DraftRequest = {
   syntax: "json",
   glossary: [],
   samples: [],
+  about: null,
+  languageNote: null,
+  nearby: [],
+  previous: null,
 };
 
 const SECRET = "sk-recorded-secret";

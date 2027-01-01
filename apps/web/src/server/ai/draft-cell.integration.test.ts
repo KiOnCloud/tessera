@@ -3,6 +3,7 @@ import { createProjectFixture, later, now } from "../../../test/project-fixture"
 import type { AiSettings } from "../platform/settings";
 import { readUsage } from "../repo/ai-usage";
 import { createTerm } from "../repo/glossary";
+import { createProject, saveMemorySettings, saveProjectContext } from "../repo/projects";
 import {
   approveTranslation,
   createKey,
@@ -10,6 +11,7 @@ import {
   getString,
   listMissingTiles,
   saveTranslation,
+  updateSource,
 } from "../repo/strings";
 import { draftCell } from "./draft-cell";
 import { type Recorded, refused, replay, sentDocument, translated } from "./recorded-claude";
@@ -259,4 +261,101 @@ test("missing tiles are listed by key name for the asked languages, up to the li
   ]);
   expect(await listMissingTiles(db, project, ["vi", "ja", "de"], 2)).toHaveLength(2);
   expect(await listMissingTiles(db, project, [], 10)).toEqual([]);
+});
+
+async function approvedKey(
+  { db, project, actorId }: Pick<Awaited<ReturnType<typeof board>>, "db" | "project" | "actorId">,
+  entry: { name: string; source: string; text: string },
+  at = now,
+) {
+  const key = await createKey(
+    db,
+    project,
+    { name: entry.name, sourceText: entry.source },
+    actorId,
+    now,
+  );
+  await approveTranslation(
+    db,
+    project,
+    { keyId: key.id, lang: "vi", text: entry.text },
+    { allowed: true },
+    actorId,
+    at,
+  );
+  return key;
+}
+
+test("the closest approved translations are sent, and nothing of a project that does not share", async () => {
+  const started = await board([translated("Chào buổi tối, {{name}}")]);
+  const { db, workspaceId, actorId, calls, draft } = started;
+  await approvedKey(started, {
+    name: "home.evening",
+    source: "Good evening, {{name}}",
+    text: "Buổi tối tốt lành, {{name}}",
+  });
+  await approvedKey(started, { name: "newest", source: "Your cart", text: "Giỏ hàng" }, later);
+  const secret = await createProject(
+    db,
+    { workspaceId, name: "Secret", sourceLang: "en", fileFormat: "json-flat", languages: ["vi"] },
+    now,
+  );
+  await saveMemorySettings(db, secret, { memoryFill: true, sharesMemory: true });
+  await approvedKey(
+    { db, actorId, project: secret },
+    { name: "s", source: "Good morning, {{name}}!", text: "Văn bản của khách hàng khác {{name}}" },
+  );
+
+  await draft();
+
+  expect(sentDocument(calls[0]).approved_samples).toEqual([
+    { source: "Good evening, {{name}}", translation: "Buổi tối tốt lành, {{name}}" },
+  ]);
+  expect(JSON.stringify(calls[0]?.body)).not.toContain("khách hàng khác");
+});
+
+test("the request carries the notes of the project, nearby strings and what the text said before", async () => {
+  const started = await board([translated("Chào buổi sáng, {{name}}")]);
+  const { db, project, workspaceId, key, actorId, calls, draft } = started;
+  await saveProjectContext(db, project, { about: "A bakery app", notes: { vi: "Use bạn" } });
+  await approvedKey(started, { name: "home.title", source: "Fresh bread", text: "Bánh mì mới" });
+  await saveTranslation(
+    db,
+    project,
+    { keyId: key.id, lang: "vi", text: "Xin chào, {{name}}" },
+    actorId,
+    now,
+  );
+  for (const sourceText of ["Hello, {{name}}", "Good morning to you, {{name}}"]) {
+    await updateSource(db, workspaceId, { keyId: key.id, sourceText }, actorId, now);
+  }
+
+  await draft();
+
+  expect(sentDocument(calls[0])).toMatchObject({
+    about_product: "A bakery app",
+    language_note: "Use bạn",
+    nearby_strings: [{ key: "home.title", source: "Fresh bread", translation: "Bánh mì mới" }],
+    previous_version: { source: "Good morning, {{name}}", translation: "Xin chào, {{name}}" },
+  });
+});
+
+test("a text that was approved before is reused without a request to Claude", async () => {
+  const started = await board([translated("Xin chào, {{name}}")]);
+  const { db, workspaceId, calls, draft } = started;
+  await approvedKey(started, {
+    name: "other.greeting",
+    source: greeting.sourceText,
+    text: "Chào buổi sáng, {{name}}",
+  });
+
+  expect(await draft()).toMatchObject({
+    outcome: "saved",
+    tile: { text: "Chào buổi sáng, {{name}}", status: "review", origin: "memory" },
+  });
+  expect(calls).toHaveLength(0);
+  expect((await readUsage(db, workspaceId, month)).tiles).toBe(0);
+
+  expect(await draft()).toMatchObject({ tile: { text: "Xin chào, {{name}}", origin: "ai" } });
+  expect(calls).toHaveLength(1);
 });

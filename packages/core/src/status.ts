@@ -1,7 +1,7 @@
 export const TRANSLATION_STATUSES = ["review", "approved"] as const;
 export type TranslationStatus = (typeof TRANSLATION_STATUSES)[number];
 
-export const ORIGINS = ["human", "ai", "import"] as const;
+export const ORIGINS = ["human", "ai", "import", "memory"] as const;
 export type Origin = (typeof ORIGINS)[number];
 
 export type Translation = {

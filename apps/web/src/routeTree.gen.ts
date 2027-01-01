@@ -30,8 +30,10 @@ import { Route as AppPSlugOverviewRouteImport } from './routes/_app/p.$slug/over
 import { Route as AppPSlugSettingsRouteImport } from './routes/_app/p.$slug/settings'
 import { Route as AppPSlugStringsRouteImport } from './routes/_app/p.$slug/strings'
 import { Route as ApiPSlugExportRouteImport } from './routes/api/p.$slug.export'
+import { Route as ApiPSlugMemoryRouteImport } from './routes/api/p.$slug.memory'
 import { Route as ApiV1ProjectsIdExportRouteImport } from './routes/api/v1/projects.$id.export'
 import { Route as ApiV1ProjectsIdImportRouteImport } from './routes/api/v1/projects.$id.import'
+import { Route as ApiV1ProjectsIdMemoryRouteImport } from './routes/api/v1/projects.$id.memory'
 import { Route as ApiV1ProjectsIdStatusRouteImport } from './routes/api/v1/projects.$id.status'
 
 const AppRoute = AppRouteImport.update({
@@ -138,6 +140,11 @@ const ApiPSlugExportRoute = ApiPSlugExportRouteImport.update({
   path: '/api/p/$slug/export',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPSlugMemoryRoute = ApiPSlugMemoryRouteImport.update({
+  id: '/api/p/$slug/memory',
+  path: '/api/p/$slug/memory',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1ProjectsIdExportRoute = ApiV1ProjectsIdExportRouteImport.update({
   id: '/api/v1/projects/$id/export',
   path: '/api/v1/projects/$id/export',
@@ -146,6 +153,11 @@ const ApiV1ProjectsIdExportRoute = ApiV1ProjectsIdExportRouteImport.update({
 const ApiV1ProjectsIdImportRoute = ApiV1ProjectsIdImportRouteImport.update({
   id: '/api/v1/projects/$id/import',
   path: '/api/v1/projects/$id/import',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ProjectsIdMemoryRoute = ApiV1ProjectsIdMemoryRouteImport.update({
+  id: '/api/v1/projects/$id/memory',
+  path: '/api/v1/projects/$id/memory',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1ProjectsIdStatusRoute = ApiV1ProjectsIdStatusRouteImport.update({
@@ -174,9 +186,11 @@ export interface FileRoutesByFullPath {
   '/p/$slug/settings': typeof AppPSlugSettingsRoute
   '/p/$slug/strings': typeof AppPSlugStringsRoute
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
+  '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
   '/p/$slug/': typeof AppPSlugIndexRoute
   '/api/v1/projects/$id/export': typeof ApiV1ProjectsIdExportRoute
   '/api/v1/projects/$id/import': typeof ApiV1ProjectsIdImportRoute
+  '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
 }
 export interface FileRoutesByTo {
@@ -198,9 +212,11 @@ export interface FileRoutesByTo {
   '/p/$slug/settings': typeof AppPSlugSettingsRoute
   '/p/$slug/strings': typeof AppPSlugStringsRoute
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
+  '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
   '/p/$slug': typeof AppPSlugIndexRoute
   '/api/v1/projects/$id/export': typeof ApiV1ProjectsIdExportRoute
   '/api/v1/projects/$id/import': typeof ApiV1ProjectsIdImportRoute
+  '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
 }
 export interface FileRoutesById {
@@ -225,9 +241,11 @@ export interface FileRoutesById {
   '/_app/p/$slug/settings': typeof AppPSlugSettingsRoute
   '/_app/p/$slug/strings': typeof AppPSlugStringsRoute
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
+  '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
   '/_app/p/$slug/': typeof AppPSlugIndexRoute
   '/api/v1/projects/$id/export': typeof ApiV1ProjectsIdExportRoute
   '/api/v1/projects/$id/import': typeof ApiV1ProjectsIdImportRoute
+  '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
 }
 export interface FileRouteTypes {
@@ -252,9 +270,11 @@ export interface FileRouteTypes {
     | '/p/$slug/settings'
     | '/p/$slug/strings'
     | '/api/p/$slug/export'
+    | '/api/p/$slug/memory'
     | '/p/$slug/'
     | '/api/v1/projects/$id/export'
     | '/api/v1/projects/$id/import'
+    | '/api/v1/projects/$id/memory'
     | '/api/v1/projects/$id/status'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -276,9 +296,11 @@ export interface FileRouteTypes {
     | '/p/$slug/settings'
     | '/p/$slug/strings'
     | '/api/p/$slug/export'
+    | '/api/p/$slug/memory'
     | '/p/$slug'
     | '/api/v1/projects/$id/export'
     | '/api/v1/projects/$id/import'
+    | '/api/v1/projects/$id/memory'
     | '/api/v1/projects/$id/status'
   id:
     | '__root__'
@@ -302,9 +324,11 @@ export interface FileRouteTypes {
     | '/_app/p/$slug/settings'
     | '/_app/p/$slug/strings'
     | '/api/p/$slug/export'
+    | '/api/p/$slug/memory'
     | '/_app/p/$slug/'
     | '/api/v1/projects/$id/export'
     | '/api/v1/projects/$id/import'
+    | '/api/v1/projects/$id/memory'
     | '/api/v1/projects/$id/status'
   fileRoutesById: FileRoutesById
 }
@@ -318,8 +342,10 @@ export interface RootRouteChildren {
   ResetPasswordTokenRoute: typeof ResetPasswordTokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPSlugExportRoute: typeof ApiPSlugExportRoute
+  ApiPSlugMemoryRoute: typeof ApiPSlugMemoryRoute
   ApiV1ProjectsIdExportRoute: typeof ApiV1ProjectsIdExportRoute
   ApiV1ProjectsIdImportRoute: typeof ApiV1ProjectsIdImportRoute
+  ApiV1ProjectsIdMemoryRoute: typeof ApiV1ProjectsIdMemoryRoute
   ApiV1ProjectsIdStatusRoute: typeof ApiV1ProjectsIdStatusRoute
 }
 
@@ -472,6 +498,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPSlugExportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/p/$slug/memory': {
+      id: '/api/p/$slug/memory'
+      path: '/api/p/$slug/memory'
+      fullPath: '/api/p/$slug/memory'
+      preLoaderRoute: typeof ApiPSlugMemoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/projects/$id/export': {
       id: '/api/v1/projects/$id/export'
       path: '/api/v1/projects/$id/export'
@@ -484,6 +517,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/projects/$id/import'
       fullPath: '/api/v1/projects/$id/import'
       preLoaderRoute: typeof ApiV1ProjectsIdImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/projects/$id/memory': {
+      id: '/api/v1/projects/$id/memory'
+      path: '/api/v1/projects/$id/memory'
+      fullPath: '/api/v1/projects/$id/memory'
+      preLoaderRoute: typeof ApiV1ProjectsIdMemoryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/projects/$id/status': {
@@ -548,8 +588,10 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordTokenRoute: ResetPasswordTokenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiPSlugExportRoute: ApiPSlugExportRoute,
+  ApiPSlugMemoryRoute: ApiPSlugMemoryRoute,
   ApiV1ProjectsIdExportRoute: ApiV1ProjectsIdExportRoute,
   ApiV1ProjectsIdImportRoute: ApiV1ProjectsIdImportRoute,
+  ApiV1ProjectsIdMemoryRoute: ApiV1ProjectsIdMemoryRoute,
   ApiV1ProjectsIdStatusRoute: ApiV1ProjectsIdStatusRoute,
 }
 export const routeTree = rootRouteImport

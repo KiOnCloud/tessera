@@ -57,6 +57,13 @@
       "when": 1798820774763,
       "tag": "0007_add_tags_and_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798821859210,
+      "tag": "0008_add_translation_memory",
+      "breakpoints": true
     }
   ]
 }

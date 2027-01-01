@@ -69,6 +69,15 @@ export const BULK_WORDING: Record<BulkAction | "draft", Wording> = {
     did: (count) => `Source text copied into ${counted(count, "tile", "tiles")}.`,
     explains: "Only tiles without a translation change. Each one waits for review.",
   },
+  memory: {
+    button: "Fill from memory…",
+    title: "Fill from translation memory",
+    confirm: "Fill",
+    willDo: (count) =>
+      `${counted(count, "missing tile", "missing tiles")} will get a translation approved before.`,
+    did: (count) => `${counted(count, "tile", "tiles")} filled from memory.`,
+    explains: "Only the very same source text counts. Each filled tile waits for review.",
+  },
   clear: {
     button: "Clear…",
     title: "Clear translations",
@@ -116,8 +125,12 @@ const SKIPPED: Record<SkipReason, (count: number) => string> = {
   "no-translation": (count) => `${counted(count, "tile has", "tiles have")} no translation yet.`,
   "has-translation": (count) =>
     `${counted(count, "tile already has", "tiles already have")} a translation.`,
+  "not-in-memory": (count) =>
+    `${counted(count, "missing tile has", "missing tiles have")} no approved translation of the same text.`,
+  "differs-in-memory": (count) =>
+    `${counted(count, "missing tile has", "missing tiles have")} several approved translations that differ.`,
   "failed-check": (count) =>
-    `${counted(count, "translation has", "translations have")} an error and cannot be approved.`,
+    `${counted(count, "translation has", "translations have")} an error and ${count === 1 ? "is" : "are"} left out.`,
   "too-many-tags": (count) => `${counted(count, "key has", "keys have")} no room for more tags.`,
   "changed-meanwhile": (count) =>
     `${counted(count, "translation was", "translations were")} changed by somebody else meanwhile.`,

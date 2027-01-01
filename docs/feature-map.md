@@ -38,12 +38,13 @@ language of a project.
 | To review | A tile with a translation nobody has approved |
 | Approved | A tile a permitted person has approved |
 | Stale | A translation written before the source last changed |
-| Origin | Who wrote a translation: a person, AI, or an import |
+| Origin | Where a translation came from: a person, AI, an import, or memory |
 | Hosted service | Tessera run by KiOnCloud on Cloudflare, where sign-up is by invitation |
 | Self-hosted instance | Tessera run by someone else from the Docker image, for noncommercial use |
 | Glossary term | A word or phrase with a rule: keep it as it is, or use a fixed translation in each language |
 | Tag | A short label on a key, such as `ios` or `release-2`, for grouping and filtering. Upper and lower case count as the same tag |
 | Action | One change to many keys or tiles at once. It is recorded as one operation and can be undone as one |
+| Translation memory | The approved translations of a project and the entries of imported TMX files, looked up by source text |
 | Trash | The deleted keys of a project, with their translations |
 | Check | A rule a translation is tested against. An error blocks approval; a warning does not |
 | Coverage | The share of a language's keys that are approved |
@@ -60,6 +61,7 @@ language of a project.
 | Activity | Sees the actions of the last 24 hours and undoes them; an owner or developer restores deleted keys from the Trash |
 | Files | An owner or developer imports a source or translation file after a preview of what will change, and exports one language or all languages as a zip |
 | Glossary | An owner or developer adds, edits and deletes terms; everyone reads them. A term found in a source text is underlined on the board and in the Editor |
+| Translation memory | Sees what was approved for similar texts in the Editor and uses it with one click. New keys with the very same text are filled for review. An owner or developer imports and exports TMX files and lets projects share |
 | AI draft | Asks Claude for a first draft of one tile from the Editor, or of every missing tile from the Strings board; each draft still needs a person to approve it. Settings shows the model, this month's usage and the limit |
 | Account | Signs up through an invite link (or an allow-listed email, or as the first person on a new server), signs in, resets a forgotten password by email |
 | Theme | Sees the interface in the light or dark theme of their system, or picks the other one in the top bar; the browser remembers the pick |
@@ -80,6 +82,7 @@ A placeholder is drawn as a chip and a glossary term is underlined.
 | Missing | No translation yet |
 | Edited · name | To review, last written by that person |
 | Imported | To review, came from a file |
+| From memory | To review, the same text was approved before |
 | AI draft | To review, written by AI |
 | Source changed | To review and Stale |
 | Approved | Approved |
@@ -115,6 +118,7 @@ may translate and, with a status filter, only the tiles with that status.
 | Approve | Anyone, in their languages | Approves each translation. One that fails an Error check stays in review |
 | Back to review | Anyone, in their languages | Sends approved translations back to To review |
 | Copy source | Anyone, in their languages | Puts the source text into Missing tiles as To review |
+| Fill from memory | Anyone, in their languages | Puts the approved translation of the very same source text into Missing tiles as To review |
 | Clear | Anyone, in their languages | Removes the translations. History shows Cleared |
 | Add tags, Remove tags | Owner, developer | Changes the tags of the keys, up to 20 on a key and 500 in a project |
 | Delete keys | Owner, developer | Moves the keys to the Trash |
@@ -129,6 +133,31 @@ every item that changed since.
 The tag filter takes tags separated by commas and keeps the keys that have any
 of them. `release-*` stands for every tag that starts with `release-`, and a
 leading hyphen leaves out the keys with that tag, as in `ios, -old`.
+
+## Translation memory
+
+The memory holds every approved translation that is not Stale, and the entries
+of imported TMX files. Nothing has to be saved to it by hand.
+
+| Use | What happens |
+|---|---|
+| Suggestions | The Editor lists up to five approved translations of texts that are at least half the same, the closest first, with the share in percent and the project and key, or the file, they came from. Use puts one into the draft |
+| Filling | A key that is added or whose source text changes gets the approved translation of the very same text as To review, with the origin memory. It is off in a project that turned Fill new keys from memory off. When two approved translations of that text differ, or it fails an Error check, nothing is filled |
+| AI draft | A tile that is Missing or Stale gets the remembered text first. No request is sent and no AI draft is counted. A second draft asks Claude |
+
+A fill is one action: it shows in Activity and can be undone. A fill started by
+a push with an API key shows no person as its author.
+
+Projects of one workspace with the same source language see each other's
+translations only when **both** turned on Share with other projects. It is off
+by default.
+
+A TMX file holds up to 10,000 translations and 5 MB. A language such as
+`vi-VN` counts as `vi` when the project has only that. Entries without the
+source language, in a language the project does not have, without text, or with
+the content of a placeholder missing are left out, and the message counts them.
+Importing a file again replaces the entries with the same source text; Forget
+removes the entries a file brought.
 
 ## AI draft
 
@@ -149,6 +178,12 @@ with the failed checks. If it still fails an Error check it is not saved: the
 tile stays Missing and shows the reason. A draft that is only too long is kept,
 with its warning, for the reviewer.
 
+With the source text Claude receives its context, the glossary terms it
+contains, the description of the product and the note for the language from
+Settings, up to eight keys with a similar name and their approved translations,
+the three closest translations from memory (the newest approved ones when none
+is close), and, for a Stale tile, the earlier source and translation.
+
 Each request for a draft counts as one AI draft for the workspace in that
 calendar month (UTC), whether or not the draft was saved; a request the Claude
 API refused or could not answer is not counted. At the monthly limit the
@@ -168,6 +203,7 @@ requests a minute.
 | `tessera init` | Writes `tessera.config.json`: the server, the project, the source file, the format and where each language's file goes |
 | `tessera push` | Sends the source file. `--dry-run` lists new, changed and removed keys and writes nothing; `--delete-removed` deletes keys that left the file |
 | `tessera pull` | Writes the file of every target language. `--approved-only` leaves out translations in review |
+| `tessera memory` | `export` writes the translation memory as TMX, `import <file>` adds a TMX file to it |
 | `tessera status` | Shows coverage per language. `--fail-under <percent>` exits with 1 below that share of approved keys |
 
 The key is read from the `TESSERA_API_KEY` environment variable and is never

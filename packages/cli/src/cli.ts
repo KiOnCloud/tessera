@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { createClient } from "./client";
 import { init } from "./commands/init";
+import { exportMemory, importMemory } from "./commands/memory";
 import { pull } from "./commands/pull";
 import { push } from "./commands/push";
 import { status } from "./commands/status";
@@ -19,8 +20,11 @@ Commands:
               [--approved-only]
   status    Show how much of each language is approved
               [--fail-under <percent>]
+  memory export   Save the approved translations as a TMX file
+              [--out <file>]
+  memory import <file>   Add the translations of a TMX file to the memory
 
-Options for push, pull and status:
+Options for push, pull, status and memory:
   --url <address>   Use this server instead of "url" in tessera.config.json
 
 The API key is read from the TESSERA_API_KEY environment variable.`;
@@ -82,8 +86,23 @@ async function dispatch(context: Context, command: string | undefined, args: str
       const { client } = await connect(context, options.url);
       return status(context, client, { failUnder: options["fail-under"] });
     }
+    case "memory": {
+      const [what, ...others] = args;
+      if (what === "export") {
+        const options = parse(others, { url: text, out: text });
+        const { client } = await connect(context, options.url);
+        return exportMemory(context, client, { out: options.out ?? "memory.tmx" });
+      }
+      const [file, ...rest] = others;
+      if (what !== "import" || file === undefined || file.startsWith("-")) {
+        throw new UsageError("Say what to do: memory export, or memory import <file>.");
+      }
+      const options = parse(rest, { url: text });
+      const { client } = await connect(context, options.url);
+      return importMemory(context, client, file);
+    }
     case undefined:
-      throw new UsageError("Say what to do: init, push, pull or status.");
+      throw new UsageError("Say what to do: init, push, pull, status or memory.");
     default:
       throw new UsageError(`"${command}" is not a tessera command.`);
   }

@@ -37,11 +37,12 @@ import { project, stringKey, translation, translationEvent } from "../db/schema"
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { hashSource } from "../source-hash";
+import { fillFromMemory } from "./operations";
 import type { Project } from "./projects";
 
 const SAMPLE_SIZE = 100;
 const STRING_KEY_COLUMNS = 10;
-const TRANSLATION_COLUMNS = 8;
+const TRANSLATION_COLUMNS = 9;
 const EVENT_COLUMNS = 8;
 
 export type UploadedFile = { filename: string; text: string; format: FileFormatId };
@@ -68,6 +69,7 @@ type CellWrite = {
   history: readonly HistoryEntry[];
   updatedBy: string | null;
   updatedAt: Date;
+  previousSourceText: string | null;
 };
 
 const sample = <Item>(items: readonly Item[]): Sample<Item> => ({
@@ -170,7 +172,8 @@ async function planSource(db: Db, target: Project, file: UploadedFile) {
       return {
         row,
         write: !settled,
-        retranslate: existing !== undefined && existing.sourceHash !== sourceHash,
+        previousSourceText:
+          existing !== undefined && existing.sourceHash !== sourceHash ? existing.sourceText : null,
       };
     }),
   );
@@ -186,7 +189,11 @@ async function planSource(db: Db, target: Project, file: UploadedFile) {
     parsed,
     diff,
     writes,
-    retranslate: rows.filter((planned) => planned.retranslate).map((planned) => planned.row.id),
+    retranslate: new Map(
+      rows.flatMap(({ row, previousSourceText }) =>
+        previousSourceText === null ? [] : [[row.id, previousSourceText] as const],
+      ),
+    ),
     removedIds: known
       .filter((key) => key.deletedAt === null && !inFile.has(key.name))
       .map((key) => key.id),
@@ -221,12 +228,12 @@ export async function previewSourceImport(
   return sourcePreview(notesOf(target, file, plan.parsed), plan.diff, plan.layoutChanged);
 }
 
-async function staleMarks(db: Db, keyIds: readonly string[]) {
+async function staleMarks(db: Db, previousSources: ReadonlyMap<string, string>) {
   const writes: CellWrite[] = [];
   let sentBackToReview = 0;
-  for (const ids of chunkValues(keyIds)) {
+  for (const ids of chunkValues([...previousSources.keys()])) {
     const rows = await db.select().from(translation).where(inArray(translation.keyId, ids));
-    for (const { keyId, lang, updatedBy, updatedAt, ...cell } of rows) {
+    for (const { keyId, lang, updatedBy, updatedAt, previousSourceText, ...cell } of rows) {
       const result = sourceChanged(cell);
       if (!result.ok || result.cell === null || result.history.length === 0) continue;
       if (cell.status === "approved") sentBackToReview++;
@@ -237,6 +244,7 @@ async function staleMarks(db: Db, keyIds: readonly string[]) {
         history: result.history,
         updatedBy,
         updatedAt,
+        previousSourceText: cell.stale ? previousSourceText : (previousSources.get(keyId) ?? null),
       });
     }
   }
@@ -249,12 +257,13 @@ function cellStatements(
   actorId: string | null,
   now: Date,
 ): Statement[] {
-  const cells = writes.map(({ keyId, lang, cell, updatedBy, updatedAt }) => ({
+  const cells = writes.map(({ keyId, lang, cell, updatedBy, updatedAt, previousSourceText }) => ({
     keyId,
     lang,
     ...cell,
     updatedBy,
     updatedAt,
+    previousSourceText,
   }));
   const events = writes.flatMap(({ keyId, lang, history }) =>
     history.map((entry) => ({
@@ -280,6 +289,7 @@ function cellStatements(
             stale: sql`excluded.stale`,
             updatedBy: sql`excluded.updated_by`,
             updatedAt: sql`excluded.updated_at`,
+            previousSourceText: sql`excluded.previous_source_text`,
           },
         }),
     ),
@@ -334,12 +344,21 @@ export async function applySourceImport(
   }
   await runBatch(db, statements);
 
+  const reworded = new Set([...plan.diff.added, ...plan.diff.changed.map((change) => change.name)]);
+  const filledFromMemory = await fillFromMemory(
+    db,
+    target,
+    plan.writes.filter((row) => reworded.has(row.name)).map((row) => row.id),
+    { actorId, now },
+  );
+
   return {
     added: plan.diff.added.length,
     changed: plan.diff.changed.length,
     contextChanged: plan.diff.contextChanged.length,
     deleted: removedIds.length,
     sentBackToReview: stale.sentBackToReview,
+    filledFromMemory,
   };
 }
 
@@ -426,7 +445,17 @@ export async function applyTranslationImport(
     const keyId = idByName.get(name);
     return keyId === undefined
       ? []
-      : [{ keyId, lang: options.lang, cell, history, updatedBy: actorId, updatedAt: now }];
+      : [
+          {
+            keyId,
+            lang: options.lang,
+            cell,
+            history,
+            updatedBy: actorId,
+            updatedAt: now,
+            previousSourceText: null,
+          },
+        ];
   });
   await runBatch(db, cellStatements(db, writes, actorId, now));
   return {

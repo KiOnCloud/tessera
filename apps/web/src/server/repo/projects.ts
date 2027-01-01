@@ -1,5 +1,6 @@
 import { type FileFormatId, isFileFormatId } from "@tessera/core/formats/types";
 import { and, eq, max } from "drizzle-orm";
+import { runBatch } from "../db/batch";
 import { project, projectLanguage } from "../db/schema";
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
@@ -15,6 +16,8 @@ export type Project = {
   sourceLang: string;
   fileFormat: FileFormatId;
   languages: string[];
+  memoryFill: boolean;
+  sharesMemory: boolean;
 };
 
 export type NewProject = {
@@ -55,6 +58,8 @@ export async function listProjects(db: Db, workspaceId: string): Promise<Project
       slug: project.slug,
       sourceLang: project.sourceLang,
       fileFormat: project.fileFormat,
+      memoryFill: project.memoryFill,
+      sharesMemory: project.sharesMemory,
       lang: projectLanguage.lang,
     })
     .from(project)
@@ -121,6 +126,8 @@ export async function createProject(db: Db, input: NewProject, now: Date): Promi
     sourceLang: input.sourceLang,
     fileFormat: input.fileFormat,
     languages,
+    memoryFill: true,
+    sharesMemory: false,
   };
 
   const insertProject = db.insert(project).values({
@@ -173,4 +180,52 @@ export async function removeProjectLanguage(db: Db, target: Project, lang: strin
   await db
     .delete(projectLanguage)
     .where(and(eq(projectLanguage.projectId, target.id), eq(projectLanguage.lang, lang)));
+}
+
+export type ProjectContext = { about: string | null; notes: Record<string, string> };
+
+export async function readProjectContext(db: Db, target: Project): Promise<ProjectContext> {
+  const [stored] = await db
+    .select({ about: project.about })
+    .from(project)
+    .where(eq(project.id, target.id));
+  const notes = await db
+    .select({ lang: projectLanguage.lang, note: projectLanguage.note })
+    .from(projectLanguage)
+    .where(eq(projectLanguage.projectId, target.id))
+    .orderBy(projectLanguage.position);
+  return {
+    about: stored?.about ?? null,
+    notes: Object.fromEntries(
+      notes.flatMap(({ lang, note }) => (note === null ? [] : [[lang, note]])),
+    ),
+  };
+}
+
+export async function saveProjectContext(
+  db: Db,
+  target: Project,
+  context: { about: string | null; notes: Readonly<Record<string, string | null>> },
+): Promise<void> {
+  const unknown = Object.keys(context.notes).find((lang) => !target.languages.includes(lang));
+  if (unknown !== undefined) {
+    throw new Refusal(404, `${unknown} is not a target language of this project.`);
+  }
+  await runBatch(db, [
+    db.update(project).set({ about: context.about }).where(eq(project.id, target.id)),
+    ...Object.entries(context.notes).map(([lang, note]) =>
+      db
+        .update(projectLanguage)
+        .set({ note })
+        .where(and(eq(projectLanguage.projectId, target.id), eq(projectLanguage.lang, lang))),
+    ),
+  ]);
+}
+
+export async function saveMemorySettings(
+  db: Db,
+  target: Project,
+  settings: { memoryFill: boolean; sharesMemory: boolean },
+): Promise<void> {
+  await db.update(project).set(settings).where(eq(project.id, target.id));
 }

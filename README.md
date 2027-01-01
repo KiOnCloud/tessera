@@ -42,7 +42,8 @@ Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 You may use, modify and share this software for noncommercial purposes.
 Commercial use is not permitted without a commercial licence from KiOnCloud;
 [docs/self-hosting.md](docs/self-hosting.md) says how to ask for one. This is not an OSI-approved open source
-licence.
+licence. Parts adapted from other projects keep their licence:
+[docs/third-party-notices.md](docs/third-party-notices.md).
 
 Required Notice: Copyright (c) 2026 KiOnCloud (https://github.com/KiOnCloud)
 

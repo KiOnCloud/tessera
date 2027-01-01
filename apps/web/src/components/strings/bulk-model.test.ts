@@ -60,7 +60,7 @@ test("a run that is refused half way reports what it did before", async () => {
 test("messages name what happened in whole sentences", () => {
   expect(skippedLines({ "failed-check": 3, "no-translation": 1 })).toEqual([
     "1 tile has no translation yet.",
-    "3 translations have an error and cannot be approved.",
+    "3 translations have an error and are left out.",
   ]);
   expect(describeOperation("delete", 1)).toBe("1 key deleted.");
   expect(describeOperation("somethingNew", 4)).toBe("4 changed.");

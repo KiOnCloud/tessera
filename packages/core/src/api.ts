@@ -1,5 +1,6 @@
 import type { TextChange } from "./formats/diff";
 import type { FileFormatId } from "./formats/types";
+import type { TmxSkipReason } from "./memory/tmx";
 import type { TranslationStatus } from "./status";
 
 export type Sample<Item> = { total: number; items: Item[] };
@@ -41,6 +42,7 @@ export type SourceResult = {
   contextChanged: number;
   deleted: number;
   sentBackToReview: number;
+  filledFromMemory: number;
 };
 
 export type TranslationResult = {
@@ -95,10 +97,22 @@ export type ApiImport =
       result: ({ kind: "source" } & SourceResult) | ({ kind: "translation" } & TranslationResult);
     };
 
+export type ApiMemoryImportRequest = { filename: string; text: string };
+
+export type ApiMemoryImport = {
+  saved: number;
+  skipped: Partial<Record<TmxSkipReason | "other-language", number>>;
+};
+
+export const MEMORY_PARTS_HEADER = "x-tessera-parts";
+
 export type ApiError = { error: string };
 
 export const API_KEY_HEADER = "authorization";
 
-export function apiPath(project: string, endpoint: "status" | "import" | "export"): string {
+export function apiPath(
+  project: string,
+  endpoint: "status" | "import" | "export" | "memory",
+): string {
   return `/api/v1/projects/${encodeURIComponent(project)}/${endpoint}`;
 }

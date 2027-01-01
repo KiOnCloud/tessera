@@ -862,6 +862,42 @@ label.editor-section-title {
   font-size: 12.5px;
 }
 
+.memory-list {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.memory-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--color-fill);
+  border-radius: var(--radius-md);
+}
+
+.memory-item .btn-small {
+  grid-row: 1 / span 3;
+  grid-column: 2;
+}
+
+.memory-text,
+.memory-source,
+.memory-meta {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+}
+
+.memory-source,
+.memory-meta {
+  color: var(--color-text-muted);
+  font-size: 12.5px;
+}
+
 .dialog-actions {
   flex-wrap: wrap;
   align-items: center;
