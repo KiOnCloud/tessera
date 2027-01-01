@@ -125,3 +125,29 @@ test("the link to the status page must be a web address", () => {
   expect(read()).toBeUndefined();
   expect(() => read("javascript:alert(1)")).toThrow("STATUS_URL");
 });
+
+const BILLING = {
+  FEATURES: "billing",
+  APP_URL: "https://tessera.test",
+  POLAR_ACCESS_TOKEN: "token",
+  POLAR_WEBHOOK_SECRET: "secret",
+  BILLING_PLANS: JSON.stringify([{ id: "free", name: "Free", words: 5, credits: 1, seats: 1 }]),
+};
+
+test("billing settings are read only when the feature is on", () => {
+  expect(readSettings({ ...BILLING, FEATURES: "" }).billing).toBeNull();
+  expect(readSettings({ ...BILLING, FEATURES: "", BILLING_PLANS: "{" }).billing).toBeNull();
+  expect(readSettings(BILLING).billing).toMatchObject({
+    plans: { free: { id: "free" }, packs: [] },
+    polar: { url: "https://api.polar.sh", accessToken: "token", webhookSecret: "secret" },
+  });
+  const sandbox = { ...BILLING, POLAR_API_URL: "https://sandbox-api.polar.sh/" };
+  expect(readSettings(sandbox).billing?.polar.url).toBe("https://sandbox-api.polar.sh");
+});
+
+test.each(["APP_URL", "POLAR_ACCESS_TOKEN", "POLAR_WEBHOOK_SECRET", "BILLING_PLANS"])(
+  "billing without %s stops the server",
+  (name) => {
+    expect(() => readSettings({ ...BILLING, [name]: undefined })).toThrow(name);
+  },
+);

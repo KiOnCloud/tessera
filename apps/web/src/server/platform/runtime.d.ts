@@ -11,6 +11,11 @@ declare namespace Cloudflare {
     SUMMARY_TO?: string;
     SITE_LINKS?: string;
     STATUS_URL?: string;
+    BILLING_PLANS?: string;
+    BILLING_CREDIT_PACKS?: string;
+    POLAR_ACCESS_TOKEN?: string;
+    POLAR_WEBHOOK_SECRET?: string;
+    POLAR_API_URL?: string;
     AI_SECOND_MODELS?: string;
     OPENAI_API_KEY?: string;
     OPENAI_BASE_URL?: string;

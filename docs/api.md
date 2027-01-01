@@ -49,6 +49,7 @@ A refused request answers with JSON `{ "error": "…" }`, always in English.
 | 401 | There is no key or login, or it is unknown, revoked or ended |
 | 403 | The key has not the scope, belongs to another project, or the person has not the right. The answer does not say whether a project exists that the caller cannot open |
 | 404 | There is no such key, term, thread or action in this project |
+| 402 | The plan of the workspace has no room for it. Only on a server that [sells plans](billing.md) |
 | 409 | It does not fit what is there, such as a name that is taken |
 | 422 | A check found an error in the text, so it cannot be approved |
 | 429 | More than 120 requests in a minute with one key or login. `Retry-After` says how many seconds to wait |

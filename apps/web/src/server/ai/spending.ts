@@ -2,11 +2,14 @@ import type { Db } from "../platform";
 import type { AiSettings } from "../platform/settings";
 import { Refusal } from "../refusal";
 import { type ModelTokens, recordTokens, releaseTiles, reserveTiles } from "../repo/ai-usage";
+import { PLAN_LIMIT } from "../repo/word-count";
 import { ClaudeFailure, type TokenUsage } from "./claude";
 import { usageMonth } from "./usage";
 
 export const limitReached = (ai: AiSettings) =>
   new Refusal(429, "ai.monthlyLimit", { limit: ai.monthlyTileLimit ?? 0 });
+
+export const creditsRefused = () => new Refusal(PLAN_LIMIT, "plan.refusal.credits");
 
 export const isNotAccepted = ({ shown }: Refusal): boolean =>
   "key" in shown && shown.key === "ai.notAccepted";
@@ -25,9 +28,10 @@ export async function spendOnAi<
     model: ai.model,
     ...usage,
   });
-  if (!(await reserveTiles(db, workspaceId, month, { tiles, limit: ai.monthlyTileLimit }))) {
-    throw limitReached(ai);
-  }
+  const request = { tiles, limit: ai.monthlyTileLimit };
+  const reserved = await reserveTiles(db, workspaceId, month, request, now);
+  if (reserved === "month-full") throw limitReached(ai);
+  if (reserved === "no-credits") throw creditsRefused();
   let answer: Answer;
   try {
     answer = await ask();

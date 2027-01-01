@@ -12,7 +12,9 @@ import {
   workspace,
 } from "../db/schema";
 import type { Db } from "../platform";
+import { takeSeat } from "./plan";
 import { inJson } from "./string-filter";
+import { isOverPlan } from "./word-count";
 
 export type ChosenProjects = Record<string, Access> | null;
 
@@ -138,12 +140,12 @@ export async function acceptInvitation(
   invite: Invite,
   userId: string,
   now: Date,
-): Promise<void> {
+): Promise<"joined" | "no-seat"> {
   const memberId = crypto.randomUUID();
   const joined = sql`exists (select 1 from member where id = ${memberId})`;
   const open = sql`exists (select 1 from invitation
     where id = ${invite.invitationId} and status = 'pending' and expires_at > ${now.getTime()})`;
-  await runBatch(db, [
+  const statements: Statement[] = [
     db.insert(member).select(
       sql`select ${memberId}, ${invite.workspaceId}, ${userId}, ${invite.role}, ${now.getTime()},
         ${invite.projects === null ? 0 : 1}
@@ -165,7 +167,15 @@ export async function acceptInvitation(
       .update(invitation)
       .set({ status: "accepted" })
       .where(and(eq(invitation.id, invite.invitationId), eq(invitation.status, "pending"), joined)),
-  ]);
+    ...takeSeat(db, invite.workspaceId, memberId, now),
+  ];
+  try {
+    await runBatch(db, statements);
+    return "joined";
+  } catch (error) {
+    if (!isOverPlan(error)) throw error;
+    return "no-seat";
+  }
 }
 
 export async function replaceMemberAccess(

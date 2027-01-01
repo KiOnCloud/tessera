@@ -3,6 +3,7 @@ import appCss from "~/styles/app.css?url";
 import siteCss from "~/styles/site.css?raw";
 import tokensCss from "~/styles/tokens.css?url";
 import { APPLY_THEME } from "~/theme-script";
+import type { PlanOffer } from "../billing/desk";
 import { escapeHtml } from "../html";
 import { BRAND_MARK } from "./brand-mark";
 import { markdownPath, SOURCE_URL } from "./pages";
@@ -13,6 +14,7 @@ export type SiteSettings = {
   isOpenForSignUp: boolean;
   links: readonly SiteLink[];
   statusUrl: string | undefined;
+  plans: (() => Promise<readonly PlanOffer[]>) | null;
 };
 export type Head = {
   path: string;
@@ -80,6 +82,7 @@ function topOf({ path, locale, alternates }: Head, settings: SiteSettings): stri
   const places = [
     [localPath("/features", locale), t("site.features")],
     [localPath("/formats", locale), t("site.formats")],
+    ...(settings.plans === null ? [] : [[localPath("/pricing", locale), t("site.pricing")]]),
     ["/docs", t("site.docs")],
   ] as const;
   const links = places.map(

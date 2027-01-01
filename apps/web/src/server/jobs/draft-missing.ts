@@ -3,6 +3,7 @@ import { Refusal } from "../refusal";
 import { findProjectById } from "../repo/projects";
 import { noteChange } from "../repo/publications";
 import { listMissingTiles } from "../repo/strings";
+import { PLAN_LIMIT } from "../repo/word-count";
 import type { JobHandler } from "./run";
 
 const STARTS_FOR_MS = 10_000;
@@ -33,7 +34,7 @@ export const draftMissing: JobHandler = async ({ projectId = "" }, { db, ai, fet
     );
     if (results.some(({ status }) => status === "fulfilled")) await noteChange(db, target, clock());
     const refused = results.map(statusOf);
-    if (refused.includes(LIMIT_REACHED)) return "done";
+    if (refused.includes(LIMIT_REACHED) || refused.includes(PLAN_LIMIT)) return "done";
     if (refused.includes(UNAVAILABLE))
       return { againAt: new Date(clock().getTime() + TRY_AGAIN_MS) };
   } while (clock().getTime() - startedAt < STARTS_FOR_MS);

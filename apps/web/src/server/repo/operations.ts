@@ -13,6 +13,7 @@ import {
   tileStatus,
 } from "@tessera/core/status";
 import { and, desc, eq, gt, isNull, type SQL, sql } from "drizzle-orm";
+import { plansFor } from "../billing/meter";
 import { runBatch, type Statement } from "../db/batch";
 import {
   keyTag,
@@ -33,6 +34,7 @@ import type { Project } from "./projects";
 import { afterCursor, type Cursor, inJson, matchingKeys, type StringFilter } from "./string-filter";
 import { planTags, readTags, spellAsProject, type TagPlan, tagStatements } from "./tags";
 import { announce } from "./webhook-events";
+import { runTextBatch, type Touched } from "./word-count";
 
 export const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
 const PAYLOAD_CHARACTERS = 400_000;
@@ -257,7 +259,12 @@ async function writeTiles(
   planned: readonly PlannedTile[],
 ): Promise<number> {
   for (const part of splitByPayload(planned)) {
-    await runBatch(db, tileStatements(db, target, action, ref, part));
+    await runTextBatch(db, target, tileStatements(db, target, action, ref, part), {
+      texts: part.flatMap(({ keyId, lang, change }) =>
+        change.after === null ? [] : [{ keyId, lang, text: change.after.text }],
+      ),
+      keyIds: part.flatMap(({ keyId, change }) => (change.after === null ? [keyId] : [])),
+    });
   }
   const wanted = JSON.stringify(planned.map(({ keyId, lang }) => [keyId, lang]));
   const [written] = await db
@@ -544,7 +551,7 @@ export async function changeKeys(
     }
     await openOperation(db, target, input.action, ref);
     const at = ref.now.getTime();
-    await runBatch(db, [
+    const statements = [
       itemStatement(
         db,
         ref,
@@ -555,7 +562,8 @@ export async function changeKeys(
         .set({ deletedAt: ref.now })
         .where(and(inJson(stringKey.id, keyIds), isNull(stringKey.deletedAt))),
       ...announce(db, target, manyChanged(ref, input.action, keys.length)),
-    ]);
+    ];
+    await runTextBatch(db, target, statements, { keyIds });
     return { changed: keys.length, skipped: {}, nextCursor };
   }
 
@@ -652,6 +660,27 @@ const unchangedSince = sql`case json_extract(change, '$.kind')
           and taken.namespace = json_extract(change, '$.from')))
   else 1 end`;
 
+async function textsBefore(db: Db, operationId: string): Promise<Touched> {
+  if (plansFor(db) === null) return {};
+  const rows = await db
+    .select({
+      keyId: operationItem.keyId,
+      lang: operationItem.lang,
+      text: sql<string | null>`json_extract(${operationItem.change}, '$.before.text')`,
+    })
+    .from(operationItem)
+    .where(
+      and(
+        eq(operationItem.operationId, operationId),
+        sql`json_extract(${operationItem.change}, '$.kind') in ('tile', 'deleted')`,
+      ),
+    );
+  return {
+    texts: rows.flatMap(({ text, ...at }) => (text === null ? [] : [{ ...at, text }])),
+    keyIds: rows.flatMap(({ text, keyId }) => (text === null ? [keyId] : [])),
+  };
+}
+
 export async function undoOperation(
   db: Db,
   target: Project,
@@ -686,7 +715,7 @@ export async function undoOperation(
 
   const at = now.getTime();
   const restoring = sql`item.operation_id = ${operationId} and item.undone_at = ${at}`;
-  await runBatch(db, [
+  const statements: Statement[] = [
     db
       .update(operationItem)
       .set({ undoneAt: now })
@@ -757,7 +786,8 @@ export async function undoOperation(
         sql<number>`(select count(*) from operation_item item where ${restoring})`,
       ),
     ),
-  ]);
+  ];
+  await runTextBatch(db, target, statements, await textsBefore(db, operationId));
 
   const [counted] = await db
     .select({

@@ -18,6 +18,7 @@ import { localeOf } from "../locale";
 import { platform } from "../platform";
 import {
   mayAskOtherVendors,
+  readAllowance,
   readModelUsage,
   readUsage,
   saveOtherVendorsAllowed,
@@ -31,12 +32,18 @@ export const getAiStatusFn = createServerFn({ method: "GET" }).handler(
   guarded("ai.status", async ({ membership }) => {
     const month = usageMonth(new Date());
     const { workspaceId } = membership;
-    const [used, models, allowed] = await Promise.all([
-      readUsage(platform.db, workspaceId, month),
-      readModelUsage(platform.db, workspaceId, month),
-      mayAskOtherVendors(platform.db, workspaceId),
+    const {
+      db,
+      env: { ai },
+    } = platform;
+    const [{ left }, used, models, allowed] = await Promise.all([
+      readAllowance(db, workspaceId, month, ai.monthlyTileLimit, new Date()),
+      readUsage(db, workspaceId, month),
+      readModelUsage(db, workspaceId, month),
+      mayAskOtherVendors(db, workspaceId),
     ]);
-    return describeUsage(platform.env.ai, month, used, { models, allowed });
+    const monthlyTileLimit = left === null ? null : used.tiles + left;
+    return describeUsage({ ...ai, monthlyTileLimit }, month, used, { models, allowed });
   }),
 );
 

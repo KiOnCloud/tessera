@@ -43,6 +43,8 @@ export const RULES = {
   "member.update": { scope: "workspace", roles: ["owner"] },
   "member.remove": { scope: "workspace", roles: ["owner"] },
   "invitation.cancel": { scope: "workspace", roles: ["owner"] },
+  "plan.read": { scope: "workspace", roles: ROLES, feature: "billing" },
+  "plan.change": { scope: "workspace", roles: ["owner"], feature: "billing" },
   "project.read": { scope: "project", needs: "view" },
   "project.create": { scope: "workspace", roles: ["owner", "developer"] },
   "project.update": { scope: "project", needs: "manage" },

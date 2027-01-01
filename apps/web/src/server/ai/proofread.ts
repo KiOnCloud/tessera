@@ -10,7 +10,7 @@ import {
 import type { Db } from "../platform";
 import type { AiSettings } from "../platform/settings";
 import { Refusal } from "../refusal";
-import { readUsage } from "../repo/ai-usage";
+import { readAllowance } from "../repo/ai-usage";
 import { listGlossary } from "../repo/glossary";
 import type { Project } from "../repo/projects";
 import { countUnread, listUnread, saveReadings, type UnreadText } from "../repo/readings";
@@ -23,7 +23,7 @@ import {
   type TokenUsage,
 } from "./claude";
 import { buildProofreadDocument, type NumberedPassage, PROOFREAD_PROMPT } from "./proofread-prompt";
-import { limitReached, spendOnAi } from "./spending";
+import { creditsRefused, limitReached, spendOnAi } from "./spending";
 import { usageMonth } from "./usage";
 
 const TEXTS_PER_PART = 36;
@@ -195,13 +195,16 @@ export async function proofreadPart(
     passages: passagesOf(text.text, text.lang, syntax),
   }));
   const wordless = pages.filter(({ passages }) => passages.length === 0);
-  const [{ tiles: used }, glossary] = await Promise.all([
-    readUsage(db, target.workspaceId, usageMonth(now)),
+  const [{ used, left }, glossary] = await Promise.all([
+    readAllowance(db, target.workspaceId, usageMonth(now), ai.monthlyTileLimit, now),
     listGlossary(db, target),
   ]);
-  const allowed = ai.monthlyTileLimit === null ? pages.length : ai.monthlyTileLimit - used;
+  const allowed = left ?? pages.length;
   const readable = pages.filter(({ passages }) => passages.length > 0);
-  if (readable.length > 0 && allowed <= 0) throw limitReached(ai);
+  if (readable.length > 0 && allowed <= 0) {
+    const isMonthFull = ai.monthlyTileLimit !== null && used >= ai.monthlyTileLimit;
+    throw isMonthFull ? limitReached(ai) : creditsRefused();
+  }
   const requests = packPages(readable.slice(0, allowed)).slice(0, REQUESTS_AT_ONCE);
   const results = await Promise.allSettled(
     requests.map((request) => readOrSplit(proofreading, target, request, glossary, now)),

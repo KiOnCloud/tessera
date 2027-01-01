@@ -110,6 +110,9 @@ with the permission to manage it; only an owner deletes a project.
 | Status page | A separate small service that checks Tessera from outside each minute and shows what works, the last 90 days, and past outages |
 | Outage | The time from the first failed check of a part to the next good one |
 | Guide email | With the optional feature `guide-emails`: a newcomer without texts, or without a translation, gets one email that shows the next step, at most two in all, and can stop them. The operator gets a summary each day |
+| Plan | With the optional feature `billing`: what a workspace may hold, as words, AI credits for a month and seats. Each workspace has the free one until an owner buys another on the Plan page |
+| AI credit | One draft, one text read by AI or one screenshot described. The credits of the plan go first, then the bought ones |
+| Seat | A place for one person in a plan. Members and open invitations take one each |
 | Theme | Sees the interface in the light or dark theme of their system, or picks the other one in the top bar; the browser remembers the pick |
 | Interface language | Reads the web app in the language of their browser, English or Vietnamese, or picks the other one in the top bar or on the sign-in page; the browser and the account remember the pick, and emails to the person use it. The API and the CLI always answer in English |
 | Workspaces | Creates a workspace and switches between the workspaces they belong to |

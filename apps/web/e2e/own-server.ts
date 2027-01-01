@@ -11,7 +11,10 @@ const STARTS_WITHIN_MS = 30_000;
 export type OwnServer = {
   url: string;
   ask: (query: string) => Promise<unknown>;
-  restart: (between?: (database: Client) => Promise<void>) => Promise<void>;
+  restart: (
+    between?: (database: Client) => Promise<void>,
+    changed?: Record<string, string>,
+  ) => Promise<void>;
   stop: () => Promise<void>;
 };
 
@@ -61,8 +64,9 @@ export async function startOwnServer(
       database.close();
       return rows[0]?.[0];
     },
-    restart: async (between) => {
+    restart: async (between, changed = {}) => {
       await stop();
+      Object.assign(env, changed);
       if (between !== undefined) {
         const database = createClient({ url: databaseUrl });
         await between(database);

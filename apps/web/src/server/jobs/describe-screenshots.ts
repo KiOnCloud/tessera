@@ -11,6 +11,7 @@ import {
   saveDescription,
   type Undescribed,
 } from "../repo/screenshots";
+import { PLAN_LIMIT } from "../repo/word-count";
 import type { JobDeps, JobHandler } from "./run";
 
 const STARTS_FOR_MS = 10_000;
@@ -62,7 +63,7 @@ export const describeScreenshots: JobHandler = async ({ projectId = "" }, deps) 
       await saveDescription(db, next, await describeOne(deps, target, next, signal));
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
-      if (error.status === LIMIT_REACHED) return "done";
+      if (error.status === LIMIT_REACHED || error.status === PLAN_LIMIT) return "done";
       if (!isNotAccepted(error)) return { againAt: new Date(clock().getTime() + TRY_AGAIN_MS) };
       await saveDescription(db, next, null);
     }

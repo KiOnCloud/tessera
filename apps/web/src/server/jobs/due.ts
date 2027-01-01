@@ -1,3 +1,4 @@
+import { billingWith } from "../billing/sync";
 import { platform } from "../platform";
 import type { Project } from "../repo/projects";
 import { noteChange, SETTLE_MS } from "../repo/publications";
@@ -9,7 +10,8 @@ const guides: GuideSettings | null =
   env.features.includes("guide-emails") && env.appUrl !== undefined
     ? { origin: env.appUrl, from: env.guideMailFrom, summaryTo: env.summaryTo }
     : null;
-const work = workFor(guides);
+const billing = env.billing === null ? null : billingWith(platform.db, env.billing);
+const work = workFor(guides, billing !== null);
 
 const deps: JobDeps = {
   db: platform.db,
@@ -19,6 +21,7 @@ const deps: JobDeps = {
   sendOutbound: platform.sendOutbound,
   ai: env.ai,
   guides,
+  billing,
   clock: () => new Date(),
 };
 

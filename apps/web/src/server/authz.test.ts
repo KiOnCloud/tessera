@@ -34,6 +34,8 @@ const allowedRoles: Record<WorkspaceAction, readonly Role[]> = {
   "workspace.delete": ["owner"],
   "ai.allowVendors": ["owner"],
   "ai.status": ["owner", "developer", "translator"],
+  "plan.read": ["owner", "developer", "translator"],
+  "plan.change": ["owner"],
 };
 
 const leastPermission: Record<ProjectAction, Permission> = {

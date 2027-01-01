@@ -1,10 +1,10 @@
 import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
-import { runBatch } from "../db/batch";
 import { stringKey, translation } from "../db/schema";
 import type { Db } from "../platform";
 import type { Project } from "./projects";
 import { inJson } from "./string-filter";
 import { announce } from "./webhook-events";
+import { runTextBatch } from "./word-count";
 
 export const TRASH_PAGE = 100;
 
@@ -76,9 +76,10 @@ export async function restoreKeys(
     .where(deleted)
     .orderBy(stringKey.name);
   if (keys.length === 0) return 0;
-  await runBatch(db, [
+  const statements = [
     db.update(stringKey).set({ deletedAt: null }).where(deleted),
     ...announce(db, target, { event: { type: "key.restored", data: { keys } }, actorId, now }),
-  ]);
+  ];
+  await runTextBatch(db, target, statements, { keyIds });
   return keys.length;
 }

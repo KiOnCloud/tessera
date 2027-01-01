@@ -162,6 +162,13 @@
       "when": 1798842717618,
       "tag": "0022_add_guide_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1798844296474,
+      "tag": "0023_add_workspace_plans",
+      "breakpoints": true
     }
   ]
 }

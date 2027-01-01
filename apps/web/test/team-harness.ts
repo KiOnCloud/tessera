@@ -39,6 +39,7 @@ export async function createTeamHarness(overrides: Partial<Settings> = {}, withM
     siteLinks: [],
     statusUrl: undefined,
     summaryTo: undefined,
+    billing: null,
     ai: {
       apiKey: undefined,
       baseUrl: undefined,

@@ -9,6 +9,7 @@ import {
   type PublicPage,
   renderPage,
 } from "./pages";
+import { PRICING_PATHS } from "./pricing";
 
 const HTML = "text/html; charset=utf-8";
 const SIGNED_IN = /(^|[;\s])(__Secure-)?better-auth\.session_token=/;
@@ -109,10 +110,10 @@ function documentList(settings: SiteSettings): string {
   return pageDocument(head, body, settings);
 }
 
-function siteMap({ origin }: SiteSettings): string {
-  const entries = [...PUBLIC_PAGES.map((page) => page.path), DOCUMENTS_PATH].map(
-    (path) => tagged`<url><loc>${origin}${path}</loc></url>`,
-  );
+function siteMap({ origin, plans }: SiteSettings): string {
+  const pricing = plans === null ? [] : PRICING_PATHS;
+  const paths = [...PUBLIC_PAGES.map((page) => page.path), ...pricing, DOCUMENTS_PATH];
+  const entries = paths.map((path) => tagged`<url><loc>${origin}${path}</loc></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.join("")}</urlset>\n`;
 }
 

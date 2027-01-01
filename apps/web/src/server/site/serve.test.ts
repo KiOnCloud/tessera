@@ -8,6 +8,7 @@ const SETTINGS: SiteSettings = {
   origin: ORIGIN,
   isOpenForSignUp: false,
   statusUrl: undefined,
+  plans: null,
   links: [{ label: "Privacy & terms", url: "https://example.test/privacy" }],
 };
 const ROUTES = Object.keys(import.meta.glob("../../routes/**/*.{ts,tsx}"));

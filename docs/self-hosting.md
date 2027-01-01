@@ -68,6 +68,7 @@ from the Team page.
 | `STATUS_URL` | The address of your [status page](status-page.md). Tessera then links to it from the sign-in page and the navigation. | none |
 | `GUIDE_MAIL_FROM` | With the feature `guide-emails`: the sender of these emails. An address of its own keeps a complaint about them away from sign-in codes. | `MAIL_FROM` |
 | `SUMMARY_TO` | With the feature `guide-emails`: the address of the operator, which gets one summary a day | none |
+| `BILLING_PLANS`, `BILLING_CREDIT_PACKS`, `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_API_URL` | With the feature `billing`: what you sell and your account at Polar, see [selling plans](billing.md) | none |
 | `FEATURES` | Comma-separated optional features to turn on: `ai-vendors`, `public-pages`, `guide-emails`, `billing`. An unknown name stops the server. | empty |
 
 Without `MAIL_FROM` and `SMTP_URL` the server sends no email. Invitations are

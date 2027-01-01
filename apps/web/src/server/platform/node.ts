@@ -4,6 +4,7 @@ import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { createTransport } from "nodemailer";
+import { meterDb } from "../billing/meter";
 import * as schema from "../db/schema";
 import { createDirectoryStorage } from "./directory-storage";
 import type { Mailer, Platform } from "./index";
@@ -24,6 +25,7 @@ if (databaseUrl.startsWith("file:")) {
 
 const client = createClient({ url: databaseUrl });
 const db = drizzle(client, { schema });
+if (settings.billing !== null) meterDb(db, settings.billing.plans);
 const backup = await backUpBeforeMigrating(client, databaseUrl, migrationsFolder, new Date());
 if (backup !== null) {
   console.info(`the database was copied to ${backup} before applying new migrations`);

@@ -1646,3 +1646,103 @@ code {
   display: block;
   color: var(--color-text-muted);
 }
+
+.plan-meters,
+.plan-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-meter,
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border-radius: var(--radius-xl);
+  background: var(--color-fill);
+}
+
+.plan-meter p,
+.plan-card p,
+.plan-thanks p {
+  margin: 0;
+}
+
+.plan-meter-name {
+  font-weight: 700;
+}
+
+.plan-bar {
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--color-fill-high);
+}
+
+.plan-bar::-webkit-meter-bar {
+  height: 12px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--color-fill-high);
+}
+
+.plan-bar::-webkit-meter-optimum-value {
+  border-radius: var(--radius-xs);
+  background: var(--color-primary);
+}
+
+.plan-bar::-moz-meter-bar {
+  border-radius: var(--radius-xs);
+  background: var(--color-primary);
+}
+
+.plan-bar-full::-webkit-meter-optimum-value {
+  background: var(--color-danger);
+}
+
+.plan-bar-full::-moz-meter-bar {
+  background: var(--color-danger);
+}
+
+.plan-card-current {
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+
+.plan-card h3 {
+  margin: 0;
+}
+
+.plan-card .role {
+  align-self: flex-start;
+}
+
+.plan-holds {
+  flex: 1;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.plan-offer,
+.plan-packs li,
+.plan-thanks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.plan-packs {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

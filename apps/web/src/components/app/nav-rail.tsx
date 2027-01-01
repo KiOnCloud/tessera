@@ -10,6 +10,7 @@ import {
   FilesIcon,
   GlossaryIcon,
   OverviewIcon,
+  PlanIcon,
   ProjectsIcon,
   PublishingIcon,
   SettingsIcon,
@@ -86,6 +87,11 @@ export function NavRail({ app }: { app: AppContext }) {
         {app.active ? (
           <Link to="/team" className="rail-link" activeProps={current}>
             <RailLabel icon={<TeamIcon />}>{t("nav.team")}</RailLabel>
+          </Link>
+        ) : null}
+        {app.active && app.features.includes("billing") ? (
+          <Link to="/plan" className="rail-link" activeProps={current}>
+            <RailLabel icon={<PlanIcon />}>{t("nav.plan")}</RailLabel>
           </Link>
         ) : null}
         {app.statusUrl === null ? null : (

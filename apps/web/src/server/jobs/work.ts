@@ -15,6 +15,7 @@ import { FORGET_JOB, PUBLISH_JOB } from "../repo/publications";
 import { DESCRIBE_JOB, queueDescribingEverywhere, sweepScreenshots } from "../repo/screenshots";
 import { DELIVERY_JOB } from "../repo/webhook-events";
 import { forgetDeliveries } from "../repo/webhooks";
+import { countWordsInTurn, lookAfterPlans } from "./billing";
 import { describeScreenshots } from "./describe-screenshots";
 import { draftMissing } from "./draft-missing";
 import { forgetPublication, publish, publishOverdue, sweepOldVersions } from "./publish";
@@ -43,6 +44,8 @@ const handlers = {
   [FORGET_JOB]: forgetPublication,
   "publication.look": publishOverdue,
   "publication.sweep": sweepOldVersions,
+  "billing.look": lookAfterPlans,
+  "billing.count": countWordsInTurn,
   "draft.look": async (_, { db, ai, clock }) => {
     if (ai.apiKey !== undefined) await queueDraftsEverywhere(db, clock());
     return "done";
@@ -84,11 +87,12 @@ export const work: Work = {
   slow: [DRAFT_JOB, DESCRIBE_JOB],
 };
 
-export const workFor = (guides: GuideSettings | null): Work => ({
+export const workFor = (guides: GuideSettings | null, sellsPlans = false): Work => ({
   ...work,
   repeating: {
     ...work.repeating,
     ...(guides === null ? {} : { "guide.send": 60 }),
     ...(guides?.summaryTo === undefined ? {} : { "summary.send": 60 }),
+    ...(sellsPlans ? { "billing.look": 60, "billing.count": 1 } : {}),
   },
 });

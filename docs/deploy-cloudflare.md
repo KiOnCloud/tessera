@@ -46,12 +46,14 @@ The steps are the same for `staging` and `production`; they are shown for
    environment before deploying.
 
 `AI_MONTHLY_CELL_LIMIT` in `vars` is how many AI drafts one workspace may
-request in a calendar month. While the service has no billing, this number is
-the only limit on what a workspace can spend on the Claude API key.
+request in a calendar month. Without [billing](billing.md) this
+number is the only limit on what a workspace can spend on the Claude API key.
 
 `FEATURES` in `vars` turns optional features on, as in
 [self-hosting](self-hosting.md#settings). Their keys, such as `OPENAI_API_KEY`, are
-secrets, and `AI_SECOND_MODELS`, `SITE_LINKS`, `STATUS_URL`, `GUIDE_MAIL_FROM` and `SUMMARY_TO` go into `vars`. A cron trigger starts background work
+secrets, and `AI_SECOND_MODELS`, `SITE_LINKS`, `STATUS_URL`, `GUIDE_MAIL_FROM` and `SUMMARY_TO` go into `vars`.
+The settings for [selling plans](billing.md) go there too, except `POLAR_ACCESS_TOKEN` and
+`POLAR_WEBHOOK_SECRET`, which are secrets. A cron trigger starts background work
 every minute, such as deleting a project in parts and sending webhooks again.
 
 A Worker cannot look up where a host name leads, so a webhook address is checked

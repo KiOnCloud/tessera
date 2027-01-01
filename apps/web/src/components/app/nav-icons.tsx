@@ -33,6 +33,13 @@ export const StringsIcon = () => (
   </NavIcon>
 );
 
+export const PlanIcon = () => (
+  <NavIcon>
+    <rect x="3.5" y="6" width="17" height="12" rx="3" />
+    <path d="M3.5 10.5h17M7.5 14.5h3" />
+  </NavIcon>
+);
+
 export const ActivityIcon = () => (
   <NavIcon>
     <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5v3.6h3.6M12 8v4.2l2.8 1.8" />

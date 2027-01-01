@@ -1,7 +1,7 @@
 import type { TextValues } from "~/i18n/text";
 import { type Shown, ShownError } from "./shown-error";
 
-export type RefusalStatus = 400 | 403 | 404 | 409 | 410 | 422 | 429 | 503;
+export type RefusalStatus = 400 | 402 | 403 | 404 | 409 | 410 | 422 | 429 | 503;
 
 export class Refusal extends ShownError {
   readonly status: RefusalStatus;

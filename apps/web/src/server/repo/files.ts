@@ -20,7 +20,7 @@ import {
   type TranslationStatus,
 } from "@tessera/core/status";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { runBatch, type Statement } from "../db/batch";
+import type { Statement } from "../db/batch";
 import { chunkRows, chunkValues } from "../db/chunk";
 import { fileLayout, stringKey, translation, translationEvent } from "../db/schema";
 import type { Db } from "../platform";
@@ -39,6 +39,7 @@ import {
   type UploadedFile,
 } from "./uploaded-file";
 import { announce } from "./webhook-events";
+import { runTextBatch, SOURCE } from "./word-count";
 
 const STRING_KEY_COLUMNS = 11;
 const TRANSLATION_COLUMNS = 9;
@@ -142,6 +143,7 @@ async function planSource(db: Db, target: Project, file: UploadedFile) {
     removedIds: known
       .filter((key) => key.deletedAt === null && !inFile.has(key.name))
       .map((key) => key.id),
+    reborn: new Set(known.filter((key) => key.deletedAt !== null).map((key) => key.id)),
     pushedBack,
     layout,
     layoutChanged:
@@ -316,7 +318,13 @@ export async function applySourceImport(
     deleted: removedIds.length,
   };
   statements.push(...imported(db, target, file, target.sourceLang, counted, actorId, now));
-  await runBatch(db, statements);
+  await runTextBatch(db, target, statements, {
+    texts: plan.writes.map(({ id, sourceText }) => ({ keyId: id, lang: SOURCE, text: sourceText })),
+    keyIds: [
+      ...removedIds,
+      ...plan.writes.filter(({ id }) => plan.reborn.has(id)).map(({ id }) => id),
+    ],
+  });
 
   const reworded = new Set([...plan.diff.added, ...plan.diff.changed.map((change) => change.name)]);
   const filledFromMemory = await completeNewKeys(
@@ -482,10 +490,15 @@ export async function applyTranslationImport(
     changed: diff.changed.length + diff.statusOnly.length,
     deleted: 0,
   };
-  await runBatch(db, [
-    ...cellStatements(db, writes, actorId, now),
-    ...imported(db, target, file, options.lang, counted, actorId, now),
-  ]);
+  await runTextBatch(
+    db,
+    target,
+    [
+      ...cellStatements(db, writes, actorId, now),
+      ...imported(db, target, file, options.lang, counted, actorId, now),
+    ],
+    { texts: writes.map(({ keyId, lang, cell }) => ({ keyId, lang, text: cell.text })) },
+  );
   return {
     added: diff.added.length,
     changed: diff.changed.length,

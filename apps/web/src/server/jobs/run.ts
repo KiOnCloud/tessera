@@ -1,3 +1,4 @@
+import type { Billing } from "../billing/sync";
 import type { SendOutbound } from "../outbound";
 import type { Db, Mailer } from "../platform";
 import type { AiSettings } from "../platform/settings";
@@ -26,6 +27,7 @@ export type JobDeps = {
   sendOutbound: SendOutbound;
   ai: AiSettings;
   guides?: GuideSettings | null;
+  billing?: Billing | null;
   fetch?: typeof fetch;
   clock: () => Date;
 };

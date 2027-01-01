@@ -1,5 +1,6 @@
 import { env as bindings, waitUntil } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
+import { meterDb } from "../billing/meter";
 import * as schema from "../db/schema";
 import { createBucketStorage } from "./bucket-storage";
 import type { Mailer, Platform } from "./index";
@@ -33,6 +34,11 @@ const settings = readSettings({
   GOOGLE_CLIENT_SECRET: bindings.GOOGLE_CLIENT_SECRET,
   GITHUB_CLIENT_ID: bindings.GITHUB_CLIENT_ID,
   GITHUB_CLIENT_SECRET: bindings.GITHUB_CLIENT_SECRET,
+  BILLING_PLANS: bindings.BILLING_PLANS,
+  BILLING_CREDIT_PACKS: bindings.BILLING_CREDIT_PACKS,
+  POLAR_ACCESS_TOKEN: bindings.POLAR_ACCESS_TOKEN,
+  POLAR_WEBHOOK_SECRET: bindings.POLAR_WEBHOOK_SECRET,
+  POLAR_API_URL: bindings.POLAR_API_URL,
   CLIENT_ADDRESS_HEADER: "cf-connecting-ip",
 });
 
@@ -46,8 +52,11 @@ function createEmailSendingMailer(): Mailer | null {
   };
 }
 
+const db = drizzle(bindings.DB, { schema });
+if (settings.billing !== null) meterDb(db, settings.billing.plans);
+
 export const platform: Platform = {
-  db: drizzle(bindings.DB, { schema }),
+  db,
   env: { runtime: "workers", ...settings },
   mailer: createEmailSendingMailer(),
   storage: createBucketStorage(bindings.FILES),

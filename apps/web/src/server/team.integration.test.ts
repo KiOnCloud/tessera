@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
+import { sellPlans } from "../../test/billing-fixture";
 import { createTeamHarness } from "../../test/team-harness";
 import { authorize } from "./authz";
-import { invitation, inviteLink, member, verification } from "./db/schema";
+import { invitation, inviteLink, member, verification, workspacePlan } from "./db/schema";
 import { resolveIdentity } from "./identity";
 import { listMembers, listPendingInvitations, listWorkspacesOf } from "./repo/members";
 import {
@@ -281,4 +282,30 @@ test("a password reset link is emailed, stored hashed, and works once", async ()
   await expect(
     harness.auth.api.resetPassword({ body: { token, newPassword: "yet another passphrase" } }),
   ).rejects.toThrow();
+});
+
+test("a plan has room for its seats only, open invitations included", async () => {
+  const harness = await createTeamHarness();
+  sellPlans(harness.db);
+  const owner = await ownerWithWorkspace(harness, "owner@acme.test", "Acme");
+  const { token } = await invite(harness, owner, "linh@acme.test", "translator", ["vi"]);
+  await expect(invite(harness, owner, "nam@acme.test", "translator", ["vi"])).rejects.toMatchObject(
+    {
+      status: 402,
+      message: "Your plan has room for 2 people, open invitations included.",
+    },
+  );
+  const again = await invite(harness, owner, "Linh@acme.test", "translator", ["vi"]);
+
+  await harness.db.update(workspacePlan).set({ seatLimit: 1 });
+  const headers = await harness.signUp("linh@acme.test", again.token);
+  const user = authorize("invitation.accept", await resolveIdentity(harness, headers)).user;
+  const join = () => acceptInvite(harness.deps, headers, user, again.token, now());
+  await expect(join()).rejects.toMatchObject({ status: 402 });
+  expect(await listMembers(harness.db, owner.workspaceId)).toHaveLength(1);
+
+  await harness.db.update(workspacePlan).set({ seatLimit: 2 });
+  await join();
+  expect(await listMembers(harness.db, owner.workspaceId)).toHaveLength(2);
+  expect(token).not.toBe("");
 });

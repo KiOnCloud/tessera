@@ -9,6 +9,7 @@ import type { WebhookEventType } from "@tessera/core/webhooks";
 import { sql } from "drizzle-orm";
 import {
   type AnySQLiteColumn,
+  check,
   index,
   integer,
   primaryKey,
@@ -19,6 +20,9 @@ import {
 import { AI_VENDORS } from "../ai-vendors";
 import { type Access, type KeyScope, PERMISSIONS } from "../authz";
 import type { Totals } from "../repo/guide-emails";
+
+export type CountCursor = { projectId: string; namespace: string; name: string };
+export const WITHIN_PLAN = "within_plan";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -916,4 +920,68 @@ export const deviceLogin = sqliteTable(
     expiresAt: timestamp("expires_at").notNull(),
   },
   (table) => [index("device_login_expires_at_idx").on(table.expiresAt)],
+);
+
+export const workspacePlan = sqliteTable(
+  "workspace_plan",
+  {
+    workspaceId: text("workspace_id")
+      .primaryKey()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    planId: text("plan_id").notNull(),
+    wordLimit: integer("word_limit"),
+    creditLimit: integer("credit_limit"),
+    seatLimit: integer("seat_limit"),
+    words: integer("words").notNull().default(0),
+    countedAt: timestamp("counted_at"),
+    countCursor: text("count_cursor", { mode: "json" }).$type<CountCursor>(),
+    creditsLeft: integer("credits_left").notNull().default(0),
+    refused: integer("refused").notNull().default(0),
+    subscriptionId: text("subscription_id"),
+    subscriptionStatus: text("subscription_status"),
+    productId: text("product_id"),
+    nextProductId: text("next_product_id"),
+    buyerId: text("buyer_id"),
+    periodEndsAt: timestamp("period_ends_at"),
+    endsWithPeriod: integer("ends_with_period", { mode: "boolean" }).notNull().default(false),
+    readAt: timestamp("read_at"),
+  },
+  (table) => [check(WITHIN_PLAN, sql`${table.refused} = 0`)],
+);
+
+export const wordCount = sqliteTable(
+  "word_count",
+  {
+    keyId: text("key_id")
+      .notNull()
+      .references(() => stringKey.id, { onDelete: "cascade" }),
+    lang: text("lang").notNull(),
+    words: integer("words").notNull(),
+    counted: integer("counted").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.keyId, table.lang] })],
+);
+
+export const creditGrant = sqliteTable(
+  "credit_grant",
+  {
+    orderId: text("order_id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    credits: integer("credits").notNull(),
+    refunded: integer("refunded").notNull().default(0),
+    createdAt: timestamp("created_at").notNull(),
+  },
+  (table) => [index("credit_grant_workspace_idx").on(table.workspaceId)],
+);
+
+export const billingEvent = sqliteTable(
+  "billing_event",
+  {
+    id: text("id").primaryKey(),
+    type: text("type").notNull(),
+    receivedAt: timestamp("received_at").notNull(),
+  },
+  (table) => [index("billing_event_received_at_idx").on(table.receivedAt)],
 );

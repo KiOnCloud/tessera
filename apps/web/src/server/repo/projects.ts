@@ -7,6 +7,7 @@ import { project, projectAccess, projectLanguage } from "../db/schema";
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { slugify, uniqueSlug } from "../slug";
+import { runLanguageBatch } from "./word-count";
 
 export const MAX_TARGET_LANGUAGES = 60;
 
@@ -211,18 +212,22 @@ export async function addProjectLanguage(db: Db, target: Project, lang: string):
     .select({ position: max(projectLanguage.position) })
     .from(projectLanguage)
     .where(eq(projectLanguage.projectId, target.id));
-  await db
-    .insert(projectLanguage)
-    .values({ projectId: target.id, lang, position: (last?.position ?? -1) + 1 });
+  await runLanguageBatch(db, target, [
+    db
+      .insert(projectLanguage)
+      .values({ projectId: target.id, lang, position: (last?.position ?? -1) + 1 }),
+  ]);
 }
 
 export async function removeProjectLanguage(db: Db, target: Project, lang: string): Promise<void> {
   if (!target.languages.includes(lang)) {
     throw new Refusal(404, "refusal.notTarget", { lang });
   }
-  await db
-    .delete(projectLanguage)
-    .where(and(eq(projectLanguage.projectId, target.id), eq(projectLanguage.lang, lang)));
+  await runLanguageBatch(db, target, [
+    db
+      .delete(projectLanguage)
+      .where(and(eq(projectLanguage.projectId, target.id), eq(projectLanguage.lang, lang))),
+  ]);
 }
 
 export type ProjectContext = { about: string | null; notes: Record<string, string> };

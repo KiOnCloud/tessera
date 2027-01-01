@@ -112,6 +112,11 @@ export default defineConfig({
             use: { ...devices["Desktop Chrome"] },
           },
           {
+            name: "billing",
+            testMatch: "billing.spec.ts",
+            use: { ...devices["Desktop Chrome"] },
+          },
+          {
             name: "second-look",
             testMatch: "second-look.spec.ts",
             use: { ...devices["Desktop Chrome"], baseURL: OPTIONAL_URL },

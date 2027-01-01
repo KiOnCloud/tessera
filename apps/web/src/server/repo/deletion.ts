@@ -20,8 +20,10 @@ import type { Db } from "../platform";
 import type { FileStorage } from "../platform/storage";
 import { Refusal } from "../refusal";
 import { jobInsert } from "./jobs";
+import { paidPlanOf, plansPaidBy } from "./plan";
 import type { Project } from "./projects";
 import { inJson } from "./string-filter";
+import { uncountProjects } from "./word-count";
 
 export const TRASH_DAYS = 30;
 const DAY_MS = 24 * 60 * 60_000;
@@ -85,6 +87,7 @@ export async function deleteProject(
   }
   await runBatch(db, [
     ...hideProjects(db, eq(project.id, target.id), now),
+    ...uncountProjects(db, target.workspaceId, sql`${target.id}`),
     jobInsert(db, {
       id: `project.delete:${target.id}`,
       kind: "project.delete",
@@ -128,6 +131,9 @@ export async function deleteWorkspace(
   if (found === undefined) throw new Refusal(404, "refusal.workspaceGone");
   if (!sameName(typedName, found.name)) {
     throw new Refusal(400, "refusal.typeWorkspaceName", { name: found.name });
+  }
+  if (await paidPlanOf(db, workspaceId)) {
+    throw new Refusal(409, "refusal.planStillPaid", { workspaces: found.name });
   }
   await runBatch(db, [
     ...hideProjects(db, eq(project.workspaceId, workspaceId), now),
@@ -201,6 +207,10 @@ export async function readAccountEnd(db: Db, userId: string): Promise<AccountEnd
 export async function deleteAccount(db: Db, userId: string, now: Date): Promise<void> {
   const [found] = await db.select({ email: user.email }).from(user).where(eq(user.id, userId));
   if (found === undefined) return;
+  const paid = await plansPaidBy(db, userId);
+  if (paid.length > 0) {
+    throw new Refusal(409, "refusal.planStillPaid", { workspaces: paid.join(", ") });
+  }
   const gone = not(exists(db.select({ one: sql`1` }).from(user).where(eq(user.id, userId))));
   await db.batch([
     db.update(loginCode).set({ usedAt: now, name: null }).where(eq(loginCode.email, found.email)),

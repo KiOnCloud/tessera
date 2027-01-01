@@ -15,7 +15,7 @@ import {
 import type { KeyName, WebhookEvent } from "@tessera/core/webhooks";
 import { and, count, desc, eq, gt, inArray, isNull, lt, ne, notExists, sql } from "drizzle-orm";
 import { untranslated } from "~/i18n/text";
-import { runBatch, type Statement } from "../db/batch";
+import type { Statement } from "../db/batch";
 import { chunkRows } from "../db/chunk";
 import { rejectedDraft, stringKey, translation, translationEvent, user } from "../db/schema";
 import type { Db } from "../platform";
@@ -28,6 +28,7 @@ import { readReadings } from "./readings";
 import { afterCursor, type Cursor, matchingKeys, type StringFilter } from "./string-filter";
 import { readTags } from "./tags";
 import { announce } from "./webhook-events";
+import { runTextBatch, SOURCE, type StoredText } from "./word-count";
 
 const STRING_KEY_COLUMNS = 9;
 const HISTORY_LIMIT = 100;
@@ -108,6 +109,12 @@ const liveKeyColumns = {
 
 const nameOfKey = ({ name, namespace }: Key): KeyName => ({ key: name, namespace });
 
+const sourceOf = ({ id, sourceText }: Pick<Key, "id" | "sourceText">): StoredText => ({
+  keyId: id,
+  lang: SOURCE,
+  text: sourceText,
+});
+
 const keyEvent = (type: "key.created" | "key.updated", key: Key): WebhookEvent => ({
   type,
   data: {
@@ -147,9 +154,11 @@ export async function createKeys(
     throw new Refusal(400, "refusal.sameKeyTwice");
   }
   const rows = await toRows(target.id, keys);
-  await runBatch(
+  await runTextBatch(
     db,
+    target,
     chunkRows(rows, STRING_KEY_COLUMNS).map((chunk) => db.insert(stringKey).values(chunk)),
+    { texts: rows.map(sourceOf) },
   );
   return rows.length;
 }
@@ -175,10 +184,15 @@ export async function createKey(
   if (existing === undefined) {
     const [row] = await toRows(target.id, [key]);
     if (row === undefined) throw new Error("a key row was not built");
-    await runBatch(db, [
-      db.insert(stringKey).values(row),
-      ...announce(db, target, { event: keyEvent("key.created", row), actorId, now }),
-    ]);
+    await runTextBatch(
+      db,
+      target,
+      [
+        db.insert(stringKey).values(row),
+        ...announce(db, target, { event: keyEvent("key.created", row), actorId, now }),
+      ],
+      { texts: [sourceOf(row)] },
+    );
     return row;
   }
   if (existing.deletedAt === null) {
@@ -230,6 +244,7 @@ async function writeSource(
       .where(eq(stringKey.id, key.id)),
   ];
   const reborn = key.deletedAt != null;
+  const touched = { texts: [sourceOf(updated)], keyIds: reborn ? [key.id] : [] };
   const reworded =
     sourceHash !== key.sourceHash ||
     updated.context !== key.context ||
@@ -239,7 +254,7 @@ async function writeSource(
     statements.push(...announce(db, target, { event, actorId, now }));
   }
   if (sourceHash === key.sourceHash) {
-    await runBatch(db, statements);
+    await runTextBatch(db, target, statements, touched);
     return { key: updated, sentBackToReview: 0 };
   }
 
@@ -272,7 +287,7 @@ async function writeSource(
       );
     }
   }
-  await runBatch(db, statements);
+  await runTextBatch(db, target, statements, touched);
   return { key: updated, sentBackToReview };
 }
 
@@ -295,14 +310,19 @@ export async function deleteKey(
   now: Date,
 ): Promise<void> {
   const key = await findKey(db, target, keyId);
-  await runBatch(db, [
-    db.update(stringKey).set({ deletedAt: now }).where(eq(stringKey.id, key.id)),
-    ...announce(db, target, {
-      event: { type: "key.deleted", data: { id: key.id, ...nameOfKey(key) } },
-      actorId,
-      now,
-    }),
-  ]);
+  await runTextBatch(
+    db,
+    target,
+    [
+      db.update(stringKey).set({ deletedAt: now }).where(eq(stringKey.id, key.id)),
+      ...announce(db, target, {
+        event: { type: "key.deleted", data: { id: key.id, ...nameOfKey(key) } },
+        actorId,
+        now,
+      }),
+    ],
+    { keyIds: [key.id] },
+  );
 }
 
 async function readCell(db: Db, keyId: string, lang: string): Promise<Cell> {
@@ -364,7 +384,7 @@ async function applyTransition(
   if (cell === null || history.length === 0) return cell;
   const at = { keyId: key.id, lang };
   const row = { ...at, ...cell, updatedBy: actorId, updatedAt: now };
-  await runBatch(db, [
+  const statements: Statement[] = [
     db
       .insert(translation)
       .values(row)
@@ -385,7 +405,8 @@ async function applyTransition(
       actorId,
       now,
     }),
-  ]);
+  ];
+  await runTextBatch(db, target, statements, { texts: [{ ...at, text: cell.text }] });
   return cell;
 }
 
@@ -431,7 +452,7 @@ export async function addMissingTranslation(
     where live.id = ${keyId} and live.source_hash = ${sourceHash} and live.deleted_at is null
       and not exists (select 1 from translation held
         where held.key_id = ${keyId} and held.lang = ${lang})`;
-  await runBatch(db, [
+  const statements: Statement[] = [
     db
       .insert(translationEvent)
       .select(
@@ -460,7 +481,8 @@ export async function addMissingTranslation(
       .select(
         sql`select live.id, ${lang}, ${text}, 'review', ${origin}, 0, null, ${at}, null ${whileMissing}`,
       ),
-  ]);
+  ];
+  await runTextBatch(db, target, statements, { texts: [{ keyId, lang, text }] });
   const [written] = await db
     .select({ id: translationEvent.id })
     .from(translationEvent)

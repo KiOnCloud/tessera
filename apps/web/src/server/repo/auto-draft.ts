@@ -6,6 +6,7 @@ import { reviveOrInsert } from "./jobs";
 import { fillFromMemory } from "./operations";
 import type { Project } from "./projects";
 import { inJson } from "./string-filter";
+import { isPlanLimit } from "./word-count";
 
 export const DRAFT_JOB = "draft.missing";
 
@@ -38,7 +39,10 @@ export async function completeNewKeys(
   keyIds: readonly string[],
   by: { actorId: string | null; now: Date },
 ): Promise<number> {
-  const filled = await fillFromMemory(db, target, keyIds, by);
+  const filled = await fillFromMemory(db, target, keyIds, by).catch((error: unknown) => {
+    if (isPlanLimit(error)) return 0;
+    throw error;
+  });
   await queueDrafts(db, target, by.now);
   return filled;
 }

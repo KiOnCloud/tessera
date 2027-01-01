@@ -4,6 +4,7 @@ import { type Actor, type Role, type SignedInUser, takesLanguages } from "./auth
 import { createInviteToken, hashInviteToken } from "./invite-token";
 import { inviteLetter } from "./letters";
 import type { Db, Mailer } from "./platform";
+import { Refusal } from "./refusal";
 import {
   acceptInvitation,
   type ChosenProjects,
@@ -15,7 +16,9 @@ import {
   saveInviteLink,
 } from "./repo/members";
 import { findPerson, findPersonByEmail } from "./repo/people";
+import { requireSeat } from "./repo/plan";
 import { listProjects } from "./repo/projects";
+import { PLAN_LIMIT } from "./repo/word-count";
 import { type Shown, ShownError } from "./shown-error";
 
 export type TeamDeps = {
@@ -148,6 +151,7 @@ export async function inviteMember(
     input.role,
     input.projects,
   );
+  await requireSeat(deps.db, actor.membership.workspaceId, email, new Date());
   const created = await deps.auth.api.createInvitation({
     body: {
       email,
@@ -250,7 +254,8 @@ export async function acceptInvite(
     throw new TeamError(409, "refusal.inviteClosed");
   }
   if (state === "pending") {
-    await acceptInvitation(deps.db, invite, user.id, now);
+    const outcome = await acceptInvitation(deps.db, invite, user.id, now);
+    if (outcome === "no-seat") throw new Refusal(PLAN_LIMIT, "plan.refusal.noSeat");
   }
   const membership = await findMembership(deps.db, user.id, invite.workspaceId);
   if (membership === null) {

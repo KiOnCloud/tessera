@@ -1,4 +1,5 @@
 import { readSecondReaders, type SecondReader } from "../ai-vendors";
+import { type Plans, readPlans } from "../billing/plans";
 import { type Feature, readFeatures } from "../features";
 import type { SiteLink } from "../site/document";
 
@@ -17,6 +18,12 @@ export type Settings = {
   providers: ProviderSettings;
   clientAddressHeader: string | undefined;
   features: readonly Feature[];
+  billing: BillingSettings | null;
+};
+
+export type BillingSettings = {
+  plans: Plans;
+  polar: { url: string; accessToken: string; webhookSecret: string };
 };
 
 export const PROVIDER_IDS = ["google", "github"] as const;
@@ -35,6 +42,7 @@ export type AiSettings = {
   secondReaders: readonly SecondReader[];
 };
 
+const POLAR_URL = "https://api.polar.sh";
 export const DEFAULT_AI_MODEL = "claude-sonnet-5-6";
 
 type Source = Readonly<Record<string, string | undefined>>;
@@ -125,6 +133,25 @@ function readStatusUrl(value: string | undefined): string | undefined {
   return url;
 }
 
+function readBilling(
+  source: Source,
+  features: readonly Feature[],
+  appUrl: string | undefined,
+): BillingSettings | null {
+  if (!features.includes("billing")) return null;
+  const accessToken = present(source.POLAR_ACCESS_TOKEN);
+  const webhookSecret = present(source.POLAR_WEBHOOK_SECRET);
+  if (accessToken === undefined || webhookSecret === undefined || appUrl === undefined) {
+    throw new Error(
+      "the feature billing needs APP_URL, POLAR_ACCESS_TOKEN and POLAR_WEBHOOK_SECRET",
+    );
+  }
+  return {
+    plans: readPlans(present(source.BILLING_PLANS), present(source.BILLING_CREDIT_PACKS)),
+    polar: { url: addressOf(source.POLAR_API_URL) ?? POLAR_URL, accessToken, webhookSecret },
+  };
+}
+
 export function readSettings(source: Source): Settings {
   const features = readFeatures(source.FEATURES);
   const signupMode = present(source.SIGNUP_MODE) ?? "invite";
@@ -151,5 +178,6 @@ export function readSettings(source: Source): Settings {
     providers: readProviders(source),
     clientAddressHeader: present(source.CLIENT_ADDRESS_HEADER)?.toLowerCase(),
     features,
+    billing: readBilling(source, features, appUrl),
   };
 }
