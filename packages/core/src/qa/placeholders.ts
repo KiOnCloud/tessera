@@ -13,8 +13,10 @@ export type Placeholder = {
 export type PlaceholderDifference = { missing: string[]; extra: string[] };
 
 const i18nextPattern = /\{\{\s*-?\s*([^{}\s,]+)\s*(?:,[^{}]*)?\}\}/g;
-const bracePattern = /'\{[^{}]*\}'|\{\s*([\p{L}_][\p{L}\p{N}_.-]*)\s*(?:,[^{}]*)?\}/gu;
-const printfPattern = /%%|(?<![0-9])%(?:(\d+)\$)?[-+0#]*\d*(?:\.\d+)?([sdif@])/g;
+const bracePattern =
+  /'\{[^{}]*\}'|\{\s*(\d+|[\p{L}_][\p{L}\p{N}_.-]*)\s*(?:,[^{}]*|(?<=\{\d+):[^{}]*)?\}/gu;
+const printfPattern =
+  /%%|(?<![0-9])%(?:(\d+)\$)?[-+0#]*\d*(?:\.\d+)?((?:hh?|ll?|[qztjL])?[sdiufxXc@])/g;
 
 export function findI18next(text: string): Placeholder[] {
   return [...text.matchAll(i18nextPattern)].map((match) => ({
@@ -99,7 +101,7 @@ function tally(found: readonly Placeholder[]): Map<string, number> {
   return counts;
 }
 
-const unnumbered = /^%[sdif@]$/;
+const unnumbered = /^%[a-zA-Z@]+$/;
 const numbered = /^%\d+\$/;
 const hasToken = (found: readonly Placeholder[], pattern: RegExp) =>
   found.some(({ token }) => pattern.test(token));

@@ -1,5 +1,7 @@
 import type { TextChange } from "./formats/diff";
-import type { FileFormatId } from "./formats/types";
+import type { FileBody } from "./formats/file-body";
+import type { Entry, FormatId, FormatLoss } from "./formats/types";
+import type { FileLoss } from "./formats/write-languages";
 import type { TmxSkipReason } from "./memory/tmx";
 import type { CheckId, CheckLevel } from "./qa/check-catalog";
 import type { TranslationStatus } from "./status";
@@ -9,10 +11,11 @@ export type Sample<Item> = { total: number; items: Item[] };
 export type FileNotes = {
   filename: string;
   namespace: string;
-  format: FileFormatId;
-  exportsAs: FileFormatId;
+  format: FormatId;
+  exportsAs: FormatId;
   reformatted: boolean;
   locale: string | null;
+  losses: Sample<FormatLoss>;
 };
 
 export type SourcePreview = FileNotes & {
@@ -38,6 +41,16 @@ export type TranslationPreview = FileNotes & {
   unchanged: number;
 };
 
+export type EveryLanguagePreview = {
+  kind: "every-language";
+  filename: string;
+  source: SourcePreview;
+  translations: TranslationPreview[];
+  otherLanguages: string[];
+};
+
+export type ImportPreview = SourcePreview | TranslationPreview | EveryLanguagePreview;
+
 export type SourceResult = {
   added: number;
   changed: number;
@@ -54,6 +67,16 @@ export type TranslationResult = {
   heldForReview: number;
 };
 
+export type ImportResult =
+  | ({ kind: "source" } & SourceResult)
+  | ({ kind: "translation" } & TranslationResult)
+  | {
+      kind: "every-language";
+      source: SourceResult;
+      translations: ({ lang: string } & TranslationResult)[];
+      otherLanguages: string[];
+    };
+
 export type Coverage = {
   lang: string;
   total: number;
@@ -68,7 +91,7 @@ export type ApiStatus = {
     name: string;
     slug: string;
     sourceLang: string;
-    fileFormat: FileFormatId;
+    fileFormat: FormatId;
     languages: string[];
     namespaces: string[];
   };
@@ -76,31 +99,24 @@ export type ApiStatus = {
   coverage: Coverage[];
 };
 
-export type ApiImportRequest =
-  | {
-      kind: "source";
-      filename: string;
-      text: string;
-      format?: FileFormatId;
-      namespace?: string;
-      deleteRemoved?: boolean;
-    }
-  | {
-      kind: "translation";
-      filename: string;
-      text: string;
-      format?: FileFormatId;
-      namespace?: string;
-      lang: string;
-      status: TranslationStatus;
-    };
+export type ApiImportRequest = FileBody & {
+  filename: string;
+  format?: FormatId;
+  namespace?: string;
+} & (
+    | { kind: "source"; deleteRemoved?: boolean }
+    | { kind: "translation"; lang: string; status: TranslationStatus }
+    | { kind: "every-language"; deleteRemoved?: boolean; status: TranslationStatus }
+  );
 
 export type ApiImport =
-  | { dryRun: true; preview: SourcePreview | TranslationPreview }
-  | {
-      dryRun: false;
-      result: ({ kind: "source" } & SourceResult) | ({ kind: "translation" } & TranslationResult);
-    };
+  { dryRun: true; preview: ImportPreview } | { dryRun: false; result: ImportResult };
+
+export type ApiEntries = { lang: string; entries: Entry[] };
+
+export type ExportNotes = { losses: Sample<FileLoss> };
+
+export const LOSSES_HEADER = "x-tessera-losses";
 
 export type ApiMemoryImportRequest = { filename: string; text: string };
 
@@ -137,7 +153,7 @@ export const API_KEY_HEADER = "authorization";
 
 export function apiPath(
   project: string,
-  endpoint: "status" | "import" | "export" | "memory" | "checks",
+  endpoint: "status" | "import" | "export" | "entries" | "memory" | "checks",
 ): string {
   return `/api/v1/projects/${encodeURIComponent(project)}/${endpoint}`;
 }

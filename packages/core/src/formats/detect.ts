@@ -23,7 +23,3 @@ export function detectFileFormat(data: FileData, filename: string): FormatId | n
 export function keepsItsBytes(adapter: FormatAdapter, text: string, parsed: ParsedFile): boolean {
   return adapter.serialize(parsed.entries, parsed.layout) === text;
 }
-
-export function fileNameFor(format: FileFormatId, lang: string): string {
-  return format === "arb" ? `app_${lang.replaceAll("-", "_")}.arb` : `${lang}.json`;
-}

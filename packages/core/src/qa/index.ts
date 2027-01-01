@@ -1,4 +1,4 @@
-import type { FileFormatId } from "../formats/types";
+import type { FormatId } from "../formats/types";
 import {
   type CheckId,
   type CheckLevel,
@@ -66,7 +66,7 @@ const defaultSourceLanguage = "en";
 const mostFindingsPerCheck = 20;
 const longestTextToFix = 10_000;
 
-export function syntaxForFormat(format: FileFormatId): PlaceholderSyntax {
+export function syntaxForFormat(format: FormatId): PlaceholderSyntax {
   return format === "arb" ? "icu" : "json";
 }
 

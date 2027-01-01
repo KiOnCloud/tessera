@@ -134,3 +134,12 @@ describe("comparing a translation with its source", () => {
     });
   });
 });
+
+test.each([
+  ["Save {0} of {1}", ["{0}", "{1}"]],
+  ["Total {0:N2} on {1,10}", ["{0}", "{1}"]],
+  ["%lld files, %1$@ and %u", ["%lld", "%1$@", "%u"]],
+  ["%ld of %zu", ["%ld", "%zu"]],
+])("%s has the placeholders .NET, Java and Apple write", (text, tokens) => {
+  expect(extractPlaceholders(text, "json").map(({ token }) => token)).toEqual(tokens);
+});
