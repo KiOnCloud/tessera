@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" translatable="false">Shop</string>
+
+    <!-- Shown in the tab of the browser -->
+    <string name="checkout_title">Kasa</string>
+    <string name="checkout_help">Masz pytania?\nTo \"nic\" trudnego, napisz na <b>czat</b></string>
+    <string name="checkout_total">Razem: %1$s</string>
+    <string name="terms"><![CDATA[<a href=\"https://example.com\">Regulamin</a>]]></string>
+    <string name="title_link">@string/checkout_title</string>
+
+    <plurals name="items">
+        <item quantity="one">%d produkt</item>
+        <item quantity="few">%d produkty</item>
+        <item quantity="many">%d produktów</item>
+        <item quantity="other">%d produktu</item>
+    </plurals>
+
+    <string-array name="steps">
+        <item>Adres</item>
+        <item>Płatność</item>
+    </string-array>
+</resources>

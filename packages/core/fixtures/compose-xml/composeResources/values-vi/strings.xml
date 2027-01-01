@@ -1,0 +1,8 @@
+<resources>
+    <!-- Shown in the tab of the browser -->
+    <string name="checkout_title">Thanh toán</string>
+    <string name="checkout_help">Đừng lo, chúng tôi 'luôn' ở đây\nGọi %1$s</string>
+    <plurals name="items">
+        <item quantity="other">%1$d sản phẩm</item>
+    </plurals>
+</resources>
