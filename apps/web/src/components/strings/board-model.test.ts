@@ -40,6 +40,7 @@ const row = (id: string, tiles: Record<string, Tile>): StringRow => ({
   sourceText: "Hello",
   context: null,
   maxLength: null,
+  tags: [],
   tiles,
 });
 
@@ -67,7 +68,7 @@ test("a translator starts with the languages assigned to them, anyone else with 
 
 test("a link restores the languages, filter, search and selected tile it names", () => {
   const view = resolveView(
-    { langs: "de,vi,xx", status: "missing", q: "pay", key: "k1", lang: "de" },
+    { langs: "de,vi,xx", status: "missing", q: "pay", tags: "ios,-old", key: "k1", lang: "de" },
     languages,
     defaults,
   );
@@ -75,12 +76,14 @@ test("a link restores the languages, filter, search and selected tile it names",
     shown: ["vi", "de"],
     status: "missing",
     search: "pay",
+    tags: "ios,-old",
     selected: { keyId: "k1", lang: "de" },
   });
   expect(toSearch(view, defaults)).toEqual({
     langs: "vi,de",
     status: "missing",
     q: "pay",
+    tags: "ios,-old",
     key: "k1",
     lang: "de",
   });
@@ -89,7 +92,7 @@ test("a link restores the languages, filter, search and selected tile it names",
 
 test("an empty link shows the default view and writes nothing back", () => {
   const view = resolveView({}, languages, defaults);
-  expect(view).toEqual({ shown: defaults, status: null, search: "", selected: null });
+  expect(view).toEqual({ shown: defaults, status: null, search: "", tags: "", selected: null });
   expect(toSearch(view, defaults)).toEqual({});
   expect(resolveView({ langs: "xx" }, languages, defaults).shown).toEqual(defaults);
   expect(resolveView({ key: "k1", lang: "fr" }, languages, defaults).selected).toBeNull();

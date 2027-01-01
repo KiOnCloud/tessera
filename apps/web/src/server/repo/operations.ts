@@ -1,0 +1,593 @@
+import type { KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
+import {
+  approve,
+  type Cell,
+  clearTranslation,
+  saveDraft,
+  sendBackToReview,
+  type TileStatus,
+  type Transition,
+  tileStatus,
+} from "@tessera/core/status";
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { runBatch, type Statement } from "../db/batch";
+import {
+  keyTag,
+  type OperationChange,
+  operation,
+  operationItem,
+  type StoredTile,
+  stringKey,
+  translation,
+  translationEvent,
+  user,
+} from "../db/schema";
+import type { Db } from "../platform";
+import { Refusal } from "../refusal";
+import type { Project } from "./projects";
+import { afterCursor, type Cursor, inJson, matchingKeys, type StringFilter } from "./string-filter";
+import { approvalErrors } from "./strings";
+import { planTags, readTags, spellAsProject, type TagPlan, tagStatements } from "./tags";
+
+export const KEYS_PER_REQUEST = 500;
+export const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
+const PAYLOAD_CHARACTERS = 400_000;
+const RECENT_LIMIT = 50;
+
+export type TileAction = (typeof TILE_ACTIONS)[number];
+export type KeyAction = (typeof KEY_ACTIONS)[number];
+
+export type Selection =
+  { keyIds: readonly string[] } | { filter: StringFilter; cursor: Cursor | null };
+
+export type SkipReason =
+  "no-translation" | "has-translation" | "failed-check" | "too-many-tags" | "changed-meanwhile";
+
+export type BulkResult = {
+  changed: number;
+  skipped: Partial<Record<SkipReason, number>>;
+  nextCursor: Cursor | null;
+};
+
+export type OperationRef = { id: string; actorId: string; now: Date };
+
+type KeyRow = { id: string; name: string; sourceText: string; sourceHash: string };
+
+async function selectKeys(
+  db: Db,
+  target: Project,
+  selection: Selection,
+): Promise<{ keys: KeyRow[]; nextCursor: Cursor | null }> {
+  const columns = {
+    id: stringKey.id,
+    name: stringKey.name,
+    sourceText: stringKey.sourceText,
+    sourceHash: stringKey.sourceHash,
+  };
+  if ("keyIds" in selection) {
+    const keys = await db
+      .select(columns)
+      .from(stringKey)
+      .where(
+        and(
+          eq(stringKey.projectId, target.id),
+          isNull(stringKey.deletedAt),
+          inJson(stringKey.id, selection.keyIds),
+        ),
+      )
+      .orderBy(stringKey.name, stringKey.id);
+    return { keys, nextCursor: null };
+  }
+  const languages = (selection.filter.languages ?? target.languages).filter((lang) =>
+    target.languages.includes(lang),
+  );
+  const found = await db
+    .select(columns)
+    .from(stringKey)
+    .where(
+      and(
+        ...matchingKeys(target, { ...selection.filter, languages }),
+        selection.cursor === null ? undefined : afterCursor(selection.cursor),
+      ),
+    )
+    .orderBy(stringKey.name, stringKey.id)
+    .limit(KEYS_PER_REQUEST + 1);
+  const keys = found.slice(0, KEYS_PER_REQUEST);
+  const last = keys.at(-1);
+  return {
+    keys,
+    nextCursor: found.length > KEYS_PER_REQUEST && last ? { name: last.name, id: last.id } : null,
+  };
+}
+
+export async function openOperation(
+  db: Db,
+  target: Project,
+  action: string,
+  ref: OperationRef,
+): Promise<void> {
+  await db
+    .insert(operation)
+    .values({
+      id: ref.id,
+      projectId: target.id,
+      action,
+      actorId: ref.actorId,
+      createdAt: ref.now,
+    })
+    .onConflictDoNothing();
+  const [stored] = await db.select().from(operation).where(eq(operation.id, ref.id));
+  if (
+    stored === undefined ||
+    stored.projectId !== target.id ||
+    stored.actorId !== ref.actorId ||
+    stored.action !== action ||
+    stored.undoneAt !== null
+  ) {
+    throw new Refusal(409, "This action was already finished or undone. Start it again.");
+  }
+}
+
+type PlannedTile = {
+  keyId: string;
+  lang: string;
+  sourceHash: string;
+  eventId: string;
+  change: { kind: "tile"; before: StoredTile | null; after: StoredTile | null };
+};
+
+const field = (path: string) => sql.raw(`json_extract(planned.value, '$.${path}')`);
+
+const stillAsRead = sql`exists (select 1 from string_key live
+    where live.id = ${field("keyId")} and live.deleted_at is null
+      and live.source_hash = ${field("sourceHash")})
+  and (select json_array(held.text, held.status, held.origin, held.stale) from translation held
+    where held.key_id = ${field("keyId")} and held.lang = ${field("lang")})
+  is (case when ${field("change.before")} is null then null else json_array(
+    ${field("change.before.text")}, ${field("change.before.status")},
+    ${field("change.before.origin")}, ${field("change.before.stale")}) end)`;
+
+const latestChange = {
+  target: [operationItem.operationId, operationItem.keyId, operationItem.lang],
+  set: {
+    change: sql`json_set(${operationItem.change}, '$.after', json_extract(excluded.change, '$.after'))`,
+  },
+};
+
+const replaceTranslation = {
+  target: [translation.keyId, translation.lang],
+  set: {
+    text: sql`excluded.text`,
+    status: sql`excluded.status`,
+    origin: sql`excluded.origin`,
+    stale: sql`excluded.stale`,
+    updatedBy: sql`excluded.updated_by`,
+    updatedAt: sql`excluded.updated_at`,
+  },
+};
+
+function tileStatements(db: Db, ref: OperationRef, planned: readonly PlannedTile[]): Statement[] {
+  const payload = JSON.stringify(planned);
+  return [
+    db
+      .insert(operationItem)
+      .select(
+        sql`select ${ref.id}, ${field("keyId")}, ${field("lang")}, ${field("change")}, null
+          from json_each(${payload}) planned where ${stillAsRead}`,
+      )
+      .onConflictDoUpdate(latestChange),
+    db
+      .insert(translationEvent)
+      .select(sql`select ${field("eventId")}, ${field("keyId")}, ${field("lang")},
+        coalesce(${field("change.after.text")}, ''),
+        coalesce(${field("change.after.status")}, 'review'),
+        coalesce(${field("change.after.origin")}, 'human'), ${ref.actorId}, ${ref.now.getTime()}
+      from json_each(${payload}) planned where ${stillAsRead}`),
+    db.delete(translation).where(sql`(key_id, lang) in (
+      select ${field("keyId")}, ${field("lang")} from json_each(${payload}) planned
+      where ${field("change.after")} is null and ${stillAsRead})`),
+    db
+      .insert(translation)
+      .select(sql`select ${field("keyId")}, ${field("lang")}, ${field("change.after.text")},
+        ${field("change.after.status")}, ${field("change.after.origin")},
+        ${field("change.after.stale")}, ${field("change.after.updatedBy")},
+        ${field("change.after.updatedAt")}
+      from json_each(${payload}) planned
+      where ${field("change.after")} is not null and ${stillAsRead}`)
+      .onConflictDoUpdate(replaceTranslation),
+  ];
+}
+
+function splitByPayload(planned: readonly PlannedTile[]): PlannedTile[][] {
+  const parts: PlannedTile[][] = [];
+  let size = PAYLOAD_CHARACTERS;
+  for (const tile of planned) {
+    const length = JSON.stringify(tile).length;
+    if (size + length > PAYLOAD_CHARACTERS) {
+      parts.push([]);
+      size = 0;
+    }
+    parts.at(-1)?.push(tile);
+    size += length;
+  }
+  return parts;
+}
+
+async function writeTiles(
+  db: Db,
+  ref: OperationRef,
+  planned: readonly PlannedTile[],
+): Promise<number> {
+  for (const part of splitByPayload(planned)) await runBatch(db, tileStatements(db, ref, part));
+  const wanted = JSON.stringify(planned.map(({ keyId, lang }) => [keyId, lang]));
+  const [written] = await db
+    .select({ tiles: sql<number>`count(*)` })
+    .from(operationItem)
+    .where(
+      and(
+        eq(operationItem.operationId, ref.id),
+        sql`(${operationItem.keyId}, ${operationItem.lang}) in (
+          select json_extract(value, '$[0]'), json_extract(value, '$[1]')
+          from json_each(${wanted}))`,
+      ),
+    );
+  return Number(written?.tiles ?? 0);
+}
+
+const asCell = (tile: StoredTile | null): Cell =>
+  tile === null
+    ? null
+    : { text: tile.text, status: tile.status, origin: tile.origin, stale: tile.stale };
+
+type TilePlan = { transition: Transition } | { skip: SkipReason };
+
+function planTile(
+  action: TileAction,
+  target: Project,
+  at: { source: string; lang: string; current: Cell },
+): TilePlan {
+  const { current, source, lang } = at;
+  const missing = tileStatus(current) === "missing";
+  if (action === "copy-source") {
+    return missing ? { transition: saveDraft(current, source) } : { skip: "has-translation" };
+  }
+  if (current === null || missing) return { skip: "no-translation" };
+  if (action === "clear") return { transition: clearTranslation(current) };
+  if (action === "unapprove") return { transition: sendBackToReview(current) };
+  const blocking = approvalErrors(target, { source, text: current.text, lang });
+  if (blocking.length > 0) return { skip: "failed-check" };
+  return { transition: approve(current, { allowed: true, blockingErrors: [] }) };
+}
+
+export async function changeTiles(
+  db: Db,
+  target: Project,
+  input: {
+    action: TileAction;
+    selection: Selection;
+    languages: readonly string[];
+    status?: TileStatus;
+    dryRun: boolean;
+  },
+  ref: OperationRef,
+): Promise<BulkResult> {
+  const { keys, nextCursor } = await selectKeys(db, target, input.selection);
+  const languages = target.languages.filter((lang) => input.languages.includes(lang));
+  const rows = await db
+    .select()
+    .from(translation)
+    .where(
+      and(
+        inJson(
+          translation.keyId,
+          keys.map((key) => key.id),
+        ),
+        inJson(translation.lang, languages),
+      ),
+    );
+  const held = new Map<string, StoredTile>(
+    rows.map(({ keyId, lang, updatedAt, ...tile }) => [
+      `${keyId} ${lang}`,
+      { ...tile, updatedAt: updatedAt.getTime() },
+    ]),
+  );
+
+  const planned: PlannedTile[] = [];
+  const skipped: BulkResult["skipped"] = {};
+  const skip = (reason: SkipReason, tiles = 1) => {
+    skipped[reason] = (skipped[reason] ?? 0) + tiles;
+  };
+  for (const key of keys) {
+    for (const lang of languages) {
+      const before = held.get(`${key.id} ${lang}`) ?? null;
+      const current = asCell(before);
+      if (input.status !== undefined && tileStatus(current) !== input.status) continue;
+      const plan = planTile(input.action, target, { source: key.sourceText, lang, current });
+      if ("skip" in plan) {
+        skip(plan.skip);
+        continue;
+      }
+      if (!plan.transition.ok || plan.transition.history.length === 0) continue;
+      const { cell } = plan.transition;
+      const after =
+        cell === null ? null : { ...cell, updatedBy: ref.actorId, updatedAt: ref.now.getTime() };
+      planned.push({
+        keyId: key.id,
+        lang,
+        sourceHash: key.sourceHash,
+        eventId: crypto.randomUUID(),
+        change: { kind: "tile", before, after },
+      });
+    }
+  }
+
+  if (input.dryRun || planned.length === 0) {
+    return { changed: planned.length, skipped, nextCursor };
+  }
+  await openOperation(db, target, input.action, ref);
+  const changed = await writeTiles(db, ref, planned);
+  if (changed < planned.length) skip("changed-meanwhile", planned.length - changed);
+  return { changed, skipped, nextCursor };
+}
+
+const WHOLE_KEY = "";
+
+function itemStatement(
+  db: Db,
+  ref: OperationRef,
+  items: readonly { keyId: string; change: OperationChange }[],
+): Statement {
+  return db
+    .insert(operationItem)
+    .select(
+      sql`select ${ref.id}, ${field("keyId")}, ${WHOLE_KEY}, ${field("change")}, null
+        from json_each(${JSON.stringify(items)}) planned
+        where exists (select 1 from string_key live
+          where live.id = ${field("keyId")} and live.deleted_at is null)`,
+    )
+    .onConflictDoNothing();
+}
+
+export async function changeKeys(
+  db: Db,
+  target: Project,
+  input: {
+    action: KeyAction;
+    selection: Selection;
+    tags: readonly string[];
+    dryRun: boolean;
+  },
+  ref: OperationRef,
+): Promise<BulkResult> {
+  const { keys, nextCursor } = await selectKeys(db, target, input.selection);
+  const keyIds = keys.map((key) => key.id);
+
+  if (input.action === "delete") {
+    if (input.dryRun || keys.length === 0) {
+      return { changed: keys.length, skipped: {}, nextCursor };
+    }
+    await openOperation(db, target, input.action, ref);
+    const at = ref.now.getTime();
+    await runBatch(db, [
+      itemStatement(
+        db,
+        ref,
+        keyIds.map((keyId) => ({ keyId, change: { kind: "deleted", at } })),
+      ),
+      db
+        .update(stringKey)
+        .set({ deletedAt: ref.now })
+        .where(and(inJson(stringKey.id, keyIds), isNull(stringKey.deletedAt))),
+    ]);
+    return { changed: keys.length, skipped: {}, nextCursor };
+  }
+
+  const tags =
+    input.action === "tag" ? await spellAsProject(db, target, input.tags) : [...input.tags];
+  const current = await readTags(db, keyIds);
+  const plans: TagPlan[] = [];
+  let tooMany = 0;
+  for (const keyId of keyIds) {
+    const plan = planTags(current.get(keyId) ?? [], {
+      add: input.action === "tag" ? tags : [],
+      remove: input.action === "untag" ? tags : [],
+    });
+    if (plan === null) tooMany += 1;
+    else if (plan.added.length + plan.removed.length > 0) plans.push({ keyId, ...plan });
+  }
+  const skipped: BulkResult["skipped"] = tooMany === 0 ? {} : { "too-many-tags": tooMany };
+  if (!input.dryRun && plans.length > 0) {
+    await openOperation(db, target, input.action, ref);
+    await runBatch(db, [
+      itemStatement(
+        db,
+        ref,
+        plans.map(({ keyId, added, removed }) => ({
+          keyId,
+          change: { kind: "tags", added, removed },
+        })),
+      ),
+      ...tagStatements(db, target, plans),
+    ]);
+  }
+  return { changed: plans.length, skipped, nextCursor };
+}
+
+export type RecentOperation = {
+  id: string;
+  action: string;
+  actorId: string | null;
+  actor: string | null;
+  at: Date;
+  undone: boolean;
+  items: number;
+};
+
+export async function listRecentOperations(
+  db: Db,
+  target: Project,
+  now: Date,
+): Promise<RecentOperation[]> {
+  const rows = await db
+    .select({
+      id: operation.id,
+      action: operation.action,
+      actorId: operation.actorId,
+      actor: user.name,
+      at: operation.createdAt,
+      undoneAt: operation.undoneAt,
+      items: sql<number>`(select count(*) from ${operationItem}
+        where ${operationItem.operationId} = ${operation.id})`,
+    })
+    .from(operation)
+    .leftJoin(user, eq(user.id, operation.actorId))
+    .where(
+      and(
+        eq(operation.projectId, target.id),
+        gt(operation.createdAt, new Date(now.getTime() - UNDO_WINDOW_MS)),
+      ),
+    )
+    .orderBy(desc(operation.createdAt))
+    .limit(RECENT_LIMIT);
+  return rows
+    .filter((row) => row.items > 0)
+    .map(({ undoneAt, ...row }) => ({ ...row, undone: undoneAt !== null }));
+}
+
+const part = (path: string) => sql.raw(`json_extract(item.change, '$.${path}')`);
+
+const unchangedSince = sql`case json_extract(change, '$.kind')
+  when 'tile' then (select json_array(held.text, held.status, held.origin, held.stale)
+      from translation held
+      where held.key_id = operation_item.key_id and held.lang = operation_item.lang)
+    is (case when json_extract(change, '$.after') is null then null else json_array(
+      json_extract(change, '$.after.text'), json_extract(change, '$.after.status'),
+      json_extract(change, '$.after.origin'), json_extract(change, '$.after.stale')) end)
+  when 'deleted' then exists (select 1 from string_key gone
+    where gone.id = operation_item.key_id
+      and gone.deleted_at = json_extract(change, '$.at'))
+  else 1 end`;
+
+export async function undoOperation(
+  db: Db,
+  target: Project,
+  operationId: string,
+  request: {
+    actorId: string;
+    mayUndoOthers: boolean;
+    mayTranslate: (lang: string) => boolean;
+  },
+  now: Date,
+): Promise<{ restored: number; kept: number }> {
+  const [stored] = await db
+    .select()
+    .from(operation)
+    .where(and(eq(operation.id, operationId), eq(operation.projectId, target.id)));
+  if (stored === undefined) throw new Refusal(404, "This action does not exist.");
+  if (stored.actorId !== request.actorId && !request.mayUndoOthers) {
+    throw new Refusal(403, "Only an owner, a developer or the person who did this can undo it.");
+  }
+  if (stored.undoneAt !== null) throw new Refusal(409, "This action was already undone.");
+  if (now.getTime() - stored.createdAt.getTime() > UNDO_WINDOW_MS) {
+    throw new Refusal(410, "An action can be undone for 24 hours. This one is older.");
+  }
+  const languages = await db
+    .selectDistinct({ lang: operationItem.lang })
+    .from(operationItem)
+    .where(eq(operationItem.operationId, operationId));
+  const foreign = languages.find(({ lang }) => lang !== WHOLE_KEY && !request.mayTranslate(lang));
+  if (foreign !== undefined) {
+    throw new Refusal(403, `You are not assigned to translate ${foreign.lang}.`);
+  }
+
+  const at = now.getTime();
+  const restoring = sql`item.operation_id = ${operationId} and item.undone_at = ${at}`;
+  await runBatch(db, [
+    db
+      .update(operationItem)
+      .set({ undoneAt: now })
+      .where(
+        and(
+          eq(operationItem.operationId, operationId),
+          isNull(operationItem.undoneAt),
+          sql`exists (select 1 from operation open
+            where open.id = ${operationId} and open.undone_at is null)`,
+          sql`${unchangedSince}`,
+        ),
+      ),
+    db
+      .insert(translationEvent)
+      .select(sql`select lower(hex(randomblob(16))), item.key_id, item.lang,
+        coalesce(${part("before.text")}, ''), coalesce(${part("before.status")}, 'review'),
+        coalesce(${part("before.origin")}, 'human'), ${request.actorId}, ${at}
+      from operation_item item where ${restoring} and ${part("kind")} = 'tile'`),
+    db.delete(translation).where(sql`(key_id, lang) in (
+      select item.key_id, item.lang from operation_item item
+      where ${restoring} and ${part("kind")} = 'tile' and ${part("before")} is null)`),
+    db
+      .insert(translation)
+      .select(sql`select item.key_id, item.lang, ${part("before.text")}, ${part("before.status")},
+        ${part("before.origin")}, ${part("before.stale")}, ${part("before.updatedBy")},
+        ${part("before.updatedAt")}
+      from operation_item item
+      where ${restoring} and ${part("kind")} = 'tile' and ${part("before")} is not null`)
+      .onConflictDoUpdate(replaceTranslation),
+    db
+      .update(stringKey)
+      .set({ deletedAt: null })
+      .where(sql`id in (
+      select item.key_id from operation_item item
+      where ${restoring} and ${part("kind")} = 'deleted')`),
+    db.delete(keyTag).where(sql`(key_id, tag) in (
+      select item.key_id, added.value from operation_item item,
+        json_each(item.change, '$.added') added
+      where ${restoring} and ${part("kind")} = 'tags')`),
+    db
+      .insert(keyTag)
+      .select(sql`select item.key_id, removed.value, ${target.id} from operation_item item,
+        json_each(item.change, '$.removed') removed
+      where ${restoring} and ${part("kind")} = 'tags'`)
+      .onConflictDoNothing(),
+    db
+      .update(operation)
+      .set({ undoneAt: now })
+      .where(and(eq(operation.id, operationId), isNull(operation.undoneAt))),
+  ]);
+
+  const [counted] = await db
+    .select({
+      restored: sql<number>`count(${operationItem.undoneAt})`,
+      total: sql<number>`count(*)`,
+    })
+    .from(operationItem)
+    .where(eq(operationItem.operationId, operationId));
+  const restored = Number(counted?.restored ?? 0);
+  return { restored, kept: Number(counted?.total ?? 0) - restored };
+}
+
+export async function readStoredTile(
+  db: Db,
+  at: { keyId: string; lang: string },
+): Promise<StoredTile | null> {
+  const [row] = await db
+    .select()
+    .from(translation)
+    .where(and(eq(translation.keyId, at.keyId), eq(translation.lang, at.lang)));
+  if (row === undefined) return null;
+  const { keyId: _keyId, lang: _lang, updatedAt, ...tile } = row;
+  return { ...tile, updatedAt: updatedAt.getTime() };
+}
+
+export async function recordDraft(
+  db: Db,
+  target: Project,
+  at: { keyId: string; lang: string },
+  written: { before: StoredTile | null; after: StoredTile },
+  ref: OperationRef,
+): Promise<void> {
+  await openOperation(db, target, "draft", ref);
+  await db
+    .insert(operationItem)
+    .values({ operationId: ref.id, ...at, change: { kind: "tile", ...written } })
+    .onConflictDoUpdate(latestChange);
+}

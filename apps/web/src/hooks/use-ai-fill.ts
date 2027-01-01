@@ -13,6 +13,8 @@ import {
 import { draftTranslationFn, listMissingTilesFn } from "~/server/functions/ai";
 import type { Tile } from "~/server/repo/strings";
 
+type FillRun = FillSummary & { operationId: string };
+
 type Handlers = {
   onDrafted: (job: DraftJob, tile: Tile) => void;
   onStopped: (why: string, during: "tile" | "run") => void;
@@ -25,17 +27,18 @@ const reasonOf = (error: unknown) =>
 export function useAiFill(slug: string, handlers: Handlers) {
   const [marks, setMarks] = useState<FillMarks>({});
   const [progress, setProgress] = useState<FillProgress | null>(null);
-  const [summary, setSummary] = useState<FillSummary | null>(null);
+  const [summary, setSummary] = useState<FillRun | null>(null);
   const stopRequested = useRef(false);
 
   const draft = async (
     job: DraftJob,
     during: "tile" | "run",
+    operationId?: string,
   ): Promise<"saved" | "kept" | "stop"> => {
     const at = { keyId: job.keyId, lang: job.lang };
     setMarks((current) => withMark(current, at, { state: "drafting" }));
     try {
-      const result = await draftTranslationFn({ data: { slug, ...at } });
+      const result = await draftTranslationFn({ data: { slug, ...at, operationId } });
       if (result.outcome === "saved") {
         setMarks((current) => withMark(current, at, null));
         handlers.onDrafted(job, result.tile);
@@ -62,12 +65,13 @@ export function useAiFill(slug: string, handlers: Handlers) {
       setMarks({});
       const tiles = await listMissingTilesFn({ data: { slug, languages: [...languages] } });
       const counted = { saved: 0, notSaved: 0 };
+      const operationId = crypto.randomUUID();
       setProgress({ done: 0, total: tiles.length });
       await runPool(
         tiles,
         FILL_WIDTH,
         async (at) => {
-          const result = await draft({ ...at, previous: null }, "run");
+          const result = await draft({ ...at, previous: null }, "run", operationId);
           if (result === "saved") counted.saved += 1;
           if (result === "kept") counted.notSaved += 1;
           setProgress((current) =>
@@ -77,7 +81,7 @@ export function useAiFill(slug: string, handlers: Handlers) {
         },
         () => stopRequested.current,
       );
-      return counted;
+      return { ...counted, operationId };
     },
     onSuccess: setSummary,
     onError: (error) => handlers.onStopped(reasonOf(error), "run"),
@@ -92,6 +96,7 @@ export function useAiFill(slug: string, handlers: Handlers) {
     progress,
     summary,
     running: run.isPending,
+    forgetRun: () => setSummary(null),
     fill: (languages: readonly string[]) => run.mutate(languages),
     draftTile: (job: DraftJob) => one.mutate(job),
     forget: (at: TileAt) => setMarks((current) => withMark(current, at, null)),

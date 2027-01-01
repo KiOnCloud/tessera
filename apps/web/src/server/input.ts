@@ -1,3 +1,4 @@
+import { readTagFilter, readTags, TagError, type TagFilter } from "@tessera/core/tags";
 import { parseLanguageTags } from "./language-tags";
 
 export class InputError extends Error {
@@ -31,6 +32,42 @@ export function textList(value: unknown, label: string, maxItems = 50): string[]
     throw new InputError(`${label} must be a list of at most ${maxItems} items.`);
   }
   return value.map((item) => text(item, label, 35));
+}
+
+export function idList(value: unknown, label: string, maxItems: number): string[] {
+  if (!Array.isArray(value) || value.length === 0 || value.length > maxItems) {
+    throw new InputError(`${label} must be a list of 1 to ${maxItems} items.`);
+  }
+  return [...new Set(value.map((item) => text(item, label, 60)))];
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export function newId(value: unknown, label: string): string {
+  const given = text(value, label, 36);
+  if (!UUID.test(given)) throw new InputError(`${label} must be a UUID.`);
+  return given;
+}
+
+export function tagList(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > 100) {
+    throw new InputError("Tags must be a list of at most 100 items.");
+  }
+  return asInput(() => readTags(value.map((tag) => plainText(tag, "Tag", 200))));
+}
+
+export function tagFilter(value: unknown): TagFilter | null {
+  const given = optionalText(value, "Tags", 4000);
+  return given === null ? null : asInput(() => readTagFilter(given));
+}
+
+function asInput<Result>(read: () => Result): Result {
+  try {
+    return read();
+  } catch (error) {
+    if (error instanceof TagError) throw new InputError(error.message);
+    throw error;
+  }
 }
 
 export function oneOf<const Options extends readonly string[]>(

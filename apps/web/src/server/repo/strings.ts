@@ -7,26 +7,10 @@ import {
   type Origin,
   saveDraft,
   sourceChanged,
-  type TileStatus,
   type Transition,
   type TranslationStatus,
 } from "@tessera/core/status";
-import {
-  and,
-  type Column,
-  count,
-  desc,
-  eq,
-  exists,
-  gt,
-  inArray,
-  isNull,
-  ne,
-  notExists,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, ne, notExists, sql } from "drizzle-orm";
 import { runBatch, type Statement } from "../db/batch";
 import { chunkRows } from "../db/chunk";
 import { project, stringKey, translation, translationEvent, user } from "../db/schema";
@@ -34,6 +18,8 @@ import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { hashSource } from "../source-hash";
 import type { Project } from "./projects";
+import { afterCursor, type Cursor, matchingKeys, type StringFilter } from "./string-filter";
+import { readTags } from "./tags";
 
 const STRING_KEY_COLUMNS = 8;
 export const MAX_PAGE_SIZE = 50;
@@ -70,15 +56,13 @@ export type StringRow = {
   sourceText: string;
   context: string | null;
   maxLength: number | null;
+  tags: string[];
   tiles: Record<string, Tile>;
 };
 
-export type Cursor = { name: string; id: string };
+export type { Cursor } from "./string-filter";
 
-export type StringsQuery = {
-  status?: TileStatus;
-  languages?: readonly string[];
-  search?: string;
+export type StringsQuery = StringFilter & {
   cursor?: Cursor | null;
   limit?: number;
 };
@@ -324,6 +308,22 @@ export async function saveTranslation(
   return applyTransition(db, at, result, actorId, now);
 }
 
+export function approvalErrors(
+  target: Project,
+  at: { source: string; text: string; lang: string },
+): string[] {
+  if (at.text.trim() === "") return [];
+  return blockingErrors(
+    runChecks({
+      source: at.source,
+      target: at.text,
+      lang: at.lang,
+      glossary: [],
+      syntax: syntaxForFormat(target.fileFormat),
+    }),
+  );
+}
+
 export async function approveTranslation(
   db: Db,
   target: Project,
@@ -337,18 +337,7 @@ export async function approveTranslation(
   const at = { keyId: key.id, lang: input.lang };
   const current = await readCell(db, key.id, input.lang);
   const text = input.text ?? current?.text ?? "";
-  const blocking =
-    text.trim() === ""
-      ? []
-      : blockingErrors(
-          runChecks({
-            source: key.sourceText,
-            target: text,
-            lang: input.lang,
-            glossary: [],
-            syntax: syntaxForFormat(target.fileFormat),
-          }),
-        );
+  const blocking = approvalErrors(target, { source: key.sourceText, text, lang: input.lang });
   const result = approve(current, { ...request, blockingErrors: blocking, text: input.text });
   if (!result.ok) {
     const status = !request.allowed ? 403 : blocking.length > 0 ? 422 : 400;
@@ -365,22 +354,6 @@ async function findKeyInProject(db: Db, target: Project, keyId: string): Promise
   return key;
 }
 
-const contains = (column: Column, search: string) =>
-  sql`instr(lower(${column}), lower(${search})) > 0`;
-
-function statusCondition(status: TileStatus, languages: readonly string[]): SQL {
-  const inLanguages = and(
-    eq(translation.keyId, stringKey.id),
-    inArray(translation.lang, [...languages]),
-  );
-  if (status === "missing") {
-    return sql`(select count(*) from ${translation} where ${inLanguages}) < ${languages.length}`;
-  }
-  return exists(
-    sql`(select 1 from ${translation} where ${inLanguages} and ${translation.status} = ${status})`,
-  );
-}
-
 export async function listStrings(
   db: Db,
   target: Project,
@@ -394,33 +367,10 @@ export async function listStrings(
     return { rows: [], nextCursor: null };
   }
 
-  const conditions: (SQL | undefined)[] = [
-    eq(stringKey.projectId, target.id),
-    isNull(stringKey.deletedAt),
+  const conditions = [
+    ...matchingKeys(target, { ...query, languages }),
+    query.cursor ? afterCursor(query.cursor) : undefined,
   ];
-  if (query.cursor) {
-    conditions.push(
-      or(
-        gt(stringKey.name, query.cursor.name),
-        and(eq(stringKey.name, query.cursor.name), gt(stringKey.id, query.cursor.id)),
-      ),
-    );
-  }
-  const search = query.search?.trim() ?? "";
-  if (search !== "") {
-    const inTranslations =
-      languages.length === 0
-        ? undefined
-        : exists(
-            sql`(select 1 from ${translation} where ${eq(translation.keyId, stringKey.id)} and ${inArray(translation.lang, languages)} and ${contains(translation.text, search)})`,
-          );
-    conditions.push(
-      or(contains(stringKey.name, search), contains(stringKey.sourceText, search), inTranslations),
-    );
-  }
-  if (query.status !== undefined) {
-    conditions.push(statusCondition(query.status, languages));
-  }
 
   const keys = await db
     .select(liveKeyColumns)
@@ -433,12 +383,9 @@ export async function listStrings(
   const nextCursor = keys.length > limit && last ? { name: last.name, id: last.id } : null;
   if (page.length === 0) return { rows: [], nextCursor: null };
 
-  const tiles = await readTiles(
-    db,
-    target,
-    page.map((key) => key.id),
-  );
-  return { rows: page.map((key) => toStringRow(key, tiles)), nextCursor };
+  const keyIds = page.map((key) => key.id);
+  const [tiles, tags] = await Promise.all([readTiles(db, target, keyIds), readTags(db, keyIds)]);
+  return { rows: page.map((key) => toStringRow(key, tiles, tags)), nextCursor };
 }
 
 async function readTiles(
@@ -467,20 +414,29 @@ async function readTiles(
   return tiles;
 }
 
-function toStringRow(key: Key, tiles: Map<string, Record<string, Tile>>): StringRow {
+function toStringRow(
+  key: Key,
+  tiles: Map<string, Record<string, Tile>>,
+  tags: Map<string, string[]>,
+): StringRow {
   return {
     id: key.id,
     name: key.name,
     sourceText: key.sourceText,
     context: key.context,
     maxLength: key.maxLength,
+    tags: tags.get(key.id) ?? [],
     tiles: tiles.get(key.id) ?? {},
   };
 }
 
 export async function getString(db: Db, target: Project, keyId: string): Promise<StringRow> {
   const key = await findKeyInProject(db, target, keyId);
-  return toStringRow(key, await readTiles(db, target, [key.id]));
+  const [tiles, tags] = await Promise.all([
+    readTiles(db, target, [key.id]),
+    readTags(db, [key.id]),
+  ]);
+  return toStringRow(key, tiles, tags);
 }
 
 export type ApprovedSample = { source: string; translation: string };

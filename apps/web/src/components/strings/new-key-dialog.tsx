@@ -1,3 +1,4 @@
+import { splitTags } from "@tessera/core/tags";
 import { Button } from "~/components/ui/button";
 import { Dialog } from "~/components/ui/dialog";
 import { Field, FormError, TextAreaField } from "~/components/ui/field";
@@ -9,6 +10,8 @@ type NewKeyDialogProps = {
   onClose: () => void;
   onCreated: () => Promise<unknown>;
 };
+
+export const TAGS_HINT = "Optional. Separate tags with a comma, such as ios, release-2.";
 
 export const wholeNumberOrNull = (value: FormDataEntryValue | null) =>
   value === null || String(value).trim() === "" ? null : Number(value);
@@ -22,6 +25,7 @@ export function NewKeyDialog({ slug, onClose, onCreated }: NewKeyDialogProps) {
         sourceText: String(form.get("sourceText")),
         context: String(form.get("context") ?? ""),
         maxLength: wholeNumberOrNull(form.get("maxLength")),
+        tags: splitTags(String(form.get("tags") ?? "")),
       },
     });
     await onCreated();
@@ -60,6 +64,7 @@ export function NewKeyDialog({ slug, onClose, onCreated }: NewKeyDialogProps) {
           max={10000}
           hint="Optional. A longer translation gets a warning."
         />
+        <Field label="Tags" name="tags" autoComplete="off" maxLength={1300} hint={TAGS_HINT} />
         <FormError message={error} />
         <div className="dialog-actions">
           <Button onClick={onClose}>Cancel</Button>

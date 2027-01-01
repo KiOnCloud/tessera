@@ -9,6 +9,7 @@ import {
   useCoverage,
   useDraftedTiles,
   useGlossaryTerms,
+  useProjectTags,
   useRefreshBoard,
   useRowOutsideList,
   useTileChange,
@@ -32,17 +33,29 @@ import {
   toggleLanguage,
   toSearch,
 } from "~/components/strings/board-model";
+import { BulkDialog } from "~/components/strings/bulk-dialog";
+import {
+  type BoardSelection,
+  BULK_WORDING,
+  type BulkAction,
+  NOTHING_SELECTED,
+  skippedLines,
+  toggleSelected,
+} from "~/components/strings/bulk-model";
 import { CoverageHeader } from "~/components/strings/coverage-header";
 import { EditorPanel } from "~/components/strings/editor-panel";
 import { SparkIcon } from "~/components/strings/icons";
 import { LanguageChips } from "~/components/strings/language-chips";
 import { languageName } from "~/components/strings/language-name";
 import { NewKeyDialog } from "~/components/strings/new-key-dialog";
+import { SelectionBar } from "~/components/strings/selection-bar";
 import { SourceEditor } from "~/components/strings/source-editor";
 import { StatusFilter } from "~/components/strings/status-filter";
 import { StringBoard } from "~/components/strings/string-board";
+import { type DoneOperation, UndoNote } from "~/components/strings/undo-note";
 import { Button } from "~/components/ui/button";
 import { useAiFill } from "~/hooks/use-ai-fill";
+import type { BulkRequest } from "~/hooks/use-bulk-action";
 import { useDebouncedCallback } from "~/hooks/use-debounced-callback";
 import { useFocusReturn } from "~/hooks/use-focus-return";
 import { useShortcut } from "~/hooks/use-shortcut";
@@ -51,7 +64,7 @@ import { mayTranslate } from "~/server/authz";
 import { getAiStatusFn } from "~/server/functions/ai";
 import { getGlossaryFn } from "~/server/functions/glossary";
 import { getCoverageFn, getProjectFn } from "~/server/functions/projects";
-import { listStringsFn } from "~/server/functions/strings";
+import { listStringsFn, listTagsFn } from "~/server/functions/strings";
 import type { StringRow, Tile } from "~/server/repo/strings";
 
 const projectRoute = getRouteApi("/_app/p/$slug");
@@ -69,18 +82,23 @@ export const Route = createFileRoute("/_app/p/$slug/strings")({
     const assigned = active?.role === "translator" ? active.languages : [];
     const defaults = defaultLanguages(project.languages, assigned);
     const query = boardQuery(resolveView(deps, project.languages, defaults));
-    const [rows, coverage, glossary, ai] = await Promise.all([
+    const [rows, coverage, glossary, ai, tags] = await Promise.all([
       listStringsFn({ data: { slug, ...query } }),
       getCoverageFn({ data: { slug } }),
       getGlossaryFn({ data: { slug } }),
       getAiStatusFn(),
+      listTagsFn({ data: { slug } }),
     ]);
-    return { queryId: JSON.stringify(query), rows, coverage, terms: glossary.terms, ai };
+    return { queryId: JSON.stringify(query), rows, coverage, terms: glossary.terms, ai, tags };
   },
   component: StringsPage,
 });
 
-type OpenDialog = { kind: "new-key" } | { kind: "source"; row: StringRow } | null;
+type OpenDialog =
+  | { kind: "new-key" }
+  | { kind: "source"; row: StringRow }
+  | { kind: "bulk"; request: BulkRequest }
+  | null;
 
 const sameTile = (a: TileRef | null, b: TileRef | null) =>
   a?.keyId === b?.keyId && a?.lang === b?.lang;
@@ -114,12 +132,22 @@ function StringsPage() {
   if (view.selected !== null && !sameTile(view.selected, lastOpened)) {
     setLastOpened(view.selected);
   }
+  const [picks, setPicks] = useState<{ queryId: string; selection: BoardSelection }>({
+    queryId,
+    selection: NOTHING_SELECTED,
+  });
+  const selection = picks.queryId === queryId ? picks.selection : NOTHING_SELECTED;
+  const select = (next: BoardSelection) => setPicks({ queryId, selection: next });
+  const [done, setDone] = useState<DoneOperation | null>(null);
+  const [undone, setUndone] = useState<string | null>(null);
+  const tagInput = useRef<HTMLInputElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
 
   const board = useBoardRows(slug, query, seed?.queryId === queryId ? seed.rows : undefined);
   const coverage = useCoverage(slug, seed?.coverage).data ?? [];
   const terms = useGlossaryTerms(slug, seed?.terms).data ?? [];
   const ai = useAiStatus(seed?.ai).data;
+  const tags = useProjectTags(slug, seed?.tags).data ?? [];
   const drafted = useDraftedTiles(slug);
   const refresh = useRefreshBoard(slug);
   const rows = useMemo(() => board.data?.pages.flatMap((page) => page.rows) ?? [], [board.data]);
@@ -174,10 +202,19 @@ function StringsPage() {
       resetScroll: false,
     });
   }, SEARCH_DELAY_MS);
+  const applyTags = useDebouncedCallback((text: string) => {
+    void navigate({
+      search: (previous) => ({ ...previous, tags: text.trim() === "" ? undefined : text.trim() }),
+      replace: true,
+      resetScroll: false,
+    });
+  }, SEARCH_DELAY_MS);
   const showAll = () => {
     applySearch.cancel();
+    applyTags.cancel();
+    if (tagInput.current !== null) tagInput.current.value = "";
     if (searchInput.current !== null) searchInput.current.value = "";
-    void show({ ...view, status: null, search: "" });
+    void show({ ...view, status: null, search: "", tags: "" });
   };
 
   useShortcut("Escape", () => void close(), view.selected !== null);
@@ -226,10 +263,40 @@ function StringsPage() {
       ? fillOffer(coverage, fillLanguages, ai, FILL_RUN_LIMIT)
       : null;
   const editorFill = at === null ? undefined : aiFill.marks[at.keyId]?.[at.lang];
+  const maySelect = canManage || fillLanguages.length > 0;
+  const toggle = (keyId: string) =>
+    select(
+      toggleSelected(
+        selection,
+        keyId,
+        rows.map((row) => row.id),
+      ),
+    );
+  const startBulk = (action: BulkAction) => {
+    setDone(null);
+    setUndone(null);
+    setDialog({
+      kind: "bulk",
+      request: {
+        operationId: crypto.randomUUID(),
+        action,
+        selection,
+        filter: query,
+        languages: fillLanguages,
+      },
+    });
+  };
+  const finishUndo = async (message: string) => {
+    setDone(null);
+    aiFill.forgetRun();
+    setUndone(message);
+    setTyped({});
+    await refresh();
+  };
   const counts = boardCounts(coverage, shown);
   const keys = coverage[0]?.total ?? rows.length;
   const visible = rows.filter((row) => matchesStatus(row, view.status, shown)).length;
-  const filtered = view.status !== null || view.search !== "";
+  const filtered = view.status !== null || view.search !== "" || view.tags !== "";
   const hasNext =
     at !== null &&
     nextReviewTile(rows, shown, translatable, at) !== null &&
@@ -277,6 +344,32 @@ function StringsPage() {
             if (event.key === "Enter") applySearch.flush();
           }}
         />
+        {tags.length > 0 || view.tags !== "" ? (
+          <>
+            <label className="visually-hidden" htmlFor="strings-tags">
+              Filter by tag
+            </label>
+            <input
+              id="strings-tags"
+              ref={tagInput}
+              type="search"
+              className="strings-search strings-tags"
+              placeholder="Tags: ios, -old"
+              list="strings-known-tags"
+              autoComplete="off"
+              defaultValue={view.tags}
+              onChange={(event) => applyTags.call(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") applyTags.flush();
+              }}
+            />
+            <datalist id="strings-known-tags">
+              {tags.map(({ tag }) => (
+                <option key={tag} value={tag} />
+              ))}
+            </datalist>
+          </>
+        ) : null}
         <StatusFilter
           status={view.status}
           counts={counts}
@@ -316,10 +409,39 @@ function StringsPage() {
         </p>
       ) : null}
       {aiFill.summary !== null && !aiFill.running && fillNotice === null ? (
-        <p className="fill-note" role="status">
-          {fillSummary(aiFill.summary)}
-        </p>
+        aiFill.summary.saved > 0 ? (
+          <UndoNote
+            slug={slug}
+            done={{
+              id: aiFill.summary.operationId,
+              message: fillSummary(aiFill.summary),
+              details: [],
+            }}
+            onUndone={finishUndo}
+            onDismiss={aiFill.forgetRun}
+          />
+        ) : (
+          <p className="fill-note" role="status">
+            {fillSummary(aiFill.summary)}
+          </p>
+        )
       ) : null}
+      {done === null ? null : (
+        <UndoNote slug={slug} done={done} onUndone={finishUndo} onDismiss={() => setDone(null)} />
+      )}
+      {undone === null ? null : (
+        <p className="fill-note" role="status">
+          {undone}
+        </p>
+      )}
+      <SelectionBar
+        selection={selection}
+        mayTranslate={fillLanguages.length > 0}
+        canManage={canManage}
+        onSelectAll={() => select({ kind: "all" })}
+        onClear={() => select(NOTHING_SELECTED)}
+        onPick={startBulk}
+      />
 
       <div className="strings-layout">
         <div className="strings-main">
@@ -345,6 +467,8 @@ function StringsPage() {
               terms={terms}
               syntax={syntax}
               fills={aiFill.marks}
+              picks={selection}
+              onToggle={maySelect ? toggle : null}
               virtual={shouldVirtualize(keys, project.languages.length)}
               pages={board.data?.pages.length ?? 0}
               hasMore={board.hasNextPage}
@@ -424,10 +548,34 @@ function StringsPage() {
       ) : null}
       {dialog?.kind === "source" ? (
         <SourceEditor
+          slug={slug}
           row={dialog.row}
           onClose={() => setDialog(null)}
           onChanged={refresh}
           onDeleted={() => void close()}
+        />
+      ) : null}
+      {dialog?.kind === "bulk" ? (
+        <BulkDialog
+          slug={slug}
+          request={dialog.request}
+          knownTags={tags.map(({ tag }) => tag)}
+          onClose={() => setDialog(null)}
+          onFinished={(outcome) => {
+            const { operationId, action } = dialog.request;
+            setDialog(null);
+            select(NOTHING_SELECTED);
+            setTyped({});
+            setDone({
+              id: operationId,
+              message: BULK_WORDING[action].did(outcome.changed),
+              details: [
+                ...skippedLines(outcome.skipped),
+                ...(outcome.stopped === null ? [] : [`Stopped early. ${outcome.stopped}`]),
+              ],
+            });
+            void refresh();
+          }}
         />
       ) : null}
     </>

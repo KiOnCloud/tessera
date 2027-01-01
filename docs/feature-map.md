@@ -3,7 +3,8 @@
 The product described from the user's side. These names are the shared
 vocabulary: use them for routes, components, tables, tests and commit scopes.
 Built so far: accounts, workspaces, Team, projects with their target languages,
-the Glossary, Files, the Strings board with its Editor and History, AI draft,
+the Glossary, Files, the Strings board with its Editor and History, tags,
+actions on many keys with Undo, the Trash, AI draft,
 API keys and the CLI. [self-hosting.md](self-hosting.md) and
 [deploy-cloudflare.md](deploy-cloudflare.md) describe the two ways it runs.
 
@@ -41,6 +42,9 @@ language of a project.
 | Hosted service | Tessera run by KiOnCloud on Cloudflare, where sign-up is by invitation |
 | Self-hosted instance | Tessera run by someone else from the Docker image, for noncommercial use |
 | Glossary term | A word or phrase with a rule: keep it as it is, or use a fixed translation in each language |
+| Tag | A short label on a key, such as `ios` or `release-2`, for grouping and filtering. Upper and lower case count as the same tag |
+| Action | One change to many keys or tiles at once. It is recorded as one operation and can be undone as one |
+| Trash | The deleted keys of a project, with their translations |
 | Check | A rule a translation is tested against. An error blocks approval; a warning does not |
 | Coverage | The share of a language's keys that are approved |
 | API key | A secret that lets a program act on one project with the rights of a developer over its files |
@@ -52,6 +56,8 @@ language of a project.
 | Strings board | Sees every key with one tile per language, filters by status, searches, shows or hides languages |
 | Editor | Opens a tile, reads the source and context, writes a translation, sees checks update while typing, saves a draft or approves |
 | History | Sees who changed a translation and when |
+| Actions | Selects keys on the Strings board and approves, sends back to review, clears or fills their tiles; an owner or developer also tags and deletes keys |
+| Activity | Sees the actions of the last 24 hours and undoes them; an owner or developer restores deleted keys from the Trash |
 | Files | An owner or developer imports a source or translation file after a preview of what will change, and exports one language or all languages as a zip |
 | Glossary | An owner or developer adds, edits and deletes terms; everyone reads them. A term found in a source text is underlined on the board and in the Editor |
 | AI draft | Asks Claude for a first draft of one tile from the Editor, or of every missing tile from the Strings board; each draft still needs a person to approve it. Settings shows the model, this month's usage and the limit |
@@ -79,8 +85,8 @@ A placeholder is drawn as a chip and a glossary term is underlined.
 | Approved | Approved |
 
 A translator first sees the languages assigned to them; everyone else sees the
-first four. The languages shown, the status filter, the search text and the
-open tile are in the address, so a link reopens the same view. The numbers in
+first four. The languages shown, the status filter, the search text, the tag
+filter and the open tile are in the address, so a link reopens the same view. The numbers in
 the title and in the filter count the tiles of the languages shown. A status
 filter keeps the rows that have such a tile in a language shown, and dims the
 other tiles of those rows.
@@ -96,6 +102,33 @@ An owner or a developer adds a key with New key, and edits the source text,
 the context and the length limit, or deletes the key, from Edit source in the
 Editor. Before saving a changed source text the dialog says how many approved
 translations go back to To review.
+
+## Actions on many keys
+
+The checkbox on a source card selects its key, up to 500 keys; Select every
+match selects every key that the search, the tags and the status filter match,
+on any page. An action on tiles changes the languages shown that the person
+may translate and, with a status filter, only the tiles with that status.
+
+| Action | Who | What it does |
+|---|---|---|
+| Approve | Anyone, in their languages | Approves each translation. One that fails an Error check stays in review |
+| Back to review | Anyone, in their languages | Sends approved translations back to To review |
+| Copy source | Anyone, in their languages | Puts the source text into Missing tiles as To review |
+| Clear | Anyone, in their languages | Removes the translations. History shows Cleared |
+| Add tags, Remove tags | Owner, developer | Changes the tags of the keys, up to 20 on a key and 500 in a project |
+| Delete keys | Owner, developer | Moves the keys to the Trash |
+
+Before an action on tiles or a deletion runs, a dialog says how many items
+change and how many are skipped, and why. Afterwards a message offers Undo. An
+AI run counts as one action too. Undo works for 24 hours, from the message or
+from Activity: for the person who acted, and for an owner or a developer. It
+gives back the text, status, author and tags from before, and leaves alone
+every item that changed since.
+
+The tag filter takes tags separated by commas and keeps the keys that have any
+of them. `release-*` stands for every tag that starts with `release-`, and a
+leading hyphen leaves out the keys with that tag, as in `ios, -old`.
 
 ## AI draft
 

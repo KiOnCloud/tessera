@@ -17,9 +17,11 @@ import {
   getHistoryFn,
   getStringFn,
   listStringsFn,
+  listTagsFn,
   saveTranslationFn,
 } from "~/server/functions/strings";
 import type { Coverage, Cursor, StringRow, StringsPage, Tile } from "~/server/repo/strings";
+import type { TagCount } from "~/server/repo/tags";
 import {
   type BoardQuery,
   coverageWithMove,
@@ -46,6 +48,7 @@ export const boardKeys = {
   everyRows: (slug: string) => ["strings", slug, ROWS] as const,
   rows: (slug: string, query: BoardQuery) => ["strings", slug, ROWS, query] as const,
   row: (slug: string, keyId: string) => ["strings", slug, "row", keyId] as const,
+  tags: (slug: string) => ["strings", slug, "tags"] as const,
   coverage: (slug: string) => ["strings", slug, "coverage"] as const,
   history: (slug: string, at: TileRef) => ["strings", slug, "history", at.keyId, at.lang] as const,
   glossary: (slug: string) => ["glossary", slug] as const,
@@ -77,6 +80,15 @@ export function useGlossaryTerms(slug: string, seed: GlossaryTerm[] | undefined)
   return useQuery({
     queryKey: boardKeys.glossary(slug),
     queryFn: async (): Promise<GlossaryTerm[]> => (await getGlossaryFn({ data: { slug } })).terms,
+    initialData: seed,
+    refetchOnMount: refetchUnlessSeeded(seed),
+  });
+}
+
+export function useProjectTags(slug: string, seed: TagCount[] | undefined) {
+  return useQuery({
+    queryKey: boardKeys.tags(slug),
+    queryFn: () => listTagsFn({ data: { slug } }),
     initialData: seed,
     refetchOnMount: refetchUnlessSeeded(seed),
   });

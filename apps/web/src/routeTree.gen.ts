@@ -23,6 +23,7 @@ import { Route as AppProjectsNewRouteImport } from './routes/_app/projects.new'
 import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AppPSlugIndexRouteImport } from './routes/_app/p.$slug/index'
+import { Route as AppPSlugActivityRouteImport } from './routes/_app/p.$slug/activity'
 import { Route as AppPSlugFilesRouteImport } from './routes/_app/p.$slug/files'
 import { Route as AppPSlugGlossaryRouteImport } from './routes/_app/p.$slug/glossary'
 import { Route as AppPSlugOverviewRouteImport } from './routes/_app/p.$slug/overview'
@@ -102,6 +103,11 @@ const AppPSlugIndexRoute = AppPSlugIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppPSlugRoute,
 } as any)
+const AppPSlugActivityRoute = AppPSlugActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => AppPSlugRoute,
+} as any)
 const AppPSlugFilesRoute = AppPSlugFilesRouteImport.update({
   id: '/files',
   path: '/files',
@@ -161,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/projects/new': typeof AppProjectsNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/p/$slug/activity': typeof AppPSlugActivityRoute
   '/p/$slug/files': typeof AppPSlugFilesRoute
   '/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/p/$slug/overview': typeof AppPSlugOverviewRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByTo {
   '/projects/new': typeof AppProjectsNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/p/$slug/activity': typeof AppPSlugActivityRoute
   '/p/$slug/files': typeof AppPSlugFilesRoute
   '/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/p/$slug/overview': typeof AppPSlugOverviewRoute
@@ -210,6 +218,7 @@ export interface FileRoutesById {
   '/_app/projects/new': typeof AppProjectsNewRoute
   '/_app/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_app/p/$slug/activity': typeof AppPSlugActivityRoute
   '/_app/p/$slug/files': typeof AppPSlugFilesRoute
   '/_app/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/_app/p/$slug/overview': typeof AppPSlugOverviewRoute
@@ -236,6 +245,7 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/workspaces/new'
     | '/api/auth/$'
+    | '/p/$slug/activity'
     | '/p/$slug/files'
     | '/p/$slug/glossary'
     | '/p/$slug/overview'
@@ -259,6 +269,7 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/workspaces/new'
     | '/api/auth/$'
+    | '/p/$slug/activity'
     | '/p/$slug/files'
     | '/p/$slug/glossary'
     | '/p/$slug/overview'
@@ -284,6 +295,7 @@ export interface FileRouteTypes {
     | '/_app/projects/new'
     | '/_app/workspaces/new'
     | '/api/auth/$'
+    | '/_app/p/$slug/activity'
     | '/_app/p/$slug/files'
     | '/_app/p/$slug/glossary'
     | '/_app/p/$slug/overview'
@@ -411,6 +423,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPSlugIndexRouteImport
       parentRoute: typeof AppPSlugRoute
     }
+    '/_app/p/$slug/activity': {
+      id: '/_app/p/$slug/activity'
+      path: '/activity'
+      fullPath: '/p/$slug/activity'
+      preLoaderRoute: typeof AppPSlugActivityRouteImport
+      parentRoute: typeof AppPSlugRoute
+    }
     '/_app/p/$slug/files': {
       id: '/_app/p/$slug/files'
       path: '/files'
@@ -478,6 +497,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppPSlugRouteChildren {
+  AppPSlugActivityRoute: typeof AppPSlugActivityRoute
   AppPSlugFilesRoute: typeof AppPSlugFilesRoute
   AppPSlugGlossaryRoute: typeof AppPSlugGlossaryRoute
   AppPSlugOverviewRoute: typeof AppPSlugOverviewRoute
@@ -487,6 +507,7 @@ interface AppPSlugRouteChildren {
 }
 
 const AppPSlugRouteChildren: AppPSlugRouteChildren = {
+  AppPSlugActivityRoute: AppPSlugActivityRoute,
   AppPSlugFilesRoute: AppPSlugFilesRoute,
   AppPSlugGlossaryRoute: AppPSlugGlossaryRoute,
   AppPSlugOverviewRoute: AppPSlugOverviewRoute,

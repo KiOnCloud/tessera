@@ -3,7 +3,7 @@ import { draftCell } from "../ai/draft-cell";
 import { describeUsage, FILL_RUN_LIMIT, usageMonth } from "../ai/usage";
 import { AuthzError, mayTranslate } from "../authz";
 import { guarded } from "../guard";
-import { fields, language, languageList, text } from "../input";
+import { fields, language, languageList, newId, text } from "../input";
 import { platform } from "../platform";
 import { readUsage } from "../repo/ai-usage";
 import { requireProject } from "../repo/projects";
@@ -47,6 +47,8 @@ export const draftTranslationFn = createServerFn({ method: "POST" })
       slug: text(body.slug, "Project", 60),
       keyId: text(body.keyId, "Key", 60),
       lang: language(body.lang, "Language"),
+      operationId:
+        body.operationId === undefined ? undefined : newId(body.operationId, "Operation"),
     };
   })
   .handler(
@@ -55,6 +57,13 @@ export const draftTranslationFn = createServerFn({ method: "POST" })
         throw new AuthzError(403, `You are not assigned to translate ${data.lang}.`);
       }
       const project = await requireProject(platform.db, membership.workspaceId, data.slug);
-      return draftCell({ db: platform.db, ai: platform.env.ai }, project, data, user, new Date());
+      return draftCell(
+        { db: platform.db, ai: platform.env.ai },
+        project,
+        { keyId: data.keyId, lang: data.lang },
+        user,
+        new Date(),
+        data.operationId,
+      );
     }),
   );

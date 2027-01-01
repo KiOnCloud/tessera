@@ -5,6 +5,7 @@ import { type CSSProperties, memo, useRef } from "react";
 import { useWhenVisible } from "~/hooks/use-when-visible";
 import type { StringRow } from "~/server/repo/strings";
 import { languageTone, matchesStatus, type TileRef, tileElementId, tileOf } from "./board-model";
+import { type BoardSelection, isSelected } from "./bulk-model";
 import type { FillMarks } from "./fill-model";
 import { languageName } from "./language-name";
 import { SourceCard } from "./source-card";
@@ -19,6 +20,8 @@ type RowsProps = {
   terms: readonly GlossaryTerm[];
   syntax: PlaceholderSyntax;
   fills: FillMarks;
+  picks: BoardSelection;
+  onToggle: ((keyId: string) => void) | null;
   onPick: (at: TileRef) => void;
 };
 
@@ -30,10 +33,11 @@ type StringBoardProps = RowsProps & {
   onMore: () => void;
 };
 
-type BoardRowProps = Omit<RowsProps, "rows" | "selected" | "fills"> & {
+type BoardRowProps = Omit<RowsProps, "rows" | "selected" | "fills" | "picks"> & {
   row: StringRow;
   fills: FillMarks[string] | undefined;
   selectedLang: string | null;
+  picked: boolean;
 };
 
 const STAGGERED_ROWS = 8;
@@ -42,9 +46,10 @@ const SERVER_VIEWPORT = { width: 1280, height: 900 };
 
 const BoardRow = memo(function BoardRow(props: BoardRowProps) {
   const { row, languages, shown, status, selectedLang, terms, syntax, fills, onPick } = props;
+  const marks = findMarks(row.sourceText, terms, syntax);
   return (
     <div className="board-row-inner">
-      <SourceCard row={row} marks={findMarks(row.sourceText, terms, syntax)} />
+      <SourceCard row={row} marks={marks} picked={props.picked} onToggle={props.onToggle} />
       {languages.map((lang) => {
         const tile = tileOf(row, lang);
         const at = { keyId: row.id, lang };
@@ -77,7 +82,7 @@ const BoardRow = memo(function BoardRow(props: BoardRowProps) {
 const selectedLangOf = (selected: TileRef | null, row: StringRow) =>
   selected !== null && selected.keyId === row.id ? selected.lang : null;
 
-function FlowRows({ rows, selected, fills, ...shared }: RowsProps) {
+function FlowRows({ rows, selected, fills, picks, ...shared }: RowsProps) {
   return rows.map((row, index) => (
     <div
       key={row.id}
@@ -90,6 +95,7 @@ function FlowRows({ rows, selected, fills, ...shared }: RowsProps) {
           row={row}
           selectedLang={selectedLangOf(selected, row)}
           fills={fills[row.id]}
+          picked={isSelected(picks, row.id)}
           {...shared}
         />
       </div>
@@ -97,7 +103,7 @@ function FlowRows({ rows, selected, fills, ...shared }: RowsProps) {
   ));
 }
 
-function VirtualRows({ rows, selected, fills, ...shared }: RowsProps) {
+function VirtualRows({ rows, selected, fills, picks, ...shared }: RowsProps) {
   const list = useRef<HTMLDivElement>(null);
   const visible = rows.filter((row) => matchesStatus(row, shared.status, shared.shown));
   const virtualizer = useWindowVirtualizer({
@@ -127,6 +133,7 @@ function VirtualRows({ rows, selected, fills, ...shared }: RowsProps) {
               row={row}
               selectedLang={selectedLangOf(selected, row)}
               fills={fills[row.id]}
+              picked={isSelected(picks, row.id)}
               {...shared}
             />
           </div>

@@ -43,6 +43,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      name: "bulk",
+      testMatch: "bulk.spec.ts",
+      dependencies: ["project"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "glossary",
       testMatch: "glossary.spec.ts",
       dependencies: ["project"],

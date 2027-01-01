@@ -411,6 +411,112 @@
   line-height: 1.4;
 }
 
+.source-card-pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: -6px 0 -2px -6px;
+  padding: 6px;
+  cursor: pointer;
+}
+
+.source-card-pick input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--color-primary);
+}
+
+.source-card[data-picked="true"] {
+  background: var(--color-primary-soft);
+}
+
+.source-card[data-picked="true"] :is(.source-card-key, .source-card-context) {
+  color: var(--color-on-primary-soft);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  padding: 2px 10px 3px;
+  border-radius: 999px;
+  background: var(--color-fill-high);
+  color: var(--color-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.strings-search.strings-tags {
+  flex: 0 1 190px;
+  width: 190px;
+  min-width: 0;
+}
+
+.selection-bar,
+.undo-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+}
+
+.selection-bar {
+  position: sticky;
+  z-index: 3;
+  top: 8px;
+}
+
+.selection-bar p,
+.undo-note p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.undo-note p {
+  flex: 1 1 260px;
+}
+
+.selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.bulk-preview {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.bulk-preview p {
+  margin: 0;
+}
+
+.bulk-preview .bulk-preview-count {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.bulk-skipped {
+  margin: 0;
+  padding-left: 20px;
+}
+
 .mark-placeholder {
   padding: 0.05em 0.36em 0.1em;
   border-radius: 0.4em;
@@ -810,6 +916,26 @@ label.editor-section-title {
   .board-head-source,
   .source-card {
     flex-basis: 184px;
+  }
+
+  .strings-search.strings-tags {
+    flex: 1 1 100%;
+  }
+
+  .selection-bar {
+    position: static;
+  }
+
+  .selection-actions {
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    margin: 0 -16px -6px;
+    padding: 0 16px 6px;
+    overflow-x: auto;
+  }
+
+  .selection-actions .btn {
+    flex: none;
   }
 
   .board-head-source,

@@ -5,6 +5,7 @@ import type { AiSettings } from "../platform/settings";
 import { Refusal } from "../refusal";
 import { recordTokens, releaseTile, reserveTile } from "../repo/ai-usage";
 import { listGlossary } from "../repo/glossary";
+import { readStoredTile, recordDraft } from "../repo/operations";
 import type { Project } from "../repo/projects";
 import {
   getString,
@@ -29,6 +30,7 @@ export async function draftCell(
   at: { keyId: string; lang: string },
   actor: { id: string; name: string },
   now: Date,
+  operationId?: string,
 ): Promise<DraftedTile> {
   if (ai.apiKey === undefined) {
     throw new Refusal(503, "AI drafting is not set up on this server.");
@@ -75,6 +77,7 @@ export async function draftCell(
   if (!outcome.ok) {
     return { outcome: "rejected", reason: `The AI draft was not saved. ${outcome.reason}` };
   }
+  const before = operationId === undefined ? null : await readStoredTile(db, at);
   const saved = await saveTranslation(
     db,
     target,
@@ -84,6 +87,16 @@ export async function draftCell(
   );
   if (saved === null) {
     return { outcome: "rejected", reason: "The AI draft was not saved. It was empty." };
+  }
+  const after = operationId === undefined ? null : await readStoredTile(db, at);
+  if (operationId !== undefined && after !== null) {
+    await recordDraft(
+      db,
+      target,
+      at,
+      { before, after },
+      { id: operationId, actorId: actor.id, now },
+    );
   }
   return { outcome: "saved", tile: { ...saved, updatedBy: actor.name } };
 }

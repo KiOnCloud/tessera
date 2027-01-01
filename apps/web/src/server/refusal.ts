@@ -1,4 +1,4 @@
-export type RefusalStatus = 400 | 403 | 404 | 409 | 422 | 429 | 503;
+export type RefusalStatus = 400 | 403 | 404 | 409 | 410 | 422 | 429 | 503;
 
 export class Refusal extends Error {
   readonly status: RefusalStatus;

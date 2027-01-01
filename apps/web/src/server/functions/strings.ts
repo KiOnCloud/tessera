@@ -9,6 +9,8 @@ import {
   optionalText,
   optionalWholeNumber,
   plainText,
+  tagFilter,
+  tagList,
   text,
 } from "../input";
 import { platform } from "../platform";
@@ -24,6 +26,7 @@ import {
   saveTranslation,
   updateSource,
 } from "../repo/strings";
+import { listTags, replaceKeyTags } from "../repo/tags";
 
 const KEY_NAME_LENGTH = 200;
 const TEXT_LENGTH = 10_000;
@@ -63,6 +66,7 @@ export const listStringsFn = createServerFn({ method: "GET" })
       languages:
         body.languages === undefined ? undefined : languageList(body.languages, "Languages"),
       search: optionalText(body.search, "Search", 200) ?? undefined,
+      tags: tagFilter(body.tags),
       cursor: cursorOf(body.cursor),
       limit:
         optionalWholeNumber(body.limit, "Page size", { min: 1, max: MAX_PAGE_SIZE }) ?? undefined,
@@ -101,13 +105,38 @@ export const createKeyFn = createServerFn({ method: "POST" })
       ...slugOf(body),
       name: text(body.name, "Key name", KEY_NAME_LENGTH).trim(),
       ...sourceOf(body),
+      tags: body.tags === undefined ? [] : tagList(body.tags),
     };
   })
   .handler(
     guarded("key.create", async ({ data, user, membership }) => {
-      const { slug, ...key } = data;
+      const { slug, tags, ...key } = data;
       const project = await requireProject(platform.db, membership.workspaceId, slug);
-      return createKey(platform.db, project, key, user.id, new Date());
+      const created = await createKey(platform.db, project, key, user.id, new Date());
+      await replaceKeyTags(platform.db, project, created.id, tags);
+      return created;
+    }),
+  );
+
+export const setKeyTagsFn = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const body = fields(input);
+    return { ...keyOf(body), tags: tagList(body.tags) };
+  })
+  .handler(
+    guarded("key.update", async ({ data, membership }) => {
+      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+      const key = await getString(platform.db, project, data.keyId);
+      await replaceKeyTags(platform.db, project, key.id, data.tags);
+    }),
+  );
+
+export const listTagsFn = createServerFn({ method: "GET" })
+  .validator((input: unknown) => slugOf(fields(input)))
+  .handler(
+    guarded("string.list", async ({ data, membership }) => {
+      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
+      return listTags(platform.db, project);
     }),
   );
 

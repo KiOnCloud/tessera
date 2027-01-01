@@ -75,6 +75,18 @@ export function approve(current: Cell, request: ApprovalRequest): Transition {
   return moveTo(current, { text, status: "approved", origin, stale: false });
 }
 
+export function sendBackToReview(current: Cell): Transition {
+  if (current === null || current.status === "review") {
+    return { ok: true, cell: current, history: [] };
+  }
+  return moveTo(current, { ...current, status: "review" });
+}
+
+export function clearTranslation(current: Cell): Transition {
+  if (current === null) return { ok: true, cell: null, history: [] };
+  return { ok: true, cell: null, history: [{ text: "", status: "review", origin: "human" }] };
+}
+
 export function sourceChanged(current: Cell): Transition {
   if (current === null) {
     return { ok: true, cell: null, history: [] };

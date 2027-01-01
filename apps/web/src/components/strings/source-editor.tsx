@@ -1,14 +1,16 @@
+import { splitTags } from "@tessera/core/tags";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Dialog } from "~/components/ui/dialog";
 import { Field, FormError, TextAreaField } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
-import { deleteKeyFn, updateSourceFn } from "~/server/functions/strings";
+import { deleteKeyFn, setKeyTagsFn, updateSourceFn } from "~/server/functions/strings";
 import type { StringRow } from "~/server/repo/strings";
 import { approvedCount } from "./board-model";
-import { wholeNumberOrNull } from "./new-key-dialog";
+import { TAGS_HINT, wholeNumberOrNull } from "./new-key-dialog";
 
 type SourceEditorProps = {
+  slug: string;
   row: StringRow;
   onClose: () => void;
   onChanged: () => Promise<unknown>;
@@ -26,7 +28,7 @@ function effectOf(row: StringRow): string {
   return `${back} Every translation of this key is marked Stale.`;
 }
 
-export function SourceEditor({ row, onClose, onChanged, onDeleted }: SourceEditorProps) {
+export function SourceEditor({ slug, row, onClose, onChanged, onDeleted }: SourceEditorProps) {
   const [sourceText, setSourceText] = useState(row.sourceText);
   const [confirming, setConfirming] = useState(false);
   const save = useSubmit(async (form: FormData) => {
@@ -38,6 +40,10 @@ export function SourceEditor({ row, onClose, onChanged, onDeleted }: SourceEdito
         maxLength: wholeNumberOrNull(form.get("maxLength")),
       },
     });
+    const tags = String(form.get("tags") ?? "");
+    if (tags !== row.tags.join(", ")) {
+      await setKeyTagsFn({ data: { slug, keyId: row.id, tags: splitTags(tags) } });
+    }
     await onChanged();
     onClose();
   });
@@ -86,11 +92,20 @@ export function SourceEditor({ row, onClose, onChanged, onDeleted }: SourceEdito
           max={10000}
           defaultValue={row.maxLength ?? ""}
         />
+        <Field
+          label="Tags"
+          name="tags"
+          autoComplete="off"
+          maxLength={1300}
+          defaultValue={row.tags.join(", ")}
+          hint={TAGS_HINT}
+        />
         <FormError message={save.error ?? remove.error} />
         {confirming ? (
           <div className="dialog-actions">
             <p className="dialog-question">
-              Delete {row.name}? Its translations leave the board and every export.
+              Delete {row.name}? Its translations leave the board and every export. You can restore
+              it in Activity.
             </p>
             <Button onClick={() => setConfirming(false)}>Keep key</Button>
             <Button variant="danger" disabled={remove.pending} onClick={() => void remove.run()}>

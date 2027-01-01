@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   index,
   integer,
@@ -193,6 +194,72 @@ export const stringKey = sqliteTable(
     meta: text("meta"),
   },
   (table) => [uniqueIndex("string_key_project_name_idx").on(table.projectId, table.name)],
+);
+
+export const keyTag = sqliteTable(
+  "key_tag",
+  {
+    keyId: text("key_id")
+      .notNull()
+      .references(() => stringKey.id, { onDelete: "cascade" }),
+    tag: text("tag").notNull(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.keyId, table.tag] }),
+    uniqueIndex("key_tag_key_folded_tag_idx").on(table.keyId, sql`lower(${table.tag})`),
+    index("key_tag_project_tag_idx").on(table.projectId, table.tag),
+  ],
+);
+
+export type StoredTile = {
+  text: string;
+  status: "review" | "approved";
+  origin: "human" | "ai" | "import";
+  stale: boolean;
+  updatedBy: string | null;
+  updatedAt: number;
+};
+
+export type OperationChange =
+  | { kind: "tile"; before: StoredTile | null; after: StoredTile | null }
+  | { kind: "deleted"; at: number }
+  | { kind: "tags"; added: string[]; removed: string[] };
+
+export const operation = sqliteTable(
+  "operation",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    action: text("action").notNull(),
+    actorId: text("actor_id"),
+    createdAt: timestamp("created_at").notNull(),
+    undoneAt: timestamp("undone_at"),
+  },
+  (table) => [index("operation_project_created_idx").on(table.projectId, table.createdAt)],
+);
+
+export const operationItem = sqliteTable(
+  "operation_item",
+  {
+    operationId: text("operation_id")
+      .notNull()
+      .references(() => operation.id, { onDelete: "cascade" }),
+    keyId: text("key_id")
+      .notNull()
+      .references(() => stringKey.id, { onDelete: "cascade" }),
+    lang: text("lang").notNull(),
+    change: text("change", { mode: "json" }).$type<OperationChange>().notNull(),
+    undoneAt: timestamp("undone_at"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.operationId, table.keyId, table.lang] }),
+    index("operation_item_key_idx").on(table.keyId),
+  ],
 );
 
 export const translation = sqliteTable(

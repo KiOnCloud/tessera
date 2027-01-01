@@ -9,6 +9,7 @@ export type BoardSearch = {
   langs?: string;
   status?: TileStatus;
   q?: string;
+  tags?: string;
   key?: string;
   lang?: string;
 };
@@ -19,10 +20,16 @@ export type BoardView = {
   shown: string[];
   status: TileStatus | null;
   search: string;
+  tags: string;
   selected: TileRef | null;
 };
 
-export type BoardQuery = { status?: TileStatus; languages?: string[]; search?: string };
+export type BoardQuery = {
+  status?: TileStatus;
+  languages?: string[];
+  search?: string;
+  tags?: string;
+};
 
 export type BoardCounts = { approved: number; review: number; missing: number; total: number };
 
@@ -39,11 +46,13 @@ export function readBoardSearch(input: Record<string, unknown>): BoardSearch {
   const search: BoardSearch = {};
   const langs = textOf(input.langs);
   const q = textOf(input.q);
+  const tags = textOf(input.tags);
   const key = textOf(input.key);
   const lang = textOf(input.lang);
   if (langs !== undefined) search.langs = langs;
   if (isStatus(input.status)) search.status = input.status;
   if (q !== undefined) search.q = q;
+  if (tags !== undefined) search.tags = tags;
   if (key !== undefined && lang !== undefined) {
     search.key = key;
     search.lang = lang;
@@ -71,7 +80,13 @@ export function resolveView(
     search.key !== undefined && search.lang !== undefined && shown.includes(search.lang)
       ? { keyId: search.key, lang: search.lang }
       : null;
-  return { shown, status: search.status ?? null, search: search.q ?? "", selected };
+  return {
+    shown,
+    status: search.status ?? null,
+    search: search.q ?? "",
+    tags: search.tags ?? "",
+    selected,
+  };
 }
 
 export function toSearch(view: BoardView, defaults: readonly string[]): BoardSearch {
@@ -79,6 +94,7 @@ export function toSearch(view: BoardView, defaults: readonly string[]): BoardSea
   if (view.shown.join(",") !== defaults.join(",")) search.langs = view.shown.join(",");
   if (view.status !== null) search.status = view.status;
   if (view.search.trim() !== "") search.q = view.search.trim();
+  if (view.tags.trim() !== "") search.tags = view.tags.trim();
   if (view.selected !== null) {
     search.key = view.selected.keyId;
     search.lang = view.selected.lang;
@@ -93,6 +109,7 @@ export function boardQuery(view: BoardView): BoardQuery {
     query.languages = view.shown;
   }
   if (view.search.trim() !== "") query.search = view.search.trim();
+  if (view.tags.trim() !== "") query.tags = view.tags.trim();
   return query;
 }
 

@@ -4,6 +4,7 @@ import { can } from "~/server/authz";
 import type { AppContext } from "~/server/functions/account";
 import { BrandMark } from "./brand-mark";
 import {
+  ActivityIcon,
   FilesIcon,
   GlossaryIcon,
   OverviewIcon,
@@ -42,6 +43,9 @@ function ProjectLinks({ slug, showsFiles }: { slug: string; showsFiles: boolean 
           <RailLabel icon={<FilesIcon />}>Files</RailLabel>
         </Link>
       ) : null}
+      <Link to="/p/$slug/activity" params={params} className="rail-link" activeProps={current}>
+        <RailLabel icon={<ActivityIcon />}>Activity</RailLabel>
+      </Link>
       <Link to="/p/$slug/settings" params={params} className="rail-link" activeProps={current}>
         <RailLabel icon={<SettingsIcon />}>Settings</RailLabel>
       </Link>

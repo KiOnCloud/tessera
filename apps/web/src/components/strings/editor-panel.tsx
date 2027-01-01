@@ -68,7 +68,7 @@ function History({ slug, at, lang }: { slug: string; at: TileRef; lang: string }
         {history.data?.map((event) => (
           <li key={event.id}>
             <span className="history-meta">
-              {whoOf(event)} · {event.status === "approved" ? "Approved" : "To review"} ·{" "}
+              {whoOf(event)} · {outcomeOf(event)} ·{" "}
               <time dateTime={new Date(event.at).toISOString()}>
                 {when.format(new Date(event.at))}
               </time>
@@ -80,6 +80,9 @@ function History({ slug, at, lang }: { slug: string; at: TileRef; lang: string }
     </details>
   );
 }
+
+const outcomeOf = (event: { text: string; status: string }) =>
+  event.text === "" ? "Cleared" : event.status === "approved" ? "Approved" : "To review";
 
 export function EditorPanel(props: EditorPanelProps) {
   const { open, project, at, row, terms, mayTranslate, canManage, hasNext, notice, ai } = props;
