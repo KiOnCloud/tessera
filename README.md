@@ -34,6 +34,7 @@ Importing a file shows every change before anything is applied.
 - On your own server, with Docker: [docs/self-hosting.md](docs/self-hosting.md).
 - First steps, from an empty account to translated texts: [docs/getting-started.md](docs/getting-started.md).
 - Show whether your server works: [docs/status-page.md](docs/status-page.md).
+- Sell plans on a server you run for others, with a commercial licence: [docs/billing.md](docs/billing.md).
 - Sync a repository with the `tessera` command: [docs/cli.md](docs/cli.md).
 - Show the texts in a React, Next.js or other web app, and edit them on the page: [docs/react.md](docs/react.md).
 - Connect other programs with the HTTP API and webhooks: [docs/api.md](docs/api.md).
@@ -139,12 +140,11 @@ onboarded to it.
 
 AI draft is optional. With `ANTHROPIC_API_KEY` set, a person who may translate a
 language can ask Claude for a first draft of a missing translation, one tile
-from the Editor or every missing tile from the Strings board. Each draft sends
-the source text, its context, the length limit, the glossary terms found in the
-source and up to three approved translations of the same project to the Claude
-API, and nothing else. A project can also draft its new texts by itself, and AI
-can read translations for spelling and grammar on the Checks page. Nothing is
-sent until someone asks for one of these. A draft is saved as To review and is never approved by the server. The
+from the Editor or every missing tile from the Strings board. The self-hosting guide
+lists [what a draft sends](docs/self-hosting.md#ai-draft) to the Claude API. AI can also
+read translations for spelling and grammar on the Checks page. Nothing is sent until
+someone asks for one of these, or turns on that a project drafts its new texts by
+itself. A draft is saved as To review and is never approved by the server. The
 key stays on the server: it is not sent to the browser and not written to logs.
 Usage is counted per workspace and month in the `ai_usage` table and shown in
 the project's Settings; the bill itself is on the Claude Console account that
