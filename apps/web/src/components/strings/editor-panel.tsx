@@ -2,7 +2,6 @@ import {
   blockingErrors,
   findMarks,
   type GlossaryTerm,
-  runChecks,
   syntaxForFormat,
 } from "@tessera/core/qa/index";
 import { approve, saveDraft, tileStatus } from "@tessera/core/status";
@@ -19,6 +18,7 @@ import { CloseIcon, SparkIcon } from "./icons";
 import { languageName } from "./language-name";
 import { MarkedText } from "./marked-text";
 import { MemorySuggestions } from "./memory-suggestions";
+import { checksOf } from "./tile-checks";
 
 type EditorPanelProps = {
   open: boolean;
@@ -99,14 +99,7 @@ export function EditorPanel(props: EditorPanelProps) {
   const tile = tileOf(row, at.lang);
   const draft = props.typed ?? tile?.text ?? "";
   const syntax = syntaxForFormat(project.fileFormat);
-  const checks = runChecks({
-    source: row.sourceText,
-    target: draft,
-    lang: at.lang,
-    maxLength: row.maxLength,
-    glossary: terms,
-    syntax,
-  });
+  const checks = checksOf(project, row, { lang: at.lang, text: draft }, terms);
   const saved = saveDraft(tile, draft);
   const approved = approve(tile, {
     text: draft,
@@ -200,7 +193,15 @@ export function EditorPanel(props: EditorPanelProps) {
           {draft.trim() === "" ? (
             <p className="muted">Type a translation to see its checks.</p>
           ) : (
-            <CheckList checks={checks} />
+            <CheckList
+              checks={checks}
+              onFix={mayTranslate ? props.onType : null}
+              ignore={
+                mayTranslate && draft === tile?.text
+                  ? { slug: project.slug, at, mayIgnoreErrors: canManage }
+                  : null
+              }
+            />
           )}
           {mayTranslate ? (
             <MemorySuggestions

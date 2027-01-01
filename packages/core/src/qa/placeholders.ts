@@ -99,12 +99,31 @@ function tally(found: readonly Placeholder[]): Map<string, number> {
   return counts;
 }
 
+const unnumbered = /^%[sdif@]$/;
+const numbered = /^%\d+\$/;
+const hasToken = (found: readonly Placeholder[], pattern: RegExp) =>
+  found.some(({ token }) => pattern.test(token));
+
+function numberedLike(
+  found: readonly Placeholder[],
+  other: readonly Placeholder[],
+): readonly Placeholder[] {
+  if (!hasToken(other, numbered) || hasToken(found, numbered)) return found;
+  let position = 0;
+  return found.map((placeholder) => {
+    if (!unnumbered.test(placeholder.token)) return placeholder;
+    position++;
+    const token = `%${position}$${placeholder.token.slice(1)}`;
+    return { ...placeholder, token, counted: false };
+  });
+}
+
 export function comparePlaceholders(
   source: readonly Placeholder[],
   target: readonly Placeholder[],
 ): PlaceholderDifference {
-  const wanted = tally(source);
-  const given = tally(target);
+  const wanted = tally(numberedLike(source, target));
+  const given = tally(numberedLike(target, source));
   const missing = [...wanted].flatMap(([token, count]) =>
     (given.get(token) ?? 0) < count ? [token] : [],
   );

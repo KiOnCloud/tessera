@@ -62,11 +62,13 @@ describe("a translation file against the tiles of one language", () => {
     stale,
   });
   const known = new Map<string, KnownTile>([
-    ["missing", { sourceText: "Hello, {name}", cell: null }],
-    ["draft", { sourceText: "Pay {amount}", cell: cell("Trả {amount}", "review") }],
-    ["done", { sourceText: "Home", cell: cell("Trang chủ", "approved") }],
-    ["stale", { sourceText: "Cart", cell: cell("Giỏ", "review", true) }],
+    ["missing", { cell: null }],
+    ["draft", { cell: cell("Trả {amount}", "review") }],
+    ["done", { cell: cell("Trang chủ", "approved") }],
+    ["stale", { cell: cell("Giỏ", "review", true) }],
   ]);
+  const errorsIn = (name: string, text: string) =>
+    name === "missing" && !text.includes("{name}") ? ["Missing {name}."] : [];
   const file = [
     { name: "missing", text: "Xin chào, {name}" },
     { name: "draft", text: "Thanh toán {amount}" },
@@ -75,13 +77,13 @@ describe("a translation file against the tiles of one language", () => {
     { name: "empty", text: "" },
     { name: "other.app", text: "?" },
   ];
-  const withEmpty = new Map(known).set("empty", { sourceText: "Empty", cell: null });
+  const withEmpty = new Map(known).set("empty", { cell: null });
 
   test("imported to review: new and changed texts become drafts from an import", () => {
     const diff = diffTranslations(file, withEmpty, {
       lang: "vi",
       status: "review",
-      syntax: "json",
+      errorsIn,
     });
     expect(diff).toMatchObject({
       added: ["missing"],
@@ -106,7 +108,7 @@ describe("a translation file against the tiles of one language", () => {
     const diff = diffTranslations(file, withEmpty, {
       lang: "vi",
       status: "approved",
-      syntax: "json",
+      errorsIn,
     });
     expect(diff).toMatchObject({
       added: ["missing"],
@@ -129,7 +131,7 @@ describe("a translation file against the tiles of one language", () => {
         { name: "draft", text: "Thanh toán {amount}" },
       ],
       known,
-      { lang: "vi", status: "approved", syntax: "json" },
+      { lang: "vi", status: "approved", errorsIn },
     );
     expect(diff.heldForReview).toEqual(["missing"]);
     expect(diff.writes.map((write) => [write.name, write.cell.status])).toEqual([
@@ -139,7 +141,7 @@ describe("a translation file against the tiles of one language", () => {
   });
 
   test("the same file twice changes nothing", () => {
-    const options = { lang: "vi", status: "approved", syntax: "json" } as const;
+    const options = { lang: "vi", status: "approved", errorsIn } as const;
     const first = diffTranslations(file, withEmpty, options);
     const after = new Map(withEmpty);
     for (const write of first.writes) {

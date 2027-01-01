@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
+  type ApiChecks,
   type ApiImport,
   type ApiImportRequest,
   type ApiMemoryImportRequest,
@@ -31,11 +32,12 @@ export type StandIn = {
   requests: SeenRequest[];
   limited: boolean;
   memory: string[];
+  checks: ApiChecks[];
   translate(lang: string, name: string, text: string, status: Tile["status"]): void;
   close(): Promise<void>;
 };
 
-const ROUTE = /^\/api\/v1\/projects\/([^/]+)\/(status|import|export|memory)$/;
+const ROUTE = /^\/api\/v1\/projects\/([^/]+)\/(status|import|export|memory|checks)$/;
 
 async function bodyOf(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
@@ -165,6 +167,7 @@ export async function startStandIn(fileFormat: FileFormatId = "json-flat"): Prom
     requests: [],
     limited: false,
     memory: [],
+    checks: [],
     translate(lang, name, text, status) {
       const tiles = server.tiles.get(lang) ?? new Map<string, Tile>();
       tiles.set(name, { text, status });
@@ -208,6 +211,11 @@ export async function startStandIn(fileFormat: FileFormatId = "json-flat"): Prom
       }
       if (route[2] === "status") {
         send(response, 200, statusOf(server));
+        return;
+      }
+      if (route[2] === "checks") {
+        const page = Number(url.searchParams.get("cursor") ?? "0");
+        send(response, 200, server.checks[page] ?? { findings: [], checked: 0, nextCursor: null });
         return;
       }
       if (route[2] === "memory") {

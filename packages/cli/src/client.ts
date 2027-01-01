@@ -1,4 +1,5 @@
 import {
+  type ApiChecks,
   type ApiImport,
   type ApiImportRequest,
   type ApiMemoryImport,
@@ -21,6 +22,7 @@ export type Client = {
   status(): Promise<ApiStatus>;
   importFile(file: ApiImportRequest, options: { dryRun: boolean }): Promise<ApiImport>;
   exportLanguage(lang: string, options: { approvedOnly: boolean }): Promise<string>;
+  checks(lang: string | undefined, cursor: string | null): Promise<ApiChecks>;
   importMemory(file: ApiMemoryImportRequest): Promise<ApiMemoryImport>;
   exportMemory(part: number): Promise<{ text: string; parts: number }>;
 };
@@ -110,6 +112,19 @@ export function createClient(settings: ClientSettings): Client {
         method: "GET",
       });
       return response.text();
+    },
+    async checks(lang, cursor) {
+      const query = new URLSearchParams();
+      if (lang !== undefined) query.set("lang", lang);
+      if (cursor !== null) query.set("cursor", cursor);
+      const response = await request(`${apiPath(settings.project, "checks")}?${query}`, {
+        method: "GET",
+      });
+      const body = await json(response);
+      if (!isRecord(body) || !Array.isArray(body.findings) || typeof body.checked !== "number") {
+        throw notTessera(200);
+      }
+      return body as ApiChecks;
     },
     async importMemory(file) {
       const response = await request(apiPath(settings.project, "memory"), {

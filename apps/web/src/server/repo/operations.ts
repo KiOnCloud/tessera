@@ -1,4 +1,5 @@
 import type { KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
+import type { CheckId } from "@tessera/core/qa/index";
 import {
   approve,
   type Cell,
@@ -24,10 +25,10 @@ import {
 } from "../db/schema";
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
+import { type Checker, readChecker } from "./checks";
 import { memoryKey, type Remembered, recall } from "./memory";
 import type { Project } from "./projects";
 import { afterCursor, type Cursor, inJson, matchingKeys, type StringFilter } from "./string-filter";
-import { approvalErrors } from "./strings";
 import { planTags, readTags, spellAsProject, type TagPlan, tagStatements } from "./tags";
 
 export const KEYS_PER_REQUEST = 500;
@@ -47,6 +48,7 @@ export type SkipReason =
   | "not-in-memory"
   | "differs-in-memory"
   | "failed-check"
+  | "nothing-to-fix"
   | "too-many-tags"
   | "changed-meanwhile";
 
@@ -58,7 +60,13 @@ export type BulkResult = {
 
 export type OperationRef = { id: string; actorId: string | null; now: Date };
 
-type KeyRow = { id: string; name: string; sourceText: string; sourceHash: string };
+type KeyRow = {
+  id: string;
+  name: string;
+  sourceText: string;
+  sourceHash: string;
+  maxLength: number | null;
+};
 
 async function selectKeys(
   db: Db,
@@ -70,6 +78,7 @@ async function selectKeys(
     name: stringKey.name,
     sourceText: stringKey.sourceText,
     sourceHash: stringKey.sourceHash,
+    maxLength: stringKey.maxLength,
   };
   if ("keyIds" in selection) {
     const keys = await db
@@ -250,10 +259,24 @@ type TilePlan = { transition: Transition } | { skip: SkipReason };
 
 function planTile(
   action: TileAction,
-  target: Project,
-  at: { source: string; lang: string; current: Cell; remembered: Remembered | undefined },
+  checker: Checker,
+  at: {
+    key: KeyRow;
+    lang: string;
+    current: Cell;
+    remembered: Remembered | undefined;
+    checks: readonly CheckId[] | undefined;
+  },
 ): TilePlan {
-  const { current, source, lang, remembered } = at;
+  const { current, key, lang, remembered } = at;
+  const source = key.sourceText;
+  const checked = (text: string) => ({
+    keyId: key.id,
+    source,
+    maxLength: key.maxLength,
+    lang,
+    text,
+  });
   const missing = tileStatus(current) === "missing";
   if (action === "copy-source") {
     return missing ? { transition: saveDraft(current, source) } : { skip: "has-translation" };
@@ -262,15 +285,18 @@ function planTile(
     if (!missing) return { skip: "has-translation" };
     if (remembered === undefined) return { skip: "not-in-memory" };
     if (remembered.text === null) return { skip: "differs-in-memory" };
-    return approvalErrors(target, { source, text: remembered.text, lang }).length > 0
+    return checker.errors(checked(remembered.text)).length > 0
       ? { skip: "failed-check" }
       : { transition: saveDraft(current, remembered.text, "memory") };
   }
   if (current === null || missing) return { skip: "no-translation" };
   if (action === "clear") return { transition: clearTranslation(current) };
   if (action === "unapprove") return { transition: sendBackToReview(current) };
-  const blocking = approvalErrors(target, { source, text: current.text, lang });
-  if (blocking.length > 0) return { skip: "failed-check" };
+  if (action === "fix") {
+    const fixed = checker.fix(checked(current.text), at.checks);
+    return fixed === null ? { skip: "nothing-to-fix" } : { transition: saveDraft(current, fixed) };
+  }
+  if (checker.errors(checked(current.text)).length > 0) return { skip: "failed-check" };
   return { transition: approve(current, { allowed: true, blockingErrors: [] }) };
 }
 
@@ -282,11 +308,17 @@ export async function changeTiles(
     selection: Selection;
     languages: readonly string[];
     status?: TileStatus;
+    checks?: readonly CheckId[];
     dryRun: boolean;
   },
   ref: OperationRef,
 ): Promise<BulkResult> {
   const { keys, nextCursor } = await selectKeys(db, target, input.selection);
+  const checker = await readChecker(
+    db,
+    target,
+    keys.map((key) => key.id),
+  );
   const languages = target.languages.filter((lang) => input.languages.includes(lang));
   const rows = await db
     .select()
@@ -322,9 +354,10 @@ export async function changeTiles(
       const before = held.get(`${key.id} ${lang}`) ?? null;
       const current = asCell(before);
       if (input.status !== undefined && tileStatus(current) !== input.status) continue;
-      const plan = planTile(input.action, target, {
-        source: key.sourceText,
+      const plan = planTile(input.action, checker, {
+        key,
         lang,
+        checks: input.checks,
         current,
         remembered: memory?.get(memoryKey(key.sourceHash, lang)),
       });

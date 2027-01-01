@@ -1,8 +1,9 @@
-import type { ApiImport, ApiMemoryImportRequest, ApiStatus } from "@tessera/core/api";
+import type { ApiChecks, ApiImport, ApiMemoryImportRequest, ApiStatus } from "@tessera/core/api";
 import { MAX_FILE_BYTES } from "@tessera/core/formats/types";
 import { importOf } from "./import-input";
-import { fields, InputError, language, oneOf, text, wholeText } from "./input";
+import { cursorOf, fields, InputError, language, oneOf, text, wholeText } from "./input";
 import type { Db } from "./platform";
+import { listFindings } from "./repo/checks";
 import {
   applySourceImport,
   applyTranslationImport,
@@ -12,7 +13,7 @@ import {
   previewTranslationImport,
 } from "./repo/files";
 import type { Project } from "./repo/projects";
-import { getCoverage } from "./repo/strings";
+import { getCoverage, requireTargetLanguage } from "./repo/strings";
 
 const isOn = (value: string | null) => value === "1" || value === "true";
 
@@ -81,4 +82,28 @@ export function memoryPartOf(query: URLSearchParams): number {
     throw new InputError("Say which part to export with a whole number, for example ?part=2.");
   }
   return Number(given);
+}
+
+export async function readFindings(
+  db: Db,
+  target: Project,
+  query: URLSearchParams,
+): Promise<ApiChecks> {
+  const lang = query.get("lang");
+  const cursor = query.get("cursor");
+  let after: unknown = null;
+  try {
+    after = cursor === null ? null : JSON.parse(cursor);
+  } catch {
+    throw new InputError("The cursor cannot be read. Pass nextCursor of the previous answer.");
+  }
+  if (lang !== null) requireTargetLanguage(target, language(lang, "Language"));
+  const page = await listFindings(db, target, {
+    languages: lang === null ? target.languages : [lang],
+    cursor: cursorOf(after),
+  });
+  return {
+    ...page,
+    nextCursor: page.nextCursor === null ? null : JSON.stringify(page.nextCursor),
+  };
 }

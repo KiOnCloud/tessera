@@ -1141,3 +1141,58 @@ code {
   align-items: center;
   gap: 12px;
 }
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.filters .field {
+  margin: 0;
+}
+
+.finding-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 8px;
+  color: var(--color-text-soft);
+}
+
+.finding-text {
+  display: block;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.finding-message {
+  margin: 4px 0 0;
+}
+
+.level-mark {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-attention-soft);
+  color: var(--color-on-attention-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.level-mark[data-level="error"] {
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+}
+
+.level-select {
+  min-height: var(--touch-target);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-fill-high);
+  color: inherit;
+  font: inherit;
+}

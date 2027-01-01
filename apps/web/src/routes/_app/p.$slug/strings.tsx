@@ -1,5 +1,5 @@
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
-import { blockingErrors, runChecks, syntaxForFormat } from "@tessera/core/qa/index";
+import { blockingErrors, syntaxForFormat } from "@tessera/core/qa/index";
 import { approve, saveDraft, type TileStatus } from "@tessera/core/status";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -52,6 +52,7 @@ import { SelectionBar } from "~/components/strings/selection-bar";
 import { SourceEditor } from "~/components/strings/source-editor";
 import { StatusFilter } from "~/components/strings/status-filter";
 import { StringBoard } from "~/components/strings/string-board";
+import { checksOf } from "~/components/strings/tile-checks";
 import { type DoneOperation, UndoNote } from "~/components/strings/undo-note";
 import { Button } from "~/components/ui/button";
 import { useAiFill } from "~/hooks/use-ai-fill";
@@ -228,14 +229,7 @@ function StringsPage() {
           text,
           allowed: translatable.includes(at.lang),
           blockingErrors: blockingErrors(
-            runChecks({
-              source: editorRow.sourceText,
-              target: text,
-              lang: at.lang,
-              maxLength: editorRow.maxLength,
-              glossary: terms,
-              syntax,
-            }),
+            checksOf(project, editorRow, { lang: at.lang, text }, terms),
           ),
         })
       : saveDraft(previous, text);

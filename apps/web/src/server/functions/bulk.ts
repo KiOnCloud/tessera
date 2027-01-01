@@ -1,8 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { KEY_ACTIONS, TILE_ACTIONS } from "@tessera/core/bulk";
+import { CHECK_IDS } from "@tessera/core/qa/index";
 import { AuthzError, can, type Membership, mayTranslate } from "../authz";
 import { guarded } from "../guard";
 import {
+  cursorOf,
   fields,
   flag,
   InputError,
@@ -38,7 +40,6 @@ function selectionOf(value: unknown): Selection {
     return { keyIds: idList(given.keyIds, "Keys", KEYS_PER_REQUEST) };
   }
   const filter = fields(given.filter);
-  const cursor = given.cursor == null ? null : fields(given.cursor);
   return {
     filter: {
       status: statusOf(filter.status),
@@ -47,10 +48,7 @@ function selectionOf(value: unknown): Selection {
       search: optionalText(filter.search, "Search", 200) ?? undefined,
       tags: tagFilter(filter.tags),
     },
-    cursor:
-      cursor === null
-        ? null
-        : { name: text(cursor.name, "Cursor", 200), id: text(cursor.id, "Cursor", 60) },
+    cursor: cursorOf(given.cursor),
   };
 }
 
@@ -72,6 +70,12 @@ export const changeTilesFn = createServerFn({ method: "POST" })
       action: oneOf(body.action, TILE_ACTIONS, "Action"),
       languages: languageList(body.languages, "Languages"),
       status: statusOf(body.status),
+      checks:
+        body.checks === undefined
+          ? undefined
+          : idList(body.checks, "Checks", CHECK_IDS.length).map((check) =>
+              oneOf(check, CHECK_IDS, "Check"),
+            ),
     };
   })
   .handler(

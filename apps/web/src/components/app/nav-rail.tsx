@@ -5,6 +5,7 @@ import type { AppContext } from "~/server/functions/account";
 import { BrandMark } from "./brand-mark";
 import {
   ActivityIcon,
+  ChecksIcon,
   FilesIcon,
   GlossaryIcon,
   OverviewIcon,
@@ -37,6 +38,9 @@ function ProjectLinks({ slug, showsFiles }: { slug: string; showsFiles: boolean 
       </Link>
       <Link to="/p/$slug/glossary" params={params} className="rail-link" activeProps={current}>
         <RailLabel icon={<GlossaryIcon />}>Glossary</RailLabel>
+      </Link>
+      <Link to="/p/$slug/checks" params={params} className="rail-link" activeProps={current}>
+        <RailLabel icon={<ChecksIcon />}>Checks</RailLabel>
       </Link>
       {showsFiles ? (
         <Link to="/p/$slug/files" params={params} className="rail-link" activeProps={current}>

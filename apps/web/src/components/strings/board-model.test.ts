@@ -42,6 +42,7 @@ const row = (id: string, tiles: Record<string, Tile>): StringRow => ({
   maxLength: null,
   tags: [],
   tiles,
+  ignored: {},
 });
 
 const coverage = (lang: string, approved: number, review: number, total: number): Coverage => ({

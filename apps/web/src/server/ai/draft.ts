@@ -167,6 +167,8 @@ export async function draftTranslation(
       source: request.source,
       target: reply.text,
       lang: request.targetLang,
+      sourceLang: request.sourceLang,
+      levels: request.levels,
       maxLength: request.maxLength,
       glossary: request.glossary,
       syntax: request.syntax,

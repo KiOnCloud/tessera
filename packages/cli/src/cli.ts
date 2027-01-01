@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import { createClient } from "./client";
+import { check, failOnOf } from "./commands/check";
 import { init } from "./commands/init";
 import { exportMemory, importMemory } from "./commands/memory";
 import { pull } from "./commands/pull";
@@ -20,11 +21,13 @@ Commands:
               [--approved-only]
   status    Show how much of each language is approved
               [--fail-under <percent>]
+  check    List what the checks found; exits with 1 when there is an error
+              [--lang <code>] [--fail-on error|warning|never]
   memory export   Save the approved translations as a TMX file
               [--out <file>]
   memory import <file>   Add the translations of a TMX file to the memory
 
-Options for push, pull, status and memory:
+Options for push, pull, status, check and memory:
   --url <address>   Use this server instead of "url" in tessera.config.json
 
 The API key is read from the TESSERA_API_KEY environment variable.`;
@@ -86,6 +89,12 @@ async function dispatch(context: Context, command: string | undefined, args: str
       const { client } = await connect(context, options.url);
       return status(context, client, { failUnder: options["fail-under"] });
     }
+    case "check": {
+      const options = parse(args, { url: text, lang: text, "fail-on": text });
+      const failOn = failOnOf(options["fail-on"]);
+      const { client } = await connect(context, options.url);
+      return check(context, client, { lang: options.lang, failOn });
+    }
     case "memory": {
       const [what, ...others] = args;
       if (what === "export") {
@@ -102,7 +111,7 @@ async function dispatch(context: Context, command: string | undefined, args: str
       return importMemory(context, client, file);
     }
     case undefined:
-      throw new UsageError("Say what to do: init, push, pull, status or memory.");
+      throw new UsageError("Say what to do: init, push, pull, status, check or memory.");
     default:
       throw new UsageError(`"${command}" is not a tessera command.`);
   }

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { AuthzError, mayTranslate } from "../authz";
 import { guarded } from "../guard";
 import {
+  cursorOf,
   fields,
   language,
   languageList,
@@ -48,15 +49,6 @@ const sourceOf = (body: Record<string, unknown>) => ({
   context: optionalText(body.context, "Context", CONTEXT_LENGTH),
   maxLength: optionalWholeNumber(body.maxLength, "Maximum length", { min: 1, max: TEXT_LENGTH }),
 });
-
-function cursorOf(value: unknown) {
-  if (value === undefined || value === null) return null;
-  const cursor = fields(value);
-  return {
-    name: text(cursor.name, "Cursor", KEY_NAME_LENGTH),
-    id: text(cursor.id, "Cursor", 60),
-  };
-}
 
 export const listStringsFn = createServerFn({ method: "GET" })
   .validator((input: unknown) => {

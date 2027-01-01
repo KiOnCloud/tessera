@@ -78,6 +78,15 @@ export const BULK_WORDING: Record<BulkAction | "draft", Wording> = {
     did: (count) => `${counted(count, "tile", "tiles")} filled from memory.`,
     explains: "Only the very same source text counts. Each filled tile waits for review.",
   },
+  fix: {
+    button: "Fix…",
+    title: "Fix what checks found",
+    confirm: "Fix",
+    willDo: (count) => `${counted(count, "translation", "translations")} will be corrected.`,
+    did: (count) => `${counted(count, "translation", "translations")} corrected.`,
+    explains:
+      "Only findings with one right answer are corrected, such as doubled spaces. A corrected translation waits for review again.",
+  },
   clear: {
     button: "Clear…",
     title: "Clear translations",
@@ -129,6 +138,8 @@ const SKIPPED: Record<SkipReason, (count: number) => string> = {
     `${counted(count, "missing tile has", "missing tiles have")} no approved translation of the same text.`,
   "differs-in-memory": (count) =>
     `${counted(count, "missing tile has", "missing tiles have")} several approved translations that differ.`,
+  "nothing-to-fix": (count) =>
+    `${counted(count, "translation has", "translations have")} nothing that can be corrected without a person.`,
   "failed-check": (count) =>
     `${counted(count, "translation has", "translations have")} an error and ${count === 1 ? "is" : "are"} left out.`,
   "too-many-tags": (count) => `${counted(count, "key has", "keys have")} no room for more tags.`,

@@ -23,7 +23,6 @@ import {
   type Layout,
   type ParsedFile,
 } from "@tessera/core/formats/types";
-import { syntaxForFormat } from "@tessera/core/qa/index";
 import {
   type HistoryEntry,
   sourceChanged,
@@ -37,6 +36,7 @@ import { project, stringKey, translation, translationEvent } from "../db/schema"
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { hashSource } from "../source-hash";
+import { readChecker } from "./checks";
 import { fillFromMemory } from "./operations";
 import type { Project } from "./projects";
 
@@ -374,7 +374,12 @@ async function planTranslations(
   const parsed = read(file);
   const liveKeys = and(eq(stringKey.projectId, target.id), isNull(stringKey.deletedAt));
   const keys = await db
-    .select({ id: stringKey.id, name: stringKey.name, sourceText: stringKey.sourceText })
+    .select({
+      id: stringKey.id,
+      name: stringKey.name,
+      source: stringKey.sourceText,
+      maxLength: stringKey.maxLength,
+    })
     .from(stringKey)
     .where(liveKeys);
   const cells = await db
@@ -390,15 +395,24 @@ async function planTranslations(
     .where(and(liveKeys, eq(translation.lang, options.lang)));
   const cellByKey = new Map(cells.map(({ keyId, ...cell }) => [keyId, cell]));
   const idByName = new Map(keys.map((key) => [key.name, key.id]));
+  const keyByName = new Map(keys.map((key) => [key.name, key]));
+  const checker = await readChecker(
+    db,
+    target,
+    options.status === "approved" ? keys.map((key) => key.id) : [],
+  );
   const diff = diffTranslations(
     parsed.entries,
-    new Map(
-      keys.map((key) => [
-        key.name,
-        { sourceText: key.sourceText, cell: cellByKey.get(key.id) ?? null },
-      ]),
-    ),
-    { ...options, syntax: syntaxForFormat(target.fileFormat) },
+    new Map(keys.map((key) => [key.name, { cell: cellByKey.get(key.id) ?? null }])),
+    {
+      ...options,
+      errorsIn: (name, text) => {
+        const key = keyByName.get(name);
+        return key === undefined
+          ? []
+          : checker.errors({ ...key, keyId: key.id, lang: options.lang, text });
+      },
+    },
   );
   return { parsed, diff, idByName };
 }

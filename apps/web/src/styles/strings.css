@@ -862,6 +862,10 @@ label.editor-section-title {
   font-size: 12.5px;
 }
 
+.check-text {
+  flex: 1 1 auto;
+}
+
 .memory-list {
   display: grid;
   gap: 8px;

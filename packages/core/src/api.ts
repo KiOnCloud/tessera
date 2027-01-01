@@ -1,6 +1,7 @@
 import type { TextChange } from "./formats/diff";
 import type { FileFormatId } from "./formats/types";
 import type { TmxSkipReason } from "./memory/tmx";
+import type { CheckId, CheckLevel } from "./qa/check-catalog";
 import type { TranslationStatus } from "./status";
 
 export type Sample<Item> = { total: number; items: Item[] };
@@ -106,13 +107,32 @@ export type ApiMemoryImport = {
 
 export const MEMORY_PARTS_HEADER = "x-tessera-parts";
 
+export type CheckFinding = {
+  keyId: string;
+  key: string;
+  lang: string;
+  text: string;
+  status: TranslationStatus;
+  check: CheckId;
+  level: CheckLevel;
+  message: string;
+  detail: string;
+  fixable: boolean;
+};
+
+export type ApiChecks = {
+  findings: CheckFinding[];
+  checked: number;
+  nextCursor: string | null;
+};
+
 export type ApiError = { error: string };
 
 export const API_KEY_HEADER = "authorization";
 
 export function apiPath(
   project: string,
-  endpoint: "status" | "import" | "export" | "memory",
+  endpoint: "status" | "import" | "export" | "memory" | "checks",
 ): string {
   return `/api/v1/projects/${encodeURIComponent(project)}/${endpoint}`;
 }

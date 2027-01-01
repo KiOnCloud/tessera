@@ -7,7 +7,9 @@ of it are adapted from the work below, which keeps its own licence.
 
 Source: <https://github.com/dan-tech-academy/locodeck>, version 0.17.0. Used in
 `packages/core/src/memory`: how similar two texts are, which keys stand near
-one another, and reading TMX files.
+one another, and reading TMX files; and in `packages/core/src/qa`: the tables and
+patterns behind the checks of tags, numbers, punctuation, brackets, signs,
+links, spaces and words, and many of their test samples.
 
 ```text
 MIT License

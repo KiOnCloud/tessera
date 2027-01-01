@@ -162,3 +162,9 @@ export function textByLanguage(
     entries.map(([tag, given]) => [language(tag, label), plainText(given, label, maxLength)]),
   );
 }
+
+export function cursorOf(value: unknown): { name: string; id: string } | null {
+  if (value == null) return null;
+  const cursor = fields(value);
+  return { name: text(cursor.name, "Cursor", 200), id: text(cursor.id, "Cursor", 60) };
+}

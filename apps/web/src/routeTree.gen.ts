@@ -24,6 +24,7 @@ import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces.n
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AppPSlugIndexRouteImport } from './routes/_app/p.$slug/index'
 import { Route as AppPSlugActivityRouteImport } from './routes/_app/p.$slug/activity'
+import { Route as AppPSlugChecksRouteImport } from './routes/_app/p.$slug/checks'
 import { Route as AppPSlugFilesRouteImport } from './routes/_app/p.$slug/files'
 import { Route as AppPSlugGlossaryRouteImport } from './routes/_app/p.$slug/glossary'
 import { Route as AppPSlugOverviewRouteImport } from './routes/_app/p.$slug/overview'
@@ -31,6 +32,7 @@ import { Route as AppPSlugSettingsRouteImport } from './routes/_app/p.$slug/sett
 import { Route as AppPSlugStringsRouteImport } from './routes/_app/p.$slug/strings'
 import { Route as ApiPSlugExportRouteImport } from './routes/api/p.$slug.export'
 import { Route as ApiPSlugMemoryRouteImport } from './routes/api/p.$slug.memory'
+import { Route as ApiV1ProjectsIdChecksRouteImport } from './routes/api/v1/projects.$id.checks'
 import { Route as ApiV1ProjectsIdExportRouteImport } from './routes/api/v1/projects.$id.export'
 import { Route as ApiV1ProjectsIdImportRouteImport } from './routes/api/v1/projects.$id.import'
 import { Route as ApiV1ProjectsIdMemoryRouteImport } from './routes/api/v1/projects.$id.memory'
@@ -110,6 +112,11 @@ const AppPSlugActivityRoute = AppPSlugActivityRouteImport.update({
   path: '/activity',
   getParentRoute: () => AppPSlugRoute,
 } as any)
+const AppPSlugChecksRoute = AppPSlugChecksRouteImport.update({
+  id: '/checks',
+  path: '/checks',
+  getParentRoute: () => AppPSlugRoute,
+} as any)
 const AppPSlugFilesRoute = AppPSlugFilesRouteImport.update({
   id: '/files',
   path: '/files',
@@ -143,6 +150,11 @@ const ApiPSlugExportRoute = ApiPSlugExportRouteImport.update({
 const ApiPSlugMemoryRoute = ApiPSlugMemoryRouteImport.update({
   id: '/api/p/$slug/memory',
   path: '/api/p/$slug/memory',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ProjectsIdChecksRoute = ApiV1ProjectsIdChecksRouteImport.update({
+  id: '/api/v1/projects/$id/checks',
+  path: '/api/v1/projects/$id/checks',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1ProjectsIdExportRoute = ApiV1ProjectsIdExportRouteImport.update({
@@ -180,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/p/$slug/activity': typeof AppPSlugActivityRoute
+  '/p/$slug/checks': typeof AppPSlugChecksRoute
   '/p/$slug/files': typeof AppPSlugFilesRoute
   '/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/p/$slug/overview': typeof AppPSlugOverviewRoute
@@ -188,6 +201,7 @@ export interface FileRoutesByFullPath {
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
   '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
   '/p/$slug/': typeof AppPSlugIndexRoute
+  '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRoute
   '/api/v1/projects/$id/export': typeof ApiV1ProjectsIdExportRoute
   '/api/v1/projects/$id/import': typeof ApiV1ProjectsIdImportRoute
   '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
@@ -206,6 +220,7 @@ export interface FileRoutesByTo {
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/p/$slug/activity': typeof AppPSlugActivityRoute
+  '/p/$slug/checks': typeof AppPSlugChecksRoute
   '/p/$slug/files': typeof AppPSlugFilesRoute
   '/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/p/$slug/overview': typeof AppPSlugOverviewRoute
@@ -214,6 +229,7 @@ export interface FileRoutesByTo {
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
   '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
   '/p/$slug': typeof AppPSlugIndexRoute
+  '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRoute
   '/api/v1/projects/$id/export': typeof ApiV1ProjectsIdExportRoute
   '/api/v1/projects/$id/import': typeof ApiV1ProjectsIdImportRoute
   '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
@@ -235,6 +251,7 @@ export interface FileRoutesById {
   '/_app/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/p/$slug/activity': typeof AppPSlugActivityRoute
+  '/_app/p/$slug/checks': typeof AppPSlugChecksRoute
   '/_app/p/$slug/files': typeof AppPSlugFilesRoute
   '/_app/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/_app/p/$slug/overview': typeof AppPSlugOverviewRoute
@@ -243,6 +260,7 @@ export interface FileRoutesById {
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
   '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
   '/_app/p/$slug/': typeof AppPSlugIndexRoute
+  '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRoute
   '/api/v1/projects/$id/export': typeof ApiV1ProjectsIdExportRoute
   '/api/v1/projects/$id/import': typeof ApiV1ProjectsIdImportRoute
   '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
@@ -264,6 +282,7 @@ export interface FileRouteTypes {
     | '/workspaces/new'
     | '/api/auth/$'
     | '/p/$slug/activity'
+    | '/p/$slug/checks'
     | '/p/$slug/files'
     | '/p/$slug/glossary'
     | '/p/$slug/overview'
@@ -272,6 +291,7 @@ export interface FileRouteTypes {
     | '/api/p/$slug/export'
     | '/api/p/$slug/memory'
     | '/p/$slug/'
+    | '/api/v1/projects/$id/checks'
     | '/api/v1/projects/$id/export'
     | '/api/v1/projects/$id/import'
     | '/api/v1/projects/$id/memory'
@@ -290,6 +310,7 @@ export interface FileRouteTypes {
     | '/workspaces/new'
     | '/api/auth/$'
     | '/p/$slug/activity'
+    | '/p/$slug/checks'
     | '/p/$slug/files'
     | '/p/$slug/glossary'
     | '/p/$slug/overview'
@@ -298,6 +319,7 @@ export interface FileRouteTypes {
     | '/api/p/$slug/export'
     | '/api/p/$slug/memory'
     | '/p/$slug'
+    | '/api/v1/projects/$id/checks'
     | '/api/v1/projects/$id/export'
     | '/api/v1/projects/$id/import'
     | '/api/v1/projects/$id/memory'
@@ -318,6 +340,7 @@ export interface FileRouteTypes {
     | '/_app/workspaces/new'
     | '/api/auth/$'
     | '/_app/p/$slug/activity'
+    | '/_app/p/$slug/checks'
     | '/_app/p/$slug/files'
     | '/_app/p/$slug/glossary'
     | '/_app/p/$slug/overview'
@@ -326,6 +349,7 @@ export interface FileRouteTypes {
     | '/api/p/$slug/export'
     | '/api/p/$slug/memory'
     | '/_app/p/$slug/'
+    | '/api/v1/projects/$id/checks'
     | '/api/v1/projects/$id/export'
     | '/api/v1/projects/$id/import'
     | '/api/v1/projects/$id/memory'
@@ -343,6 +367,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPSlugExportRoute: typeof ApiPSlugExportRoute
   ApiPSlugMemoryRoute: typeof ApiPSlugMemoryRoute
+  ApiV1ProjectsIdChecksRoute: typeof ApiV1ProjectsIdChecksRoute
   ApiV1ProjectsIdExportRoute: typeof ApiV1ProjectsIdExportRoute
   ApiV1ProjectsIdImportRoute: typeof ApiV1ProjectsIdImportRoute
   ApiV1ProjectsIdMemoryRoute: typeof ApiV1ProjectsIdMemoryRoute
@@ -456,6 +481,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPSlugActivityRouteImport
       parentRoute: typeof AppPSlugRoute
     }
+    '/_app/p/$slug/checks': {
+      id: '/_app/p/$slug/checks'
+      path: '/checks'
+      fullPath: '/p/$slug/checks'
+      preLoaderRoute: typeof AppPSlugChecksRouteImport
+      parentRoute: typeof AppPSlugRoute
+    }
     '/_app/p/$slug/files': {
       id: '/_app/p/$slug/files'
       path: '/files'
@@ -505,6 +537,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPSlugMemoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/projects/$id/checks': {
+      id: '/api/v1/projects/$id/checks'
+      path: '/api/v1/projects/$id/checks'
+      fullPath: '/api/v1/projects/$id/checks'
+      preLoaderRoute: typeof ApiV1ProjectsIdChecksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/projects/$id/export': {
       id: '/api/v1/projects/$id/export'
       path: '/api/v1/projects/$id/export'
@@ -538,6 +577,7 @@ declare module '@tanstack/react-router' {
 
 interface AppPSlugRouteChildren {
   AppPSlugActivityRoute: typeof AppPSlugActivityRoute
+  AppPSlugChecksRoute: typeof AppPSlugChecksRoute
   AppPSlugFilesRoute: typeof AppPSlugFilesRoute
   AppPSlugGlossaryRoute: typeof AppPSlugGlossaryRoute
   AppPSlugOverviewRoute: typeof AppPSlugOverviewRoute
@@ -548,6 +588,7 @@ interface AppPSlugRouteChildren {
 
 const AppPSlugRouteChildren: AppPSlugRouteChildren = {
   AppPSlugActivityRoute: AppPSlugActivityRoute,
+  AppPSlugChecksRoute: AppPSlugChecksRoute,
   AppPSlugFilesRoute: AppPSlugFilesRoute,
   AppPSlugGlossaryRoute: AppPSlugGlossaryRoute,
   AppPSlugOverviewRoute: AppPSlugOverviewRoute,
@@ -589,6 +630,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiPSlugExportRoute: ApiPSlugExportRoute,
   ApiPSlugMemoryRoute: ApiPSlugMemoryRoute,
+  ApiV1ProjectsIdChecksRoute: ApiV1ProjectsIdChecksRoute,
   ApiV1ProjectsIdExportRoute: ApiV1ProjectsIdExportRoute,
   ApiV1ProjectsIdImportRoute: ApiV1ProjectsIdImportRoute,
   ApiV1ProjectsIdMemoryRoute: ApiV1ProjectsIdMemoryRoute,

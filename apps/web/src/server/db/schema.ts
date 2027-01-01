@@ -1,3 +1,4 @@
+import type { CheckId, CheckSettings } from "@tessera/core/qa/index";
 import { ORIGINS, type Origin } from "@tessera/core/status";
 import { sql } from "drizzle-orm";
 import {
@@ -165,6 +166,7 @@ export const project = sqliteTable(
     about: text("about"),
     memoryFill: integer("memory_fill", { mode: "boolean" }).notNull().default(true),
     sharesMemory: integer("shares_memory", { mode: "boolean" }).notNull().default(false),
+    checks: text("checks", { mode: "json" }).$type<CheckSettings>().notNull().default({}),
   },
   (table) => [uniqueIndex("project_workspace_slug_idx").on(table.workspaceId, table.slug)],
 );
@@ -178,6 +180,7 @@ export const projectLanguage = sqliteTable(
     lang: text("lang").notNull(),
     position: integer("position").notNull(),
     note: text("note"),
+    checks: text("checks", { mode: "json" }).$type<CheckSettings>().notNull().default({}),
   },
   (table) => [primaryKey({ columns: [table.projectId, table.lang] })],
 );
@@ -302,6 +305,21 @@ export const translation = sqliteTable(
     previousSourceText: text("previous_source_text"),
   },
   (table) => [primaryKey({ columns: [table.keyId, table.lang] })],
+);
+
+export const ignoredFinding = sqliteTable(
+  "ignored_finding",
+  {
+    keyId: text("key_id")
+      .notNull()
+      .references(() => stringKey.id, { onDelete: "cascade" }),
+    lang: text("lang").notNull(),
+    check: text("check_id").$type<CheckId>().notNull(),
+    detail: text("detail").notNull(),
+    ignoredBy: text("ignored_by").references(() => user.id, { onDelete: "set null" }),
+    ignoredAt: timestamp("ignored_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.keyId, table.lang, table.check, table.detail] })],
 );
 
 export const translationEvent = sqliteTable(

@@ -18,6 +18,7 @@ import { comparePlaceholders, extractPlaceholders, type PlaceholderSyntax } from
 export {
   CHECK_DESCRIPTIONS,
   CHECK_IDS,
+  CHECK_SETTINGS,
   type CheckDescription,
   type CheckId,
   type CheckLevel,
@@ -28,7 +29,9 @@ export {
   DEFAULT_LEVELS,
   type IgnoredFinding,
   isConfigurable,
+  keepCheckSettings,
   LOCKED_CHECKS,
+  levelsFor,
 } from "./check-catalog";
 export type { GlossaryKind, GlossaryTerm, TermRule } from "./glossary";
 export { GLOSSARY_KINDS, termRulesFor } from "./glossary";
@@ -194,6 +197,23 @@ export function runChecks(input: ChecksInput): Check[] {
     const fix = findFix(input, result, failing);
     return [{ id, check, level, ok, message, detail, ...(fix === undefined ? {} : { fix }) }];
   });
+}
+
+const NEEDS_A_LOOK: ReadonlySet<CheckId> = new Set(["capitalization"]);
+const mostFixesPerText = 50;
+
+export function fixText(input: ChecksInput, only?: readonly CheckId[]): string | null {
+  const mayFix = (check: CheckId) =>
+    only === undefined ? !NEEDS_A_LOOK.has(check) : only.includes(check);
+  let text = input.target;
+  for (let round = 0; round < mostFixesPerText; round++) {
+    const fix = runChecks({ ...input, target: text }).find(
+      (found) => found.fix !== undefined && mayFix(found.check),
+    )?.fix;
+    if (fix === undefined) break;
+    text = fix;
+  }
+  return text === input.target ? null : text;
 }
 
 export function blockingErrors(checks: readonly Check[]): string[] {

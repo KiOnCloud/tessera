@@ -7,7 +7,10 @@ import {
   type ChecksInput,
   CONFIGURABLE_CHECKS,
   DEFAULT_LEVELS,
+  fixText,
   type GlossaryTerm,
+  keepCheckSettings,
+  levelsFor,
   runChecks,
   syntaxForFormat,
 } from "./index";
@@ -243,4 +246,39 @@ test("every check is described, and all but placeholders and plural syntax can b
   expect(CONFIGURABLE_CHECKS).toHaveLength(CHECK_IDS.length - 2);
   expect(CONFIGURABLE_CHECKS).not.toContain("placeholders");
   expect(CONFIGURABLE_CHECKS).not.toContain("icu");
+});
+
+describe("fixing and levels", () => {
+  const input = (source: string, target: string) => ({
+    source,
+    target,
+    lang: "vi",
+    glossary: [],
+    syntax: "json" as const,
+  });
+
+  test("every finding with one right answer is corrected, one after the other", () => {
+    const fixed = fixText(input("Save your  changes! ", "Lưu  thay đổi"));
+    expect(fixed).not.toBeNull();
+    expect(runChecks(input("Save your  changes! ", fixed ?? "")).filter((c) => c.fix)).toEqual([]);
+    expect(fixText(input("Save", "Lưu"))).toBeNull();
+  });
+
+  test("a fix can be limited to one check, and the first letter needs a person to ask for it", () => {
+    const at = input("Save changes ", "lưu thay đổi");
+    expect(fixText(at, ["edge-spaces"])).toBe("lưu thay đổi ");
+    expect(fixText(at)).toBe("lưu thay đổi ");
+    expect(fixText(at, ["capitalization"])).toBe("Lưu thay đổi");
+  });
+
+  test("a language overrides the project, and unknown or locked settings are dropped", () => {
+    expect(levelsFor({ numbers: "error", tags: "off" }, { numbers: "off" })).toEqual({
+      numbers: "off",
+      tags: "off",
+    });
+    expect(
+      keepCheckSettings({ numbers: "error", icu: "off", tags: "loud", nothing: "off" }),
+    ).toEqual({ numbers: "error" });
+    expect(keepCheckSettings(null)).toEqual({});
+  });
 });

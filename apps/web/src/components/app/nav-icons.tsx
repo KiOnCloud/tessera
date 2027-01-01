@@ -39,6 +39,12 @@ export const ActivityIcon = () => (
   </NavIcon>
 );
 
+export const ChecksIcon = () => (
+  <NavIcon>
+    <path d="M12 3.5 5 6v6c0 4.2 2.9 7.2 7 8.5 4.1-1.3 7-4.3 7-8.5V6ZM8.8 12l2.3 2.3 4.2-4.4" />
+  </NavIcon>
+);
+
 export const OverviewIcon = () => (
   <NavIcon>
     <path d="M6 19v-6M12 19V5M18 19v-9" />

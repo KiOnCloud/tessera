@@ -1,4 +1,9 @@
-import { type GlossaryTerm, type PlaceholderSyntax, termRulesFor } from "@tessera/core/qa/index";
+import {
+  type CheckSettings,
+  type GlossaryTerm,
+  type PlaceholderSyntax,
+  termRulesFor,
+} from "@tessera/core/qa/index";
 
 export type Sample = { source: string; translation: string };
 
@@ -17,6 +22,7 @@ export type DraftRequest = {
   languageNote: string | null;
   nearby: readonly NearbyString[];
   previous: Sample | null;
+  levels?: CheckSettings;
 };
 
 export type RejectedAttempt = { text: string; problems: readonly string[] };

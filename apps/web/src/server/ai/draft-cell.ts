@@ -1,15 +1,15 @@
-import { syntaxForFormat } from "@tessera/core/qa/index";
+import { levelsFor, syntaxForFormat } from "@tessera/core/qa/index";
 import { tileStatus } from "@tessera/core/status";
 import type { Db } from "../platform";
 import type { AiSettings } from "../platform/settings";
 import { Refusal } from "../refusal";
 import { recordTokens, releaseTile, reserveTile } from "../repo/ai-usage";
+import { readChecker } from "../repo/checks";
 import { listGlossary } from "../repo/glossary";
 import { memoryKey, recall, suggestFromMemory } from "../repo/memory";
 import { readStoredTile, recordDraft } from "../repo/operations";
 import { type Project, readProjectContext } from "../repo/projects";
 import {
-  approvalErrors,
   getString,
   listApprovedSamples,
   listNearbyStrings,
@@ -36,16 +36,21 @@ const withName = (tile: Omit<Tile, "updatedBy">, actor: { name: string }): Tile 
 async function rememberedText(
   db: Db,
   target: Project,
-  at: { lang: string; source: string; current: Tile | null },
+  at: {
+    keyId: string;
+    lang: string;
+    source: string;
+    maxLength: number | null;
+    current: Tile | null;
+  },
 ): Promise<string | null> {
   if (!target.memoryFill || !(at.current === null || at.current.stale)) return null;
   const hash = await hashSource(at.source);
   const memory = await recall(db, target, { hashes: [hash], languages: [at.lang] });
   const text = memory.get(memoryKey(hash, at.lang))?.text ?? null;
-  return text === null ||
-    approvalErrors(target, { source: at.source, text, lang: at.lang }).length > 0
-    ? null
-    : text;
+  if (text === null) return null;
+  const checker = await readChecker(db, target, [at.keyId]);
+  return checker.errors({ ...at, text }).length > 0 ? null : text;
 }
 
 export type DraftedTile =
@@ -88,8 +93,10 @@ export async function draftCell(
   };
 
   const remembered = await rememberedText(db, target, {
+    keyId: at.keyId,
     lang: at.lang,
     source: row.sourceText,
+    maxLength: row.maxLength,
     current: row.tiles[at.lang] ?? null,
   });
   if (remembered !== null) {
@@ -130,6 +137,7 @@ export async function draftCell(
         languageNote: context.notes[at.lang] ?? null,
         nearby,
         previous,
+        levels: levelsFor(target.checks, target.languageChecks[at.lang]),
       },
     );
   } catch (error) {

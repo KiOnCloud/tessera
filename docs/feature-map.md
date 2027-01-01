@@ -60,6 +60,7 @@ language of a project.
 | Actions | Selects keys on the Strings board and approves, sends back to review, clears or fills their tiles; an owner or developer also tags and deletes keys |
 | Activity | Sees the actions of the last 24 hours and undoes them; an owner or developer restores deleted keys from the Trash |
 | Files | An owner or developer imports a source or translation file after a preview of what will change, and exports one language or all languages as a zip |
+| Checks | Sees what the checks found in every language, fixes or ignores a finding, and, as an owner or developer, sets what is an error, a warning or off |
 | Glossary | An owner or developer adds, edits and deletes terms; everyone reads them. A term found in a source text is underlined on the board and in the Editor |
 | Translation memory | Sees what was approved for similar texts in the Editor and uses it with one click. New keys with the very same text are filled for review. An owner or developer imports and exports TMX files and lets projects share |
 | AI draft | Asks Claude for a first draft of one tile from the Editor, or of every missing tile from the Strings board; each draft still needs a person to approve it. Settings shows the model, this month's usage and the limit |
@@ -118,6 +119,7 @@ may translate and, with a status filter, only the tiles with that status.
 | Approve | Anyone, in their languages | Approves each translation. One that fails an Error check stays in review |
 | Back to review | Anyone, in their languages | Sends approved translations back to To review |
 | Copy source | Anyone, in their languages | Puts the source text into Missing tiles as To review |
+| Fix | Anyone, in their languages | Corrects the findings that have one right answer. A corrected translation is To review |
 | Fill from memory | Anyone, in their languages | Puts the approved translation of the very same source text into Missing tiles as To review |
 | Clear | Anyone, in their languages | Removes the translations. History shows Cleared |
 | Add tags, Remove tags | Owner, developer | Changes the tags of the keys, up to 20 on a key and 500 in a project |
@@ -203,6 +205,7 @@ requests a minute.
 | `tessera init` | Writes `tessera.config.json`: the server, the project, the source file, the format and where each language's file goes |
 | `tessera push` | Sends the source file. `--dry-run` lists new, changed and removed keys and writes nothing; `--delete-removed` deletes keys that left the file |
 | `tessera pull` | Writes the file of every target language. `--approved-only` leaves out translations in review |
+| `tessera check` | Lists the findings of the checks. Exits with 1 on an error; `--fail-on warning` and `--fail-on never` change that |
 | `tessera memory` | `export` writes the translation memory as TMX, `import <file>` adds a TMX file to it |
 | `tessera status` | Shows coverage per language. `--fail-under <percent>` exits with 1 below that share of approved keys |
 
@@ -215,11 +218,30 @@ GitHub Actions example and the HTTP API.
 
 | Check | Level | Passes when |
 |---|---|---|
-| Placeholders | Error | The translation has the same placeholders as the source, in any order |
-| Plural and select | Error | The source has a plural or select, and the translation's syntax can be read. A language may use fewer or more plural forms than the source |
+| Placeholders | Error, fixed | The translation has the same placeholders as the source, in any order |
+| Plural and select | Error, fixed | The source has a plural or select, and the translation's syntax can be read. A language may use fewer or more plural forms than the source |
+| Broken tags | Error | Every tag is opened, closed and nested correctly |
+| Impossible plural forms | Error | No plural branch has a name that the language never uses |
 | Length | Warning | The translation is within the key's character limit, counted as a reader sees characters |
 | Edge spaces | Warning | Leading and trailing spaces match the source |
 | Glossary | Warning | Each term found in the source is kept, or translated as the glossary says |
+| Tags | Warning | The translation has the same tags as the source |
+| Missing plural forms, Empty branches, Placeholders in branches | Warning | Each plural or select has the branches the language needs, with text and placeholders in them |
+| Placeholder order | Warning | Placeholders without a number, such as `%s`, keep the order of the source |
+| Numbers, Symbols, Links and emails | Warning | What is in the source is in the translation, written as the language writes it |
+| Punctuation, Brackets, Spacing, Line breaks | Warning | The signs, spaces and lines match the source, as the language writes them |
+| First letter, All capitals, Repeated words | Warning | The letters follow the source, and no word stands twice by mistake |
+| Untranslated, Much longer | Warning | The translation is not the source itself, nor several times as long |
+
+An owner or a developer sets each level on the Checks page: Error, Warning or
+Off, for the project and differently for a language. The two marked as fixed
+cannot be changed. A stricter level never takes an approval back; the Checks
+page lists the approved translations it finds.
+
+| Action | Who | What it does |
+|---|---|---|
+| Fix | Anyone, in their languages | Corrects a finding that has one right answer, such as a doubled space. An approved translation goes back to To review. Fix all corrects every listed finding of one check, and can be undone |
+| Ignore | Anyone, in their languages; an error only an owner or a developer | Leaves out this finding of this translation. A different finding of the same check is still reported. Report again takes it back |
 
 A project's file format decides what counts as a placeholder. Flutter ARB
 reads `{name}`. The JSON formats read `{{name}}`, `{name}` and printf

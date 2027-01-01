@@ -1,6 +1,6 @@
 import type { Coverage } from "@tessera/core/api";
 import { nearKeys } from "@tessera/core/memory/near-keys";
-import { blockingErrors, runChecks, syntaxForFormat } from "@tessera/core/qa/index";
+import type { IgnoredFinding } from "@tessera/core/qa/index";
 import {
   type ApprovalRequest,
   approve,
@@ -18,6 +18,7 @@ import { project, stringKey, translation, translationEvent, user } from "../db/s
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { hashSource } from "../source-hash";
+import { readChecker, readIgnored } from "./checks";
 import type { Project } from "./projects";
 import { afterCursor, type Cursor, matchingKeys, type StringFilter } from "./string-filter";
 import { readTags } from "./tags";
@@ -60,6 +61,7 @@ export type StringRow = {
   maxLength: number | null;
   tags: string[];
   tiles: Record<string, Tile>;
+  ignored: Record<string, IgnoredFinding[]>;
 };
 
 export type { Cursor } from "./string-filter";
@@ -314,22 +316,6 @@ export async function saveTranslation(
   return applyTransition(db, at, result, actorId, now);
 }
 
-export function approvalErrors(
-  target: Project,
-  at: { source: string; text: string; lang: string },
-): string[] {
-  if (at.text.trim() === "") return [];
-  return blockingErrors(
-    runChecks({
-      source: at.source,
-      target: at.text,
-      lang: at.lang,
-      glossary: [],
-      syntax: syntaxForFormat(target.fileFormat),
-    }),
-  );
-}
-
 export async function approveTranslation(
   db: Db,
   target: Project,
@@ -343,7 +329,14 @@ export async function approveTranslation(
   const at = { keyId: key.id, lang: input.lang };
   const current = await readCell(db, key.id, input.lang);
   const text = input.text ?? current?.text ?? "";
-  const blocking = approvalErrors(target, { source: key.sourceText, text, lang: input.lang });
+  const checker = await readChecker(db, target, [key.id]);
+  const blocking = checker.errors({
+    keyId: key.id,
+    source: key.sourceText,
+    maxLength: key.maxLength,
+    lang: input.lang,
+    text,
+  });
   const result = approve(current, { ...request, blockingErrors: blocking, text: input.text });
   if (!result.ok) {
     const status = !request.allowed ? 403 : blocking.length > 0 ? 422 : 400;
@@ -390,8 +383,8 @@ export async function listStrings(
   if (page.length === 0) return { rows: [], nextCursor: null };
 
   const keyIds = page.map((key) => key.id);
-  const [tiles, tags] = await Promise.all([readTiles(db, target, keyIds), readTags(db, keyIds)]);
-  return { rows: page.map((key) => toStringRow(key, tiles, tags)), nextCursor };
+  const details = await readDetails(db, target, keyIds);
+  return { rows: page.map((key) => toStringRow(key, details)), nextCursor };
 }
 
 async function readTiles(
@@ -420,10 +413,18 @@ async function readTiles(
   return tiles;
 }
 
+async function readDetails(db: Db, target: Project, keyIds: readonly string[]) {
+  const [tiles, tags, ignored] = await Promise.all([
+    readTiles(db, target, keyIds),
+    readTags(db, keyIds),
+    readIgnored(db, keyIds),
+  ]);
+  return { tiles, tags, ignored };
+}
+
 function toStringRow(
   key: Key,
-  tiles: Map<string, Record<string, Tile>>,
-  tags: Map<string, string[]>,
+  { tiles, tags, ignored }: Awaited<ReturnType<typeof readDetails>>,
 ): StringRow {
   return {
     id: key.id,
@@ -433,16 +434,13 @@ function toStringRow(
     maxLength: key.maxLength,
     tags: tags.get(key.id) ?? [],
     tiles: tiles.get(key.id) ?? {},
+    ignored: ignored.get(key.id) ?? {},
   };
 }
 
 export async function getString(db: Db, target: Project, keyId: string): Promise<StringRow> {
   const key = await findKeyInProject(db, target, keyId);
-  const [tiles, tags] = await Promise.all([
-    readTiles(db, target, [key.id]),
-    readTags(db, [key.id]),
-  ]);
-  return toStringRow(key, tiles, tags);
+  return toStringRow(key, await readDetails(db, target, [key.id]));
 }
 
 export type ApprovedSample = { source: string; translation: string };

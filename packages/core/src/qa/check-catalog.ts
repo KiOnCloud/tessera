@@ -29,6 +29,7 @@ export type CheckId = (typeof CHECK_IDS)[number];
 export type CheckLevel = "error" | "warn";
 export type CheckSetting = CheckLevel | "off";
 export type CheckSettings = Partial<Record<CheckId, CheckSetting>>;
+export const CHECK_SETTINGS = ["error", "warn", "off"] as const satisfies readonly CheckSetting[];
 export type IgnoredFinding = { check: CheckId; detail: string };
 
 export const LOCKED_CHECKS = ["placeholders", "icu"] as const satisfies readonly CheckId[];
@@ -69,6 +70,22 @@ export const DEFAULT_LEVELS: Readonly<Record<CheckId, CheckLevel>> = {
   untranslated: "warn",
   "much-longer": "warn",
 };
+
+export const levelsFor = (
+  forProject: CheckSettings,
+  forLanguage: CheckSettings | undefined,
+): CheckSettings => ({ ...forProject, ...forLanguage });
+
+export function keepCheckSettings(value: unknown): CheckSettings {
+  const given = typeof value === "object" && value !== null ? value : {};
+  return Object.fromEntries(
+    Object.entries(given).filter(
+      ([check, setting]) =>
+        CONFIGURABLE_CHECKS.some((known) => known === check) &&
+        CHECK_SETTINGS.some((known) => known === setting),
+    ),
+  );
+}
 
 export type CheckDescription = { label: string; description: string };
 

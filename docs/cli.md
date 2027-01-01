@@ -124,6 +124,23 @@ npx tessera status --fail-under 100
 Exits with 1 while any language has less than that percentage of its keys
 approved. Use it to stop a release that is not fully translated.
 
+### check
+
+```sh
+npx tessera check
+```
+
+Lists what the [checks](feature-map.md#checks) found in the translations of the
+project, grouped by language, and exits with 1 when one of them is an error.
+Ignored findings and checks that are off are left out.
+
+```sh
+npx tessera check --lang vi --fail-on warning
+```
+
+Looks at one language and also fails on a warning. `--fail-on never` only
+reports.
+
 ### memory
 
 ```sh
@@ -153,7 +170,7 @@ the one in the config file, for example a staging server.
 | Code | Meaning |
 |---|---|
 | 0 | Done |
-| 1 | The command failed, or `--fail-under` was not met. The reason is on standard error |
+| 1 | The command failed, `--fail-under` was not met, or `check` found an error. The reason is on standard error |
 | 2 | The command line could not be understood |
 
 ## GitHub Actions
@@ -242,7 +259,7 @@ To keep a release from shipping untranslated, add
 
 ## The HTTP API
 
-The command is a thin client of four endpoints, which other tools may call
+The command is a thin client of five endpoints, which other tools may call
 directly. Send the key as `Authorization: Bearer <key>`. `<project>` is the
 project's name in its address.
 
@@ -251,6 +268,7 @@ project's name in its address.
 | `GET /api/v1/projects/<project>/status` | Returns the project, its languages and the coverage of each language |
 | `POST /api/v1/projects/<project>/import` | Imports a file. The JSON body has `kind` (`source` or `translation`), `filename`, `text`, and for a translation `lang` and `status` (`review` or `approved`); a source file may set `deleteRemoved`. With `?dryRun=1` it returns the preview and writes nothing |
 | `GET /api/v1/projects/<project>/export?lang=<code>` | Returns the file of one language. `approvedOnly=1` leaves out translations in review |
+| `GET /api/v1/projects/<project>/checks` | Returns `findings`, how many translations were `checked`, and `nextCursor`. `?lang=<code>` looks at one language; pass `?cursor=` with `nextCursor` until it is null |
 | `GET /api/v1/projects/<project>/memory?part=<n>` | Returns one part of the translation memory as TMX. The header `x-tessera-parts` says how many parts there are |
 | `POST /api/v1/projects/<project>/memory` | Adds a TMX file to the memory. The JSON body has `filename` and `text`. Returns how many translations were `saved` and how many were `skipped` for each reason |
 

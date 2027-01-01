@@ -1,4 +1,5 @@
 import { type FileFormatId, isFileFormatId } from "@tessera/core/formats/types";
+import { type CheckSettings, keepCheckSettings } from "@tessera/core/qa/index";
 import { and, eq, max } from "drizzle-orm";
 import { runBatch } from "../db/batch";
 import { project, projectLanguage } from "../db/schema";
@@ -18,6 +19,8 @@ export type Project = {
   languages: string[];
   memoryFill: boolean;
   sharesMemory: boolean;
+  checks: CheckSettings;
+  languageChecks: Record<string, CheckSettings>;
 };
 
 export type NewProject = {
@@ -60,7 +63,9 @@ export async function listProjects(db: Db, workspaceId: string): Promise<Project
       fileFormat: project.fileFormat,
       memoryFill: project.memoryFill,
       sharesMemory: project.sharesMemory,
+      checks: project.checks,
       lang: projectLanguage.lang,
+      langChecks: projectLanguage.checks,
     })
     .from(project)
     .leftJoin(projectLanguage, eq(projectLanguage.projectId, project.id))
@@ -68,13 +73,19 @@ export async function listProjects(db: Db, workspaceId: string): Promise<Project
     .orderBy(project.name, project.id, projectLanguage.position);
 
   const projects = new Map<string, Project>();
-  for (const { lang, fileFormat, ...row } of rows) {
+  for (const { lang, langChecks, fileFormat, ...row } of rows) {
     const known = projects.get(row.id) ?? {
       ...row,
       fileFormat: formatOf(fileFormat),
+      checks: keepCheckSettings(row.checks),
       languages: [],
+      languageChecks: {},
     };
-    if (lang !== null) known.languages.push(lang);
+    if (lang !== null) {
+      known.languages.push(lang);
+      const checks = keepCheckSettings(langChecks);
+      if (Object.keys(checks).length > 0) known.languageChecks[lang] = checks;
+    }
     projects.set(row.id, known);
   }
   return [...projects.values()];
@@ -128,6 +139,8 @@ export async function createProject(db: Db, input: NewProject, now: Date): Promi
     languages,
     memoryFill: true,
     sharesMemory: false,
+    checks: {},
+    languageChecks: {},
   };
 
   const insertProject = db.insert(project).values({
@@ -228,4 +241,23 @@ export async function saveMemorySettings(
   settings: { memoryFill: boolean; sharesMemory: boolean },
 ): Promise<void> {
   await db.update(project).set(settings).where(eq(project.id, target.id));
+}
+
+export async function saveCheckSettings(
+  db: Db,
+  target: Project,
+  input: { lang: string | null; checks: CheckSettings },
+): Promise<void> {
+  const checks = keepCheckSettings(input.checks);
+  if (input.lang === null) {
+    await db.update(project).set({ checks }).where(eq(project.id, target.id));
+    return;
+  }
+  if (!target.languages.includes(input.lang)) {
+    throw new Refusal(400, `${input.lang} is not a target language of ${target.name}.`);
+  }
+  await db
+    .update(projectLanguage)
+    .set({ checks })
+    .where(and(eq(projectLanguage.projectId, target.id), eq(projectLanguage.lang, input.lang)));
 }
