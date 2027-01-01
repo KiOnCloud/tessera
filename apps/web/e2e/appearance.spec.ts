@@ -4,15 +4,20 @@ import { open, signedIn } from "./helpers";
 const PAGES = [
   ["projects", "/"],
   ["team", "/team"],
+  ["account", "/account"],
+  ["new-project", "/projects/new"],
   ["strings", "/p/demo/strings"],
   ["overview", "/p/demo/overview"],
   ["glossary", "/p/demo/glossary"],
+  ["checks", "/p/demo/checks"],
+  ["publishing", "/p/demo/publishing"],
+  ["activity", "/p/demo/activity"],
   ["files", "/p/demo/files"],
   ["settings", "/p/demo/settings"],
 ] as const;
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
-const LONG_SCENARIO_MS = 120_000;
+const LONG_SCENARIO_MS = 180_000;
 
 const background = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -69,7 +74,10 @@ for (const colorScheme of ["light", "dark"] as const) {
         await open(page, path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         expect(await sidewaysScroll(page), `${name} on a ${device}`).toBeLessThanOrEqual(0);
-        await page.screenshot({ path: testInfo.outputPath(`${name}-${device}.png`) });
+        await page.screenshot({
+          path: testInfo.outputPath(`${name}-${device}.png`),
+          fullPage: true,
+        });
       }
     }
   });
