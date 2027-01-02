@@ -40,6 +40,7 @@ open in the workspace you chose, with no more rights than you have. Inside a rep
 set up, `--url` is not needed.
 
 The login is kept in `~/.config/tessera/logins.json`, which only you can read.
+On Windows the file has the permissions of your user folder.
 It ends after 90 days without use, when you run `tessera logout`, or when you
 disconnect it on your account page.
 

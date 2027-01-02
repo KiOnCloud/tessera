@@ -6,6 +6,7 @@ import { type StandIn, startStandIn } from "../../test/stand-in-server";
 import { makeWorkspace, type Workspace } from "../../test/workspace";
 
 const SAVED = join(".config", "tessera", "logins.json");
+const HAS_FILE_MODES = process.platform !== "win32";
 let server: StandIn;
 let workspace: Workspace;
 
@@ -48,7 +49,7 @@ describe("tessera login", () => {
     expect((await workspace.tessera(["status"])).code).toBe(0);
   });
 
-  test("keeps the login where only its owner can read it, one for each server", async () => {
+  test("keeps one login for each server", async () => {
     await workspace.writeHome(SAVED, '{"https://other.example":"tsp_other"}');
     approve();
 
@@ -58,6 +59,14 @@ describe("tessera login", () => {
       "https://other.example": "tsp_other",
       [server.url]: server.key,
     });
+  });
+
+  test.runIf(HAS_FILE_MODES)("keeps the login where only its owner can read it", async () => {
+    await workspace.writeHome(SAVED, '{"https://other.example":"tsp_other"}');
+    approve();
+
+    await workspace.tessera(["login"]);
+
     expect((await stat(join(workspace.home, SAVED))).mode & 0o777).toBe(0o600);
   });
 
