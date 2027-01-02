@@ -8,8 +8,8 @@ repository through a CLI.
 
 **Status:** first release in preparation. The app runs on Cloudflare Workers and on Node,
 with accounts, workspaces, team invitations, projects, a glossary, file import and export,
-the Strings board where translations are written and approved, AI drafts, API keys and the
-`tessera` command. See [docs/feature-map.md](docs/feature-map.md) for what is built.
+the Strings board where translations are written and approved, AI drafts, an HTTP API,
+webhooks and the `tessera` command. See [docs/feature-map.md](docs/feature-map.md) for what is built.
 
 ## What it looks like
 
@@ -18,12 +18,12 @@ The screenshots show a sample project with made-up strings.
 The Strings board lists every key beside its translation in each language, with the
 state of each one: approved, waiting for review, changed at the source, or missing.
 
-![The Strings board of a sample project, with Vietnamese and Japanese columns](docs/images/strings-board.png)
+![The Strings board of a sample project, with Vietnamese and Japanese columns](apps/web/public/site/strings-board.png)
 
 The Editor opens beside the board. It runs the checks as you type, and a translation
 that drops a placeholder cannot be approved.
 
-![The Editor open on a Vietnamese translation that is missing a placeholder](docs/images/translation-editor.png)
+![The Editor open beside the board on a Vietnamese translation whose source changed](docs/images/translation-editor.png)
 
 Importing a file shows every change before anything is applied.
 
@@ -32,7 +32,12 @@ Importing a file shows every change before anything is applied.
 ## Run it
 
 - On your own server, with Docker: [docs/self-hosting.md](docs/self-hosting.md).
+- First steps, from an empty account to translated texts: [docs/getting-started.md](docs/getting-started.md).
+- Show whether your server works: [docs/status-page.md](docs/status-page.md).
+- Sell plans on a server you run for others, with a commercial licence: [docs/billing.md](docs/billing.md).
 - Sync a repository with the `tessera` command: [docs/cli.md](docs/cli.md).
+- Show the texts in a React, Next.js or other web app, and edit them on the page: [docs/react.md](docs/react.md).
+- Connect other programs with the HTTP API and webhooks: [docs/api.md](docs/api.md).
 - How the hosted service is deployed to Cloudflare:
   [docs/deploy-cloudflare.md](docs/deploy-cloudflare.md).
 
@@ -42,7 +47,8 @@ Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 You may use, modify and share this software for noncommercial purposes.
 Commercial use is not permitted without a commercial licence from KiOnCloud;
 [docs/self-hosting.md](docs/self-hosting.md) says how to ask for one. This is not an OSI-approved open source
-licence.
+licence. Parts adapted from other projects keep their licence:
+[docs/third-party-notices.md](docs/third-party-notices.md).
 
 Required Notice: Copyright (c) 2026 KiOnCloud (https://github.com/KiOnCloud)
 
@@ -116,10 +122,12 @@ secret (locally from `apps/web/.dev.vars`; copy `.dev.vars.example`). On the Wor
 | `SIGNUP_ALLOWLIST` | Comma-separated emails that may sign up without an invitation | empty |
 | `MAIL_FROM` | Sender address. Without it no email is sent and invitations are shared as links. | none |
 | `SMTP_URL` | Node only: the SMTP server, for example `smtps://user:pass@host` | none |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Sign-in with Google or GitHub, on when both values are set; secrets on the Worker | none |
+| `CLIENT_ADDRESS_HEADER` | Node only: the header in which a reverse proxy passes the visitor's address | none |
 | `DATABASE_URL` | Node only: the libSQL database | `file:./data/tessera.db` |
 | `ANTHROPIC_API_KEY` | Claude API key. Without it AI draft is off and its buttons are hidden. | none |
 | `AI_MODEL` | Claude model that writes AI drafts, for example `claude-haiku-5-5` for lower cost | `claude-sonnet-5-6` |
-| `AI_MONTHLY_CELL_LIMIT` | AI drafts one workspace may request in a calendar month (UTC). `0` turns AI draft off. | no limit; `2000` in `wrangler.jsonc` |
+| `AI_MONTHLY_CELL_LIMIT` | Texts of one workspace that AI may draft or read in a calendar month (UTC). `0` turns both off. | no limit; `2000` in `wrangler.jsonc` |
 | `ANTHROPIC_BASE_URL` | Address of the Claude API, for a gateway or a test server | the Claude API |
 
 On a new server the first person to sign up needs no invitation; create that
@@ -132,11 +140,11 @@ onboarded to it.
 
 AI draft is optional. With `ANTHROPIC_API_KEY` set, a person who may translate a
 language can ask Claude for a first draft of a missing translation, one tile
-from the Editor or every missing tile from the Strings board. Each draft sends
-the source text, its context, the length limit, the glossary terms found in the
-source and up to three approved translations of the same project to the Claude
-API, and nothing else; nothing is sent until someone presses a Draft with AI
-button. A draft is saved as To review and is never approved by the server. The
+from the Editor or every missing tile from the Strings board. The self-hosting guide
+lists [what a draft sends](docs/self-hosting.md#ai-draft) to the Claude API. AI can also
+read translations for spelling and grammar on the Checks page. Nothing is sent until
+someone asks for one of these, or turns on that a project drafts its new texts by
+itself. A draft is saved as To review and is never approved by the server. The
 key stays on the server: it is not sent to the browser and not written to logs.
 Usage is counted per workspace and month in the `ai_usage` table and shown in
 the project's Settings; the bill itself is on the Claude Console account that
@@ -144,16 +152,23 @@ owns the key.
 
 ### API keys and the CLI
 
-A project's Settings has an API keys section for owners and developers. A key
-is shown once and stored only as a SHA-256 hash; it works for one project, with
-a developer's rights over its files, at up to 120 requests a minute. The three
-endpoints under `/api/v1/projects/<project>/` (`status`, `import`, `export`)
-take it as `Authorization: Bearer <key>`. The CLI in `packages/cli` is a client
-of those endpoints; [docs/cli.md](docs/cli.md) describes it. To build it:
+A project's Settings has an API keys section for people who manage it. A key
+is shown once and stored only as a SHA-256 hash; it works for one project,
+within the scopes chosen for it (`read`, `write`, `translate`), at up to 120 requests a minute. The
+HTTP API under `/api/v1/projects/<project>/` takes it as
+`Authorization: Bearer <key>`; [docs/api.md](docs/api.md) describes it, and
+`/api/v1/openapi.json` describes it for machines. The CLI in `packages/cli` is a
+client of that API; [docs/cli.md](docs/cli.md) describes it. To build it:
 
 ```sh
 pnpm --filter @tessera/cli run build   # writes packages/cli/dist/tessera.mjs
 ```
+
+### AI agents
+
+An AI agent works with a server at `/mcp`, after a person approves it in the
+browser or with an API key. [docs/mcp.md](docs/mcp.md) describes how to connect
+one and what it may do.
 
 ### Browser tests
 

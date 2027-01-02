@@ -38,9 +38,7 @@ test("an invited translator joins by link and cannot manage the team", async ({
   await open(translator, new URL(link).pathname);
   await expect(translator.getByText("as translator for vi")).toBeVisible();
   if (serverDraftsWithAi) {
-    await expect(
-      translator.getByText(/approved translations from this project to the Claude API/),
-    ).toBeVisible();
+    await expect(translator.getByText(/approved translations to the Claude API/)).toBeVisible();
     await translator.screenshot({ path: testInfo.outputPath("invite-page.png"), fullPage: true });
   }
   await translator.getByLabel("Name").fill("Linh Translator");
@@ -77,6 +75,13 @@ test("an invited translator joins by link and cannot manage the team", async ({
   });
   expect(forged.status()).toBe(403);
   expect(await forged.text()).toContain("Your role (translator) is not allowed");
+
+  const fromAnotherSite = await page.context().request.fetch(ownerRequest.url(), {
+    method: "POST",
+    headers: { ...headers, origin: "https://elsewhere.test", "sec-fetch-site": "cross-site" },
+    data: (ownerRequest.postData() ?? "").replace('"ko"', '"ja"'),
+  });
+  expect(fromAnotherSite.status()).toBe(403);
 
   await page.reload({ waitUntil: "networkidle" });
   const linhRow = page.getByRole("row", { name: /Linh Translator/ });

@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { textIn } from "~/i18n/text";
 import type { Coverage, StringRow, Tile } from "~/server/repo/strings";
 import {
   approvedCount,
@@ -8,7 +9,7 @@ import {
   defaultLanguages,
   fillOffer,
   fillSummary,
-  languageColor,
+  languageTone,
   matchesStatus,
   nextReviewTile,
   pagesWithTile,
@@ -21,6 +22,8 @@ import {
   toSearch,
 } from "./board-model";
 import { languageName } from "./language-name";
+
+const t = textIn("en");
 
 const languages = ["vi", "ja", "de", "es", "fr"];
 const defaults = ["vi", "ja", "de", "es"];
@@ -36,11 +39,16 @@ const tile = (over: Partial<Tile> = {}): Tile => ({
 
 const row = (id: string, tiles: Record<string, Tile>): StringRow => ({
   id,
+  namespace: "default",
   name: `key.${id}`,
   sourceText: "Hello",
   context: null,
   maxLength: null,
+  tags: [],
   tiles,
+  ignored: {},
+  readings: {},
+  openThreads: {},
 });
 
 const coverage = (lang: string, approved: number, review: number, total: number): Coverage => ({
@@ -67,7 +75,7 @@ test("a translator starts with the languages assigned to them, anyone else with 
 
 test("a link restores the languages, filter, search and selected tile it names", () => {
   const view = resolveView(
-    { langs: "de,vi,xx", status: "missing", q: "pay", key: "k1", lang: "de" },
+    { langs: "de,vi,xx", status: "missing", q: "pay", tags: "ios,-old", key: "k1", lang: "de" },
     languages,
     defaults,
   );
@@ -75,12 +83,16 @@ test("a link restores the languages, filter, search and selected tile it names",
     shown: ["vi", "de"],
     status: "missing",
     search: "pay",
+    tags: "ios,-old",
+    namespace: null,
+    openComments: false,
     selected: { keyId: "k1", lang: "de" },
   });
   expect(toSearch(view, defaults)).toEqual({
     langs: "vi,de",
     status: "missing",
     q: "pay",
+    tags: "ios,-old",
     key: "k1",
     lang: "de",
   });
@@ -89,7 +101,15 @@ test("a link restores the languages, filter, search and selected tile it names",
 
 test("an empty link shows the default view and writes nothing back", () => {
   const view = resolveView({}, languages, defaults);
-  expect(view).toEqual({ shown: defaults, status: null, search: "", selected: null });
+  expect(view).toEqual({
+    shown: defaults,
+    status: null,
+    search: "",
+    tags: "",
+    namespace: null,
+    openComments: false,
+    selected: null,
+  });
   expect(toSearch(view, defaults)).toEqual({});
   expect(resolveView({ langs: "xx" }, languages, defaults).shown).toEqual(defaults);
   expect(resolveView({ key: "k1", lang: "fr" }, languages, defaults).selected).toBeNull();
@@ -103,6 +123,19 @@ test("the list is filtered by status only in the languages shown, and searched e
     status: "review",
     languages: ["vi", "ja"],
   });
+  expect(boardQuery({ ...view, openComments: true })).toEqual({
+    comments: "open",
+    languages: ["vi", "ja"],
+  });
+});
+
+test("a link to a comment opens its thread, and the filter for open comments is kept", () => {
+  const link = { key: "k1", lang: "vi", thread: "c1", comments: "open" };
+  expect(readBoardSearch(link)).toEqual(link);
+  expect(readBoardSearch({ thread: "c1", comments: "all" })).toEqual({});
+  const view = resolveView({ comments: "open" }, languages, defaults);
+  expect(view.openComments).toBe(true);
+  expect(toSearch(view, defaults)).toEqual({ comments: "open" });
 });
 
 test("hiding a language keeps project order, keeps one language, and closes its tile", () => {
@@ -178,30 +211,30 @@ test("a changed tile replaces only its own row, and coverage moves one tile betw
 });
 
 test("a tile says where its text came from", () => {
-  expect(tileLabel(null)).toBe("Missing");
-  expect(tileLabel(tile({ text: "" }))).toBe("Missing");
-  expect(tileLabel(tile({ status: "approved", origin: "ai" }))).toBe("Approved");
-  expect(tileLabel(tile({ stale: true, origin: "ai" }))).toBe("Source changed");
-  expect(tileLabel(tile({ origin: "ai" }))).toBe("AI draft");
-  expect(tileLabel(tile({ origin: "import" }))).toBe("Imported");
-  expect(tileLabel(tile())).toBe("Edited · Linh");
-  expect(tileLabel(tile({ updatedBy: null }))).toBe("To review");
-  expect(statusLine(null)).toBe("Not translated yet.");
-  expect(statusLine(tile({ status: "approved" }))).toBe("Approved by Linh Nguyen.");
-  expect(statusLine(tile({ stale: true }))).toContain("The source changed");
-  expect(statusLine(tile())).toBe("Edited by Linh Nguyen. Not approved yet.");
+  expect(tileLabel(t, null)).toBe("Missing");
+  expect(tileLabel(t, tile({ text: "" }))).toBe("Missing");
+  expect(tileLabel(t, tile({ status: "approved", origin: "ai" }))).toBe("Approved");
+  expect(tileLabel(t, tile({ stale: true, origin: "ai" }))).toBe("Source changed");
+  expect(tileLabel(t, tile({ origin: "ai" }))).toBe("AI draft");
+  expect(tileLabel(t, tile({ origin: "import" }))).toBe("Imported");
+  expect(tileLabel(t, tile())).toBe("Edited · Linh");
+  expect(tileLabel(t, tile({ updatedBy: null }))).toBe("To review");
+  expect(statusLine(t, null)).toBe("Not translated yet.");
+  expect(statusLine(t, tile({ status: "approved" }))).toBe("Approved by Linh Nguyen.");
+  expect(statusLine(t, tile({ stale: true }))).toContain("The source changed");
+  expect(statusLine(t, tile())).toBe("Edited by Linh Nguyen. Not approved yet.");
   expect(approvedCount(row("1", { vi: tile({ status: "approved" }), ja: tile() }))).toBe(1);
 });
 
 test("languages take a colour by their place in the project, and a name readers know", () => {
-  expect(languageColor(languages, "vi")).toBe("var(--color-language-1)");
-  expect(languageColor(languages, "fr")).toBe("var(--color-language-5)");
+  expect(languageTone(languages, "vi")).toBe(1);
+  expect(languageTone(languages, "fr")).toBe(5);
   expect(
-    languageColor(
+    languageTone(
       Array.from({ length: 10 }, (_, index) => `l${index}`),
       "l8",
     ),
-  ).toBe("var(--color-language-1)");
+  ).toBe(1);
   expect(languageName("vi")).toBe("Tiếng Việt");
   expect(languageName("pt-BR")).toBe("Português (BR)");
   expect(languageName("tlh")).toBe("tlh");
@@ -215,27 +248,27 @@ test("a long board is drawn only where it is visible", () => {
 
 test("the AI button offers the missing tiles of the given languages, up to one run and the month's limit", () => {
   const all = [coverage("vi", 3, 2, 6), coverage("ja", 2, 1, 6)];
-  expect(fillOffer(all, ["vi", "ja"], { tiles: 0, limit: null }, 500)).toEqual({
+  expect(fillOffer(t, all, ["vi", "ja"], { tiles: 0, limit: null }, 500)).toEqual({
     count: 4,
     blocked: null,
   });
-  expect(fillOffer(all, ["ja"], { tiles: 0, limit: null }, 500).count).toBe(3);
-  expect(fillOffer(all, ["vi", "ja"], { tiles: 0, limit: null }, 2).count).toBe(2);
-  expect(fillOffer(all, ["vi", "ja"], { tiles: 1997, limit: 2000 }, 500).count).toBe(3);
-  expect(fillOffer(all, ["vi", "ja"], { tiles: 2000, limit: 2000 }, 500)).toEqual({
+  expect(fillOffer(t, all, ["ja"], { tiles: 0, limit: null }, 500).count).toBe(3);
+  expect(fillOffer(t, all, ["vi", "ja"], { tiles: 0, limit: null }, 2).count).toBe(2);
+  expect(fillOffer(t, all, ["vi", "ja"], { tiles: 1997, limit: 2000 }, 500).count).toBe(3);
+  expect(fillOffer(t, all, ["vi", "ja"], { tiles: 2000, limit: 2000 }, 500)).toEqual({
     count: 0,
-    blocked: "This workspace has used all 2000 AI drafts for this month.",
+    blocked: "This workspace has used all 2000 AI drafts and readings for this month.",
   });
 });
 
 test("a finished AI run says how many drafts were added and how many tiles stayed missing", () => {
-  expect(fillSummary({ saved: 5, notSaved: 0 })).toBe("5 AI drafts added for review.");
-  expect(fillSummary({ saved: 1, notSaved: 0 })).toBe("1 AI draft added for review.");
-  expect(fillSummary({ saved: 4, notSaved: 1 })).toBe(
+  expect(fillSummary(t, { saved: 5, notSaved: 0 })).toBe("5 AI drafts added for review.");
+  expect(fillSummary(t, { saved: 1, notSaved: 0 })).toBe("1 AI draft added for review.");
+  expect(fillSummary(t, { saved: 4, notSaved: 1 })).toBe(
     "4 AI drafts added for review. 1 tile was not drafted; each one says why.",
   );
-  expect(fillSummary({ saved: 0, notSaved: 2 })).toBe(
+  expect(fillSummary(t, { saved: 0, notSaved: 2 })).toBe(
     "2 tiles were not drafted; each one says why.",
   );
-  expect(fillSummary({ saved: 0, notSaved: 0 })).toBe("Nothing was missing.");
+  expect(fillSummary(t, { saved: 0, notSaved: 0 })).toBe("Nothing was missing.");
 });

@@ -1,9 +1,11 @@
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { KEY_SCOPES, type KeyScope } from "../authz";
 import { runBatch } from "../db/batch";
-import { apiKey, apiKeyUsage } from "../db/schema";
+import { apiKey, apiKeyUsage, user } from "../db/schema";
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { hashToken, randomToken, sameInConstantTime } from "../secret-token";
+import type { Counted } from "./attempts";
 import type { Project } from "./projects";
 
 export const KEY_MARK = "tsr_";
@@ -16,13 +18,13 @@ export type ApiKey = {
   id: string;
   name: string;
   prefix: string;
+  scopes: KeyScope[];
+  createdBy: string | null;
   createdAt: number;
   lastUsedAt: number | null;
 };
 
-export type KeyOwner = { id: string; name: string; projectId: string };
-
-export type Counted = { allowed: true } | { allowed: false; retryAfterSeconds: number };
+export type KeyOwner = { id: string; name: string; projectId: string; scopes: KeyScope[] };
 
 const activeIn = (target: Project) =>
   and(eq(apiKey.projectId, target.id), isNull(apiKey.revokedAt));
@@ -33,10 +35,13 @@ export async function listApiKeys(db: Db, target: Project): Promise<ApiKey[]> {
       id: apiKey.id,
       name: apiKey.name,
       prefix: apiKey.prefix,
+      scopes: apiKey.scopes,
+      createdBy: user.name,
       createdAt: apiKey.createdAt,
       lastUsedAt: apiKey.lastUsedAt,
     })
     .from(apiKey)
+    .leftJoin(user, eq(user.id, apiKey.createdBy))
     .where(activeIn(target))
     .orderBy(desc(apiKey.createdAt), apiKey.id);
   return rows.map((row) => ({
@@ -49,28 +54,33 @@ export async function listApiKeys(db: Db, target: Project): Promise<ApiKey[]> {
 export async function createApiKey(
   db: Db,
   target: Project,
-  name: string,
+  input: { name: string; scopes: readonly KeyScope[] },
+  by: { id: string; name: string },
   now: Date,
 ): Promise<{ key: ApiKey; secret: string }> {
+  const { name } = input;
+  const scopes = KEY_SCOPES.filter((scope) => input.scopes.includes(scope));
+  if (scopes.length === 0) throw new Refusal(400, "refusal.keyScopes");
   const existing = await listApiKeys(db, target);
   if (existing.length >= MAX_KEYS_PER_PROJECT) {
-    throw new Refusal(
-      409,
-      `A project can have at most ${MAX_KEYS_PER_PROJECT} API keys. Revoke one you no longer use.`,
-    );
+    throw new Refusal(409, "refusal.tooManyKeys", { max: MAX_KEYS_PER_PROJECT });
   }
   if (existing.some((key) => key.name === name)) {
-    throw new Refusal(409, `This project already has an API key named ${name}.`);
+    throw new Refusal(409, "refusal.apiKeyExists", { name });
   }
   const secret = `${KEY_MARK}${randomToken()}`;
-  const key = { id: crypto.randomUUID(), name, prefix: secret.slice(0, SHOWN_LENGTH) };
+  const key = { id: crypto.randomUUID(), name, prefix: secret.slice(0, SHOWN_LENGTH), scopes };
   await db.insert(apiKey).values({
     ...key,
     projectId: target.id,
     hash: await hashToken(secret),
     createdAt: now,
+    createdBy: by.id,
   });
-  return { key: { ...key, createdAt: now.getTime(), lastUsedAt: null }, secret };
+  return {
+    key: { ...key, createdBy: by.name, createdAt: now.getTime(), lastUsedAt: null },
+    secret,
+  };
 }
 
 export async function revokeApiKey(
@@ -85,7 +95,7 @@ export async function revokeApiKey(
     .where(and(activeIn(target), eq(apiKey.id, keyId)))
     .returning({ id: apiKey.id });
   if (revoked.length === 0) {
-    throw new Refusal(404, "This API key does not exist in this project, or is already revoked.");
+    throw new Refusal(404, "refusal.apiKeyGone");
   }
 }
 
@@ -93,13 +103,19 @@ export async function findKeyOwner(db: Db, secret: string): Promise<KeyOwner | n
   if (!secret.startsWith(KEY_MARK)) return null;
   const hash = await hashToken(secret);
   const candidates = await db
-    .select({ id: apiKey.id, name: apiKey.name, projectId: apiKey.projectId, hash: apiKey.hash })
+    .select({
+      id: apiKey.id,
+      name: apiKey.name,
+      projectId: apiKey.projectId,
+      scopes: apiKey.scopes,
+      hash: apiKey.hash,
+    })
     .from(apiKey)
     .where(and(eq(apiKey.prefix, secret.slice(0, SHOWN_LENGTH)), isNull(apiKey.revokedAt)));
   const match = candidates.find((candidate) => sameInConstantTime(candidate.hash, hash));
-  return match === undefined
-    ? null
-    : { id: match.id, name: match.name, projectId: match.projectId };
+  if (match === undefined) return null;
+  const { hash: _hash, ...owner } = match;
+  return owner;
 }
 
 export async function countRequest(

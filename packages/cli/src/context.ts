@@ -1,7 +1,11 @@
 export type Context = {
   cwd: string;
+  home: string;
+  machine: string;
+  input: AsyncIterable<string>;
   env: Record<string, string | undefined>;
   fetch: typeof fetch;
+  sleep: (milliseconds: number) => Promise<void>;
   out: (line: string) => void;
   err: (line: string) => void;
 };

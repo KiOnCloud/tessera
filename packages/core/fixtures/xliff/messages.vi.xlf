@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="vi" datatype="plaintext" original="messages">
+    <body>
+      <!-- Checkout -->
+      <trans-unit id="checkout.title">
+        <source>Checkout</source>
+        <target state="translated">Thanh toán</target>
+        <note>Shown in the tab of the browser</note>
+      </trans-unit>
+      <trans-unit id="checkout.pay">
+        <source>Pay {amount} &amp; close</source>
+        <target state="final">Trả {amount} &amp; đóng</target>
+      </trans-unit>
+      <trans-unit id="checkout.help">
+        <source>Need help?</source>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

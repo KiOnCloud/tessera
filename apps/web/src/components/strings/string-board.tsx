@@ -2,9 +2,11 @@ import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { findMarks, type GlossaryTerm, type PlaceholderSyntax } from "@tessera/core/qa/index";
 import { type TileStatus, tileStatus } from "@tessera/core/status";
 import { type CSSProperties, memo, useRef } from "react";
+import { useText } from "~/hooks/use-text";
 import { useWhenVisible } from "~/hooks/use-when-visible";
 import type { StringRow } from "~/server/repo/strings";
-import { languageColor, matchesStatus, type TileRef, tileElementId, tileOf } from "./board-model";
+import { languageTone, matchesStatus, type TileRef, tileElementId, tileOf } from "./board-model";
+import { type BoardSelection, isSelected } from "./bulk-model";
 import type { FillMarks } from "./fill-model";
 import { languageName } from "./language-name";
 import { SourceCard } from "./source-card";
@@ -19,6 +21,8 @@ type RowsProps = {
   terms: readonly GlossaryTerm[];
   syntax: PlaceholderSyntax;
   fills: FillMarks;
+  picks: BoardSelection;
+  onToggle: ((keyId: string) => void) | null;
   onPick: (at: TileRef) => void;
 };
 
@@ -30,10 +34,11 @@ type StringBoardProps = RowsProps & {
   onMore: () => void;
 };
 
-type BoardRowProps = Omit<RowsProps, "rows" | "selected" | "fills"> & {
+type BoardRowProps = Omit<RowsProps, "rows" | "selected" | "fills" | "picks"> & {
   row: StringRow;
   fills: FillMarks[string] | undefined;
   selectedLang: string | null;
+  picked: boolean;
 };
 
 const STAGGERED_ROWS = 8;
@@ -42,9 +47,10 @@ const SERVER_VIEWPORT = { width: 1280, height: 900 };
 
 const BoardRow = memo(function BoardRow(props: BoardRowProps) {
   const { row, languages, shown, status, selectedLang, terms, syntax, fills, onPick } = props;
+  const marks = findMarks(row.sourceText, terms, syntax);
   return (
     <div className="board-row-inner">
-      <SourceCard row={row} marks={findMarks(row.sourceText, terms, syntax)} />
+      <SourceCard row={row} marks={marks} picked={props.picked} onToggle={props.onToggle} />
       {languages.map((lang) => {
         const tile = tileOf(row, lang);
         const at = { keyId: row.id, lang };
@@ -53,7 +59,8 @@ const BoardRow = memo(function BoardRow(props: BoardRowProps) {
             key={lang}
             className="board-cell"
             data-shown={shown.includes(lang)}
-            style={{ "--lang": languageColor(languages, lang) } as CSSProperties}
+            data-edge={shown.at(-1) === lang}
+            data-tone={languageTone(languages, lang)}
           >
             <TranslationTile
               id={tileElementId(at)}
@@ -62,6 +69,7 @@ const BoardRow = memo(function BoardRow(props: BoardRowProps) {
               tile={tile}
               fill={fills?.[lang] ?? null}
               syntax={syntax}
+              openThreads={row.openThreads[lang] ?? 0}
               selected={selectedLang === lang}
               dimmed={status !== null && tileStatus(tile) !== status}
               onPick={() => onPick(at)}
@@ -76,7 +84,7 @@ const BoardRow = memo(function BoardRow(props: BoardRowProps) {
 const selectedLangOf = (selected: TileRef | null, row: StringRow) =>
   selected !== null && selected.keyId === row.id ? selected.lang : null;
 
-function FlowRows({ rows, selected, fills, ...shared }: RowsProps) {
+function FlowRows({ rows, selected, fills, picks, ...shared }: RowsProps) {
   return rows.map((row, index) => (
     <div
       key={row.id}
@@ -89,6 +97,7 @@ function FlowRows({ rows, selected, fills, ...shared }: RowsProps) {
           row={row}
           selectedLang={selectedLangOf(selected, row)}
           fills={fills[row.id]}
+          picked={isSelected(picks, row.id)}
           {...shared}
         />
       </div>
@@ -96,7 +105,7 @@ function FlowRows({ rows, selected, fills, ...shared }: RowsProps) {
   ));
 }
 
-function VirtualRows({ rows, selected, fills, ...shared }: RowsProps) {
+function VirtualRows({ rows, selected, fills, picks, ...shared }: RowsProps) {
   const list = useRef<HTMLDivElement>(null);
   const visible = rows.filter((row) => matchesStatus(row, shared.status, shared.shown));
   const virtualizer = useWindowVirtualizer({
@@ -126,6 +135,7 @@ function VirtualRows({ rows, selected, fills, ...shared }: RowsProps) {
               row={row}
               selectedLang={selectedLangOf(selected, row)}
               fills={fills[row.id]}
+              picked={isSelected(picks, row.id)}
               {...shared}
             />
           </div>
@@ -136,6 +146,7 @@ function VirtualRows({ rows, selected, fills, ...shared }: RowsProps) {
 }
 
 export function StringBoard(props: StringBoardProps) {
+  const t = useText();
   const { virtual, pages, hasMore, loadingMore, onMore, ...rows } = props;
   const sentinel = useWhenVisible(onMore);
   const style = { "--shown": rows.shown.length } as CSSProperties;
@@ -144,7 +155,7 @@ export function StringBoard(props: StringBoardProps) {
     <div className="board-scroll">
       <div className="board" style={style}>
         <div className="board-head" aria-hidden="true">
-          <span className="board-head-source">Source</span>
+          <span className="board-head-source">{t("strings.source")}</span>
           {rows.languages.map((lang) => (
             <span key={lang} className="board-head-cell" data-shown={rows.shown.includes(lang)}>
               <span lang={lang}>{languageName(lang)}</span>
@@ -154,7 +165,7 @@ export function StringBoard(props: StringBoardProps) {
         {virtual ? <VirtualRows {...rows} /> : <FlowRows {...rows} />}
         {hasMore ? (
           <p key={pages} ref={sentinel} className="board-more" aria-live="polite">
-            {loadingMore ? "Loading more strings…" : ""}
+            {loadingMore ? t("strings.loadingMore") : ""}
           </p>
         ) : null}
       </div>

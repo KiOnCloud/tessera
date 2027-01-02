@@ -1,11 +1,15 @@
+import { languageTone } from "~/components/strings/board-model";
+import { useText } from "~/hooks/use-text";
+
 export function LanguageChips({ languages }: { languages: readonly string[] }) {
+  const t = useText();
   if (languages.length === 0) {
     return <span className="muted">—</span>;
   }
   return (
-    <ul className="chips" aria-label="Languages">
-      {languages.map((language, index) => (
-        <li key={language} className={`chip chip-${(index % 4) + 1}`}>
+    <ul className="chips" aria-label={t("common.languages")}>
+      {languages.map((language) => (
+        <li key={language} className="chip" data-tone={languageTone(languages, language)}>
           {language}
         </li>
       ))}

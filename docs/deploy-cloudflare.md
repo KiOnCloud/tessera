@@ -23,25 +23,46 @@ The steps are the same for `staging` and `production`; they are shown for
 1. Sign in: `pnpm exec wrangler login`.
 2. Create the database: `pnpm exec wrangler d1 create tessera-staging`. Put the
    `database_id` it prints into `env.staging.d1_databases` in `wrangler.jsonc`.
-3. In `env.staging.vars`, set `APP_URL` to the public address and `MAIL_FROM`
+3. Create the bucket for uploaded files:
+   `pnpm exec wrangler r2 bucket create tessera-staging-files`. Without it the
+   deploy fails. An installation from before file storage needs this once too.
+4. In `env.staging.vars`, set `APP_URL` to the public address and `MAIL_FROM`
    to the sender address. Keep `SIGNUP_MODE` at `invite`: open sign-up needs
    terms of use that the service does not have yet.
-4. Store the secrets. `BETTER_AUTH_SECRET` signs sessions and is required;
-   `ANTHROPIC_API_KEY` turns AI draft on.
+5. Store the secrets. `BETTER_AUTH_SECRET` signs sessions and is required;
+   `ANTHROPIC_API_KEY` turns AI draft on. `GOOGLE_CLIENT_ID` with
+   `GOOGLE_CLIENT_SECRET`, and `GITHUB_CLIENT_ID` with `GITHUB_CLIENT_SECRET`,
+   turn on signing in there; their callback address is
+   `<APP_URL>/api/auth/callback/google` or `.../github`.
 
    ```sh
    pnpm exec wrangler secret put BETTER_AUTH_SECRET --env staging
    pnpm exec wrangler secret put ANTHROPIC_API_KEY --env staging
    ```
 
-5. Set up email, described below.
-6. Deploy, described below. To serve the app on its own domain, add
+6. Set up email, described below.
+7. Deploy, described below. To serve the app on its own domain, add
    `"routes": [{ "pattern": "app.example.org", "custom_domain": true }]` to the
    environment before deploying.
 
 `AI_MONTHLY_CELL_LIMIT` in `vars` is how many AI drafts one workspace may
-request in a calendar month. While the service has no billing, this number is
-the only limit on what a workspace can spend on the Claude API key.
+request in a calendar month. Without [billing](billing.md) this
+number is the only limit on what a workspace can spend on the Claude API key.
+
+`FEATURES` in `vars` turns optional features on, as in
+[self-hosting](self-hosting.md#settings). Their keys, such as `OPENAI_API_KEY`, are
+secrets, and `AI_SECOND_MODELS`, `SITE_LINKS`, `STATUS_URL`, `GUIDE_MAIL_FROM` and `SUMMARY_TO` go into `vars`.
+The settings for [selling plans](billing.md) go there too, except `POLAR_ACCESS_TOKEN` and
+`POLAR_WEBHOOK_SECRET`, which are secrets. A cron trigger starts background work
+every minute, such as deleting a project in parts and sending webhooks again.
+
+A Worker cannot look up where a host name leads, so a webhook address is checked
+as it is written: private addresses and `http` are refused, and a public name
+that leads to a private address is not noticed.
+
+The `ratelimits` of `apps/web/wrangler.jsonc` stop one network that reads
+[public addresses](feature-map.md#publishing) too often. They need no set-up.
+Their `namespace_id` has to be a number that no other Worker of the account uses.
 
 ## Email
 
@@ -78,7 +99,8 @@ The script does four things in order and stops at the first failure:
 3. builds the Worker for that environment (`CLOUDFLARE_ENV=staging`);
 4. uploads it with `wrangler deploy`.
 
-The exported file contains everything users stored. The `backups` folder is
+The exported file contains everything users stored in the database; uploaded
+files stay in the R2 bucket and are not exported. The `backups` folder is
 ignored by git; keep the files somewhere private and never attach them to an
 issue or a workflow run. Deploying to production is always this command, run by
 a person: the release workflow builds the Docker image and does not deploy.

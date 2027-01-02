@@ -10,36 +10,113 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ConnectRouteImport } from './routes/connect'
+import { Route as DeviceRouteImport } from './routes/device'
+import { Route as EditRouteImport } from './routes/edit'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as StopEmailsRouteImport } from './routes/stop-emails'
+import { Route as DotwellKnownOauthAuthorizationServerRouteImport } from './routes/[.]well-known/oauth-authorization-server'
+import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAccountRouteImport } from './routes/_app/account'
+import { Route as AppPlanRouteImport } from './routes/_app/plan'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiPolarRouteImport } from './routes/api/polar'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as OauthAuthorizeRouteImport } from './routes/oauth/authorize'
+import { Route as OauthRegisterRouteImport } from './routes/oauth/register'
+import { Route as OauthRevokeRouteImport } from './routes/oauth/revoke'
+import { Route as OauthTokenRouteImport } from './routes/oauth/token'
 import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password.$token'
+import { Route as DotwellKnownOauthProtectedResourceMcpRouteImport } from './routes/[.]well-known/oauth-protected-resource.mcp'
+import { Route as AppNCommentIdRouteImport } from './routes/_app/n.$commentId'
 import { Route as AppPSlugRouteImport } from './routes/_app/p.$slug'
 import { Route as AppProjectsNewRouteImport } from './routes/_app/projects.new'
 import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiV1InboxRouteImport } from './routes/api/v1/inbox'
+import { Route as ApiV1OpenapiDotjsonRouteImport } from './routes/api/v1/openapi[.]json'
+import { Route as ApiV1ProjectsRouteImport } from './routes/api/v1/projects'
+import { Route as LiveAddressSplatRouteImport } from './routes/live.$address.$'
 import { Route as AppPSlugIndexRouteImport } from './routes/_app/p.$slug/index'
+import { Route as AppPSlugActivityRouteImport } from './routes/_app/p.$slug/activity'
+import { Route as AppPSlugChecksRouteImport } from './routes/_app/p.$slug/checks'
 import { Route as AppPSlugFilesRouteImport } from './routes/_app/p.$slug/files'
 import { Route as AppPSlugGlossaryRouteImport } from './routes/_app/p.$slug/glossary'
 import { Route as AppPSlugOverviewRouteImport } from './routes/_app/p.$slug/overview'
+import { Route as AppPSlugPublishingRouteImport } from './routes/_app/p.$slug/publishing'
 import { Route as AppPSlugSettingsRouteImport } from './routes/_app/p.$slug/settings'
 import { Route as AppPSlugStringsRouteImport } from './routes/_app/p.$slug/strings'
 import { Route as ApiPSlugExportRouteImport } from './routes/api/p.$slug.export'
+import { Route as ApiPSlugMemoryRouteImport } from './routes/api/p.$slug.memory'
+import { Route as ApiV1InboxReadRouteImport } from './routes/api/v1/inbox.read'
+import { Route as ApiV1LoginCollectRouteImport } from './routes/api/v1/login/collect'
+import { Route as ApiV1LoginEndRouteImport } from './routes/api/v1/login/end'
+import { Route as ApiV1LoginStartRouteImport } from './routes/api/v1/login/start'
+import { Route as ApiPSlugScreenshotsIdRouteImport } from './routes/api/p.$slug.screenshots.$id'
+import { Route as ApiV1ProjectsIdBulkRouteImport } from './routes/api/v1/projects.$id.bulk'
+import { Route as ApiV1ProjectsIdChecksRouteImport } from './routes/api/v1/projects.$id.checks'
+import { Route as ApiV1ProjectsIdCommentsRouteImport } from './routes/api/v1/projects.$id.comments'
+import { Route as ApiV1ProjectsIdEntriesRouteImport } from './routes/api/v1/projects.$id.entries'
 import { Route as ApiV1ProjectsIdExportRouteImport } from './routes/api/v1/projects.$id.export'
+import { Route as ApiV1ProjectsIdGlossaryRouteImport } from './routes/api/v1/projects.$id.glossary'
 import { Route as ApiV1ProjectsIdImportRouteImport } from './routes/api/v1/projects.$id.import'
+import { Route as ApiV1ProjectsIdKeysRouteImport } from './routes/api/v1/projects.$id.keys'
+import { Route as ApiV1ProjectsIdMemoryRouteImport } from './routes/api/v1/projects.$id.memory'
+import { Route as ApiV1ProjectsIdOperationsRouteImport } from './routes/api/v1/projects.$id.operations'
+import { Route as ApiV1ProjectsIdPublicationsRouteImport } from './routes/api/v1/projects.$id.publications'
 import { Route as ApiV1ProjectsIdStatusRouteImport } from './routes/api/v1/projects.$id.status'
+import { Route as ApiV1ProjectsIdTagsRouteImport } from './routes/api/v1/projects.$id.tags'
+import { Route as ApiV1ProjectsIdTrashRouteImport } from './routes/api/v1/projects.$id.trash'
+import { Route as ApiPSlugKeysKeyIdScreenshotsRouteImport } from './routes/api/p.$slug.keys.$keyId.screenshots'
+import { Route as ApiV1ProjectsIdChecksIgnoredRouteImport } from './routes/api/v1/projects.$id.checks.ignored'
+import { Route as ApiV1ProjectsIdChecksProofreadRouteImport } from './routes/api/v1/projects.$id.checks.proofread'
+import { Route as ApiV1ProjectsIdCommentsThreadIdRouteImport } from './routes/api/v1/projects.$id.comments.$threadId'
+import { Route as ApiV1ProjectsIdGlossaryTermIdRouteImport } from './routes/api/v1/projects.$id.glossary.$termId'
+import { Route as ApiV1ProjectsIdKeysKeyIdRouteImport } from './routes/api/v1/projects.$id.keys.$keyId'
+import { Route as ApiV1ProjectsIdScreenshotsScreenshotIdRouteImport } from './routes/api/v1/projects.$id.screenshots.$screenshotId'
+import { Route as ApiV1ProjectsIdTrashPurgeRouteImport } from './routes/api/v1/projects.$id.trash.purge'
+import { Route as ApiV1ProjectsIdTrashRestoreRouteImport } from './routes/api/v1/projects.$id.trash.restore'
+import { Route as ApiV1ProjectsIdKeysKeyIdScreenshotsRouteImport } from './routes/api/v1/projects.$id.keys.$keyId.screenshots'
+import { Route as ApiV1ProjectsIdOperationsOperationIdUndoRouteImport } from './routes/api/v1/projects.$id.operations.$operationId.undo'
+import { Route as ApiV1ProjectsIdPublicationsPublicationIdPublishRouteImport } from './routes/api/v1/projects.$id.publications.$publicationId.publish'
+import { Route as ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteImport } from './routes/api/v1/projects.$id.publications.$publicationId.versions'
+import { Route as ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteImport } from './routes/api/v1/projects.$id.keys.$keyId.translations.$lang'
+import { Route as ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRouteImport } from './routes/api/v1/projects.$id.keys.$keyId.translations.$lang.history'
+import { Route as ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRouteImport } from './routes/api/v1/projects.$id.keys.$keyId.translations.$lang.suggestions'
+import { Route as ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRouteImport } from './routes/api/v1/projects.$id.publications.$publicationId.versions.$version.live'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeviceRoute = DeviceRouteImport.update({
+  id: '/device',
+  path: '/device',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EditRoute = EditRouteImport.update({
+  id: '/edit',
+  path: '/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -52,9 +129,36 @@ const SignUpRoute = SignUpRouteImport.update({
   path: '/sign-up',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StopEmailsRoute = StopEmailsRouteImport.update({
+  id: '/stop-emails',
+  path: '/stop-emails',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotwellKnownOauthAuthorizationServerRoute =
+  DotwellKnownOauthAuthorizationServerRouteImport.update({
+    id: '/.well-known/oauth-authorization-server',
+    path: '/.well-known/oauth-authorization-server',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DotwellKnownOauthProtectedResourceRoute =
+  DotwellKnownOauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountRoute = AppAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlanRoute = AppPlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTeamRoute = AppTeamRouteImport.update({
@@ -67,15 +171,51 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPolarRoute = ApiPolarRouteImport.update({
+  id: '/api/polar',
+  path: '/api/polar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthAuthorizeRoute = OauthAuthorizeRouteImport.update({
+  id: '/oauth/authorize',
+  path: '/oauth/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthRegisterRoute = OauthRegisterRouteImport.update({
+  id: '/oauth/register',
+  path: '/oauth/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthRevokeRoute = OauthRevokeRouteImport.update({
+  id: '/oauth/revoke',
+  path: '/oauth/revoke',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthTokenRoute = OauthTokenRouteImport.update({
+  id: '/oauth/token',
+  path: '/oauth/token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordTokenRoute = ResetPasswordTokenRouteImport.update({
   id: '/reset-password/$token',
   path: '/reset-password/$token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DotwellKnownOauthProtectedResourceMcpRoute =
+  DotwellKnownOauthProtectedResourceMcpRouteImport.update({
+    id: '/mcp',
+    path: '/mcp',
+    getParentRoute: () => DotwellKnownOauthProtectedResourceRoute,
+  } as any)
+const AppNCommentIdRoute = AppNCommentIdRouteImport.update({
+  id: '/n/$commentId',
+  path: '/n/$commentId',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppPSlugRoute = AppPSlugRouteImport.update({
   id: '/p/$slug',
@@ -97,9 +237,39 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1InboxRoute = ApiV1InboxRouteImport.update({
+  id: '/api/v1/inbox',
+  path: '/api/v1/inbox',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1OpenapiDotjsonRoute = ApiV1OpenapiDotjsonRouteImport.update({
+  id: '/api/v1/openapi.json',
+  path: '/api/v1/openapi.json',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ProjectsRoute = ApiV1ProjectsRouteImport.update({
+  id: '/api/v1/projects',
+  path: '/api/v1/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveAddressSplatRoute = LiveAddressSplatRouteImport.update({
+  id: '/live/$address/$',
+  path: '/live/$address/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppPSlugIndexRoute = AppPSlugIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppPSlugRoute,
+} as any)
+const AppPSlugActivityRoute = AppPSlugActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => AppPSlugRoute,
+} as any)
+const AppPSlugChecksRoute = AppPSlugChecksRouteImport.update({
+  id: '/checks',
+  path: '/checks',
   getParentRoute: () => AppPSlugRoute,
 } as any)
 const AppPSlugFilesRoute = AppPSlugFilesRouteImport.update({
@@ -117,6 +287,11 @@ const AppPSlugOverviewRoute = AppPSlugOverviewRouteImport.update({
   path: '/overview',
   getParentRoute: () => AppPSlugRoute,
 } as any)
+const AppPSlugPublishingRoute = AppPSlugPublishingRouteImport.update({
+  id: '/publishing',
+  path: '/publishing',
+  getParentRoute: () => AppPSlugRoute,
+} as any)
 const AppPSlugSettingsRoute = AppPSlugSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -132,183 +307,736 @@ const ApiPSlugExportRoute = ApiPSlugExportRouteImport.update({
   path: '/api/p/$slug/export',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiV1ProjectsIdExportRoute = ApiV1ProjectsIdExportRouteImport.update({
-  id: '/api/v1/projects/$id/export',
-  path: '/api/v1/projects/$id/export',
+const ApiPSlugMemoryRoute = ApiPSlugMemoryRouteImport.update({
+  id: '/api/p/$slug/memory',
+  path: '/api/p/$slug/memory',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1InboxReadRoute = ApiV1InboxReadRouteImport.update({
+  id: '/read',
+  path: '/read',
+  getParentRoute: () => ApiV1InboxRoute,
+} as any)
+const ApiV1LoginCollectRoute = ApiV1LoginCollectRouteImport.update({
+  id: '/api/v1/login/collect',
+  path: '/api/v1/login/collect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1LoginEndRoute = ApiV1LoginEndRouteImport.update({
+  id: '/api/v1/login/end',
+  path: '/api/v1/login/end',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1LoginStartRoute = ApiV1LoginStartRouteImport.update({
+  id: '/api/v1/login/start',
+  path: '/api/v1/login/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPSlugScreenshotsIdRoute = ApiPSlugScreenshotsIdRouteImport.update({
+  id: '/api/p/$slug/screenshots/$id',
+  path: '/api/p/$slug/screenshots/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ProjectsIdBulkRoute = ApiV1ProjectsIdBulkRouteImport.update({
+  id: '/$id/bulk',
+  path: '/$id/bulk',
+  getParentRoute: () => ApiV1ProjectsRoute,
+} as any)
+const ApiV1ProjectsIdChecksRoute = ApiV1ProjectsIdChecksRouteImport.update({
+  id: '/$id/checks',
+  path: '/$id/checks',
+  getParentRoute: () => ApiV1ProjectsRoute,
+} as any)
+const ApiV1ProjectsIdCommentsRoute = ApiV1ProjectsIdCommentsRouteImport.update({
+  id: '/$id/comments',
+  path: '/$id/comments',
+  getParentRoute: () => ApiV1ProjectsRoute,
+} as any)
+const ApiV1ProjectsIdEntriesRoute = ApiV1ProjectsIdEntriesRouteImport.update({
+  id: '/$id/entries',
+  path: '/$id/entries',
+  getParentRoute: () => ApiV1ProjectsRoute,
+} as any)
+const ApiV1ProjectsIdExportRoute = ApiV1ProjectsIdExportRouteImport.update({
+  id: '/$id/export',
+  path: '/$id/export',
+  getParentRoute: () => ApiV1ProjectsRoute,
+} as any)
+const ApiV1ProjectsIdGlossaryRoute = ApiV1ProjectsIdGlossaryRouteImport.update({
+  id: '/$id/glossary',
+  path: '/$id/glossary',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
 const ApiV1ProjectsIdImportRoute = ApiV1ProjectsIdImportRouteImport.update({
-  id: '/api/v1/projects/$id/import',
-  path: '/api/v1/projects/$id/import',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id/import',
+  path: '/$id/import',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
+const ApiV1ProjectsIdKeysRoute = ApiV1ProjectsIdKeysRouteImport.update({
+  id: '/$id/keys',
+  path: '/$id/keys',
+  getParentRoute: () => ApiV1ProjectsRoute,
+} as any)
+const ApiV1ProjectsIdMemoryRoute = ApiV1ProjectsIdMemoryRouteImport.update({
+  id: '/$id/memory',
+  path: '/$id/memory',
+  getParentRoute: () => ApiV1ProjectsRoute,
+} as any)
+const ApiV1ProjectsIdOperationsRoute =
+  ApiV1ProjectsIdOperationsRouteImport.update({
+    id: '/$id/operations',
+    path: '/$id/operations',
+    getParentRoute: () => ApiV1ProjectsRoute,
+  } as any)
+const ApiV1ProjectsIdPublicationsRoute =
+  ApiV1ProjectsIdPublicationsRouteImport.update({
+    id: '/$id/publications',
+    path: '/$id/publications',
+    getParentRoute: () => ApiV1ProjectsRoute,
+  } as any)
 const ApiV1ProjectsIdStatusRoute = ApiV1ProjectsIdStatusRouteImport.update({
-  id: '/api/v1/projects/$id/status',
-  path: '/api/v1/projects/$id/status',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id/status',
+  path: '/$id/status',
+  getParentRoute: () => ApiV1ProjectsRoute,
 } as any)
+const ApiV1ProjectsIdTagsRoute = ApiV1ProjectsIdTagsRouteImport.update({
+  id: '/$id/tags',
+  path: '/$id/tags',
+  getParentRoute: () => ApiV1ProjectsRoute,
+} as any)
+const ApiV1ProjectsIdTrashRoute = ApiV1ProjectsIdTrashRouteImport.update({
+  id: '/$id/trash',
+  path: '/$id/trash',
+  getParentRoute: () => ApiV1ProjectsRoute,
+} as any)
+const ApiPSlugKeysKeyIdScreenshotsRoute =
+  ApiPSlugKeysKeyIdScreenshotsRouteImport.update({
+    id: '/api/p/$slug/keys/$keyId/screenshots',
+    path: '/api/p/$slug/keys/$keyId/screenshots',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1ProjectsIdChecksIgnoredRoute =
+  ApiV1ProjectsIdChecksIgnoredRouteImport.update({
+    id: '/ignored',
+    path: '/ignored',
+    getParentRoute: () => ApiV1ProjectsIdChecksRoute,
+  } as any)
+const ApiV1ProjectsIdChecksProofreadRoute =
+  ApiV1ProjectsIdChecksProofreadRouteImport.update({
+    id: '/proofread',
+    path: '/proofread',
+    getParentRoute: () => ApiV1ProjectsIdChecksRoute,
+  } as any)
+const ApiV1ProjectsIdCommentsThreadIdRoute =
+  ApiV1ProjectsIdCommentsThreadIdRouteImport.update({
+    id: '/$threadId',
+    path: '/$threadId',
+    getParentRoute: () => ApiV1ProjectsIdCommentsRoute,
+  } as any)
+const ApiV1ProjectsIdGlossaryTermIdRoute =
+  ApiV1ProjectsIdGlossaryTermIdRouteImport.update({
+    id: '/$termId',
+    path: '/$termId',
+    getParentRoute: () => ApiV1ProjectsIdGlossaryRoute,
+  } as any)
+const ApiV1ProjectsIdKeysKeyIdRoute =
+  ApiV1ProjectsIdKeysKeyIdRouteImport.update({
+    id: '/$keyId',
+    path: '/$keyId',
+    getParentRoute: () => ApiV1ProjectsIdKeysRoute,
+  } as any)
+const ApiV1ProjectsIdScreenshotsScreenshotIdRoute =
+  ApiV1ProjectsIdScreenshotsScreenshotIdRouteImport.update({
+    id: '/$id/screenshots/$screenshotId',
+    path: '/$id/screenshots/$screenshotId',
+    getParentRoute: () => ApiV1ProjectsRoute,
+  } as any)
+const ApiV1ProjectsIdTrashPurgeRoute =
+  ApiV1ProjectsIdTrashPurgeRouteImport.update({
+    id: '/purge',
+    path: '/purge',
+    getParentRoute: () => ApiV1ProjectsIdTrashRoute,
+  } as any)
+const ApiV1ProjectsIdTrashRestoreRoute =
+  ApiV1ProjectsIdTrashRestoreRouteImport.update({
+    id: '/restore',
+    path: '/restore',
+    getParentRoute: () => ApiV1ProjectsIdTrashRoute,
+  } as any)
+const ApiV1ProjectsIdKeysKeyIdScreenshotsRoute =
+  ApiV1ProjectsIdKeysKeyIdScreenshotsRouteImport.update({
+    id: '/screenshots',
+    path: '/screenshots',
+    getParentRoute: () => ApiV1ProjectsIdKeysKeyIdRoute,
+  } as any)
+const ApiV1ProjectsIdOperationsOperationIdUndoRoute =
+  ApiV1ProjectsIdOperationsOperationIdUndoRouteImport.update({
+    id: '/$operationId/undo',
+    path: '/$operationId/undo',
+    getParentRoute: () => ApiV1ProjectsIdOperationsRoute,
+  } as any)
+const ApiV1ProjectsIdPublicationsPublicationIdPublishRoute =
+  ApiV1ProjectsIdPublicationsPublicationIdPublishRouteImport.update({
+    id: '/$publicationId/publish',
+    path: '/$publicationId/publish',
+    getParentRoute: () => ApiV1ProjectsIdPublicationsRoute,
+  } as any)
+const ApiV1ProjectsIdPublicationsPublicationIdVersionsRoute =
+  ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteImport.update({
+    id: '/$publicationId/versions',
+    path: '/$publicationId/versions',
+    getParentRoute: () => ApiV1ProjectsIdPublicationsRoute,
+  } as any)
+const ApiV1ProjectsIdKeysKeyIdTranslationsLangRoute =
+  ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteImport.update({
+    id: '/translations/$lang',
+    path: '/translations/$lang',
+    getParentRoute: () => ApiV1ProjectsIdKeysKeyIdRoute,
+  } as any)
+const ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute =
+  ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRouteImport.update({
+    id: '/history',
+    path: '/history',
+    getParentRoute: () => ApiV1ProjectsIdKeysKeyIdTranslationsLangRoute,
+  } as any)
+const ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute =
+  ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRouteImport.update({
+    id: '/suggestions',
+    path: '/suggestions',
+    getParentRoute: () => ApiV1ProjectsIdKeysKeyIdTranslationsLangRoute,
+  } as any)
+const ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute =
+  ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRouteImport.update(
+    {
+      id: '/$version/live',
+      path: '/$version/live',
+      getParentRoute: () =>
+        ApiV1ProjectsIdPublicationsPublicationIdVersionsRoute,
+    } as any,
+  )
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/connect': typeof ConnectRoute
+  '/device': typeof DeviceRoute
+  '/edit': typeof EditRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/mcp': typeof McpRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/stop-emails': typeof StopEmailsRoute
+  '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/account': typeof AppAccountRoute
+  '/plan': typeof AppPlanRoute
   '/team': typeof AppTeamRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/polar': typeof ApiPolarRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/register': typeof OauthRegisterRoute
+  '/oauth/revoke': typeof OauthRevokeRoute
+  '/oauth/token': typeof OauthTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
+  '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
+  '/n/$commentId': typeof AppNCommentIdRoute
   '/p/$slug': typeof AppPSlugRouteWithChildren
   '/projects/new': typeof AppProjectsNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/inbox': typeof ApiV1InboxRouteWithChildren
+  '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/api/v1/projects': typeof ApiV1ProjectsRouteWithChildren
+  '/live/$address/$': typeof LiveAddressSplatRoute
+  '/p/$slug/activity': typeof AppPSlugActivityRoute
+  '/p/$slug/checks': typeof AppPSlugChecksRoute
   '/p/$slug/files': typeof AppPSlugFilesRoute
   '/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/p/$slug/overview': typeof AppPSlugOverviewRoute
+  '/p/$slug/publishing': typeof AppPSlugPublishingRoute
   '/p/$slug/settings': typeof AppPSlugSettingsRoute
   '/p/$slug/strings': typeof AppPSlugStringsRoute
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
+  '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
+  '/api/v1/inbox/read': typeof ApiV1InboxReadRoute
+  '/api/v1/login/collect': typeof ApiV1LoginCollectRoute
+  '/api/v1/login/end': typeof ApiV1LoginEndRoute
+  '/api/v1/login/start': typeof ApiV1LoginStartRoute
   '/p/$slug/': typeof AppPSlugIndexRoute
+  '/api/p/$slug/screenshots/$id': typeof ApiPSlugScreenshotsIdRoute
+  '/api/v1/projects/$id/bulk': typeof ApiV1ProjectsIdBulkRoute
+  '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRouteWithChildren
+  '/api/v1/projects/$id/comments': typeof ApiV1ProjectsIdCommentsRouteWithChildren
+  '/api/v1/projects/$id/entries': typeof ApiV1ProjectsIdEntriesRoute
   '/api/v1/projects/$id/export': typeof ApiV1ProjectsIdExportRoute
+  '/api/v1/projects/$id/glossary': typeof ApiV1ProjectsIdGlossaryRouteWithChildren
   '/api/v1/projects/$id/import': typeof ApiV1ProjectsIdImportRoute
+  '/api/v1/projects/$id/keys': typeof ApiV1ProjectsIdKeysRouteWithChildren
+  '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
+  '/api/v1/projects/$id/operations': typeof ApiV1ProjectsIdOperationsRouteWithChildren
+  '/api/v1/projects/$id/publications': typeof ApiV1ProjectsIdPublicationsRouteWithChildren
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
+  '/api/v1/projects/$id/tags': typeof ApiV1ProjectsIdTagsRoute
+  '/api/v1/projects/$id/trash': typeof ApiV1ProjectsIdTrashRouteWithChildren
+  '/api/p/$slug/keys/$keyId/screenshots': typeof ApiPSlugKeysKeyIdScreenshotsRoute
+  '/api/v1/projects/$id/checks/ignored': typeof ApiV1ProjectsIdChecksIgnoredRoute
+  '/api/v1/projects/$id/checks/proofread': typeof ApiV1ProjectsIdChecksProofreadRoute
+  '/api/v1/projects/$id/comments/$threadId': typeof ApiV1ProjectsIdCommentsThreadIdRoute
+  '/api/v1/projects/$id/glossary/$termId': typeof ApiV1ProjectsIdGlossaryTermIdRoute
+  '/api/v1/projects/$id/keys/$keyId': typeof ApiV1ProjectsIdKeysKeyIdRouteWithChildren
+  '/api/v1/projects/$id/screenshots/$screenshotId': typeof ApiV1ProjectsIdScreenshotsScreenshotIdRoute
+  '/api/v1/projects/$id/trash/purge': typeof ApiV1ProjectsIdTrashPurgeRoute
+  '/api/v1/projects/$id/trash/restore': typeof ApiV1ProjectsIdTrashRestoreRoute
+  '/api/v1/projects/$id/keys/$keyId/screenshots': typeof ApiV1ProjectsIdKeysKeyIdScreenshotsRoute
+  '/api/v1/projects/$id/operations/$operationId/undo': typeof ApiV1ProjectsIdOperationsOperationIdUndoRoute
+  '/api/v1/projects/$id/publications/$publicationId/publish': typeof ApiV1ProjectsIdPublicationsPublicationIdPublishRoute
+  '/api/v1/projects/$id/publications/$publicationId/versions': typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteWithChildren
+  '/api/v1/projects/$id/keys/$keyId/translations/$lang': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren
+  '/api/v1/projects/$id/keys/$keyId/translations/$lang/history': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute
+  '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute
+  '/api/v1/projects/$id/publications/$publicationId/versions/$version/live': typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute
 }
 export interface FileRoutesByTo {
+  '/connect': typeof ConnectRoute
+  '/device': typeof DeviceRoute
+  '/edit': typeof EditRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/mcp': typeof McpRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/stop-emails': typeof StopEmailsRoute
+  '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/account': typeof AppAccountRoute
+  '/plan': typeof AppPlanRoute
   '/team': typeof AppTeamRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/polar': typeof ApiPolarRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/register': typeof OauthRegisterRoute
+  '/oauth/revoke': typeof OauthRevokeRoute
+  '/oauth/token': typeof OauthTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/': typeof AppIndexRoute
+  '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
+  '/n/$commentId': typeof AppNCommentIdRoute
   '/projects/new': typeof AppProjectsNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/inbox': typeof ApiV1InboxRouteWithChildren
+  '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/api/v1/projects': typeof ApiV1ProjectsRouteWithChildren
+  '/live/$address/$': typeof LiveAddressSplatRoute
+  '/p/$slug/activity': typeof AppPSlugActivityRoute
+  '/p/$slug/checks': typeof AppPSlugChecksRoute
   '/p/$slug/files': typeof AppPSlugFilesRoute
   '/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/p/$slug/overview': typeof AppPSlugOverviewRoute
+  '/p/$slug/publishing': typeof AppPSlugPublishingRoute
   '/p/$slug/settings': typeof AppPSlugSettingsRoute
   '/p/$slug/strings': typeof AppPSlugStringsRoute
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
+  '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
+  '/api/v1/inbox/read': typeof ApiV1InboxReadRoute
+  '/api/v1/login/collect': typeof ApiV1LoginCollectRoute
+  '/api/v1/login/end': typeof ApiV1LoginEndRoute
+  '/api/v1/login/start': typeof ApiV1LoginStartRoute
   '/p/$slug': typeof AppPSlugIndexRoute
+  '/api/p/$slug/screenshots/$id': typeof ApiPSlugScreenshotsIdRoute
+  '/api/v1/projects/$id/bulk': typeof ApiV1ProjectsIdBulkRoute
+  '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRouteWithChildren
+  '/api/v1/projects/$id/comments': typeof ApiV1ProjectsIdCommentsRouteWithChildren
+  '/api/v1/projects/$id/entries': typeof ApiV1ProjectsIdEntriesRoute
   '/api/v1/projects/$id/export': typeof ApiV1ProjectsIdExportRoute
+  '/api/v1/projects/$id/glossary': typeof ApiV1ProjectsIdGlossaryRouteWithChildren
   '/api/v1/projects/$id/import': typeof ApiV1ProjectsIdImportRoute
+  '/api/v1/projects/$id/keys': typeof ApiV1ProjectsIdKeysRouteWithChildren
+  '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
+  '/api/v1/projects/$id/operations': typeof ApiV1ProjectsIdOperationsRouteWithChildren
+  '/api/v1/projects/$id/publications': typeof ApiV1ProjectsIdPublicationsRouteWithChildren
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
+  '/api/v1/projects/$id/tags': typeof ApiV1ProjectsIdTagsRoute
+  '/api/v1/projects/$id/trash': typeof ApiV1ProjectsIdTrashRouteWithChildren
+  '/api/p/$slug/keys/$keyId/screenshots': typeof ApiPSlugKeysKeyIdScreenshotsRoute
+  '/api/v1/projects/$id/checks/ignored': typeof ApiV1ProjectsIdChecksIgnoredRoute
+  '/api/v1/projects/$id/checks/proofread': typeof ApiV1ProjectsIdChecksProofreadRoute
+  '/api/v1/projects/$id/comments/$threadId': typeof ApiV1ProjectsIdCommentsThreadIdRoute
+  '/api/v1/projects/$id/glossary/$termId': typeof ApiV1ProjectsIdGlossaryTermIdRoute
+  '/api/v1/projects/$id/keys/$keyId': typeof ApiV1ProjectsIdKeysKeyIdRouteWithChildren
+  '/api/v1/projects/$id/screenshots/$screenshotId': typeof ApiV1ProjectsIdScreenshotsScreenshotIdRoute
+  '/api/v1/projects/$id/trash/purge': typeof ApiV1ProjectsIdTrashPurgeRoute
+  '/api/v1/projects/$id/trash/restore': typeof ApiV1ProjectsIdTrashRestoreRoute
+  '/api/v1/projects/$id/keys/$keyId/screenshots': typeof ApiV1ProjectsIdKeysKeyIdScreenshotsRoute
+  '/api/v1/projects/$id/operations/$operationId/undo': typeof ApiV1ProjectsIdOperationsOperationIdUndoRoute
+  '/api/v1/projects/$id/publications/$publicationId/publish': typeof ApiV1ProjectsIdPublicationsPublicationIdPublishRoute
+  '/api/v1/projects/$id/publications/$publicationId/versions': typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteWithChildren
+  '/api/v1/projects/$id/keys/$keyId/translations/$lang': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren
+  '/api/v1/projects/$id/keys/$keyId/translations/$lang/history': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute
+  '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute
+  '/api/v1/projects/$id/publications/$publicationId/versions/$version/live': typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/connect': typeof ConnectRoute
+  '/device': typeof DeviceRoute
+  '/edit': typeof EditRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/mcp': typeof McpRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/stop-emails': typeof StopEmailsRoute
+  '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/_app/account': typeof AppAccountRoute
+  '/_app/plan': typeof AppPlanRoute
   '/_app/team': typeof AppTeamRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/polar': typeof ApiPolarRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/register': typeof OauthRegisterRoute
+  '/oauth/revoke': typeof OauthRevokeRoute
+  '/oauth/token': typeof OauthTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
+  '/_app/n/$commentId': typeof AppNCommentIdRoute
   '/_app/p/$slug': typeof AppPSlugRouteWithChildren
   '/_app/projects/new': typeof AppProjectsNewRoute
   '/_app/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/inbox': typeof ApiV1InboxRouteWithChildren
+  '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/api/v1/projects': typeof ApiV1ProjectsRouteWithChildren
+  '/live/$address/$': typeof LiveAddressSplatRoute
+  '/_app/p/$slug/activity': typeof AppPSlugActivityRoute
+  '/_app/p/$slug/checks': typeof AppPSlugChecksRoute
   '/_app/p/$slug/files': typeof AppPSlugFilesRoute
   '/_app/p/$slug/glossary': typeof AppPSlugGlossaryRoute
   '/_app/p/$slug/overview': typeof AppPSlugOverviewRoute
+  '/_app/p/$slug/publishing': typeof AppPSlugPublishingRoute
   '/_app/p/$slug/settings': typeof AppPSlugSettingsRoute
   '/_app/p/$slug/strings': typeof AppPSlugStringsRoute
   '/api/p/$slug/export': typeof ApiPSlugExportRoute
+  '/api/p/$slug/memory': typeof ApiPSlugMemoryRoute
+  '/api/v1/inbox/read': typeof ApiV1InboxReadRoute
+  '/api/v1/login/collect': typeof ApiV1LoginCollectRoute
+  '/api/v1/login/end': typeof ApiV1LoginEndRoute
+  '/api/v1/login/start': typeof ApiV1LoginStartRoute
   '/_app/p/$slug/': typeof AppPSlugIndexRoute
+  '/api/p/$slug/screenshots/$id': typeof ApiPSlugScreenshotsIdRoute
+  '/api/v1/projects/$id/bulk': typeof ApiV1ProjectsIdBulkRoute
+  '/api/v1/projects/$id/checks': typeof ApiV1ProjectsIdChecksRouteWithChildren
+  '/api/v1/projects/$id/comments': typeof ApiV1ProjectsIdCommentsRouteWithChildren
+  '/api/v1/projects/$id/entries': typeof ApiV1ProjectsIdEntriesRoute
   '/api/v1/projects/$id/export': typeof ApiV1ProjectsIdExportRoute
+  '/api/v1/projects/$id/glossary': typeof ApiV1ProjectsIdGlossaryRouteWithChildren
   '/api/v1/projects/$id/import': typeof ApiV1ProjectsIdImportRoute
+  '/api/v1/projects/$id/keys': typeof ApiV1ProjectsIdKeysRouteWithChildren
+  '/api/v1/projects/$id/memory': typeof ApiV1ProjectsIdMemoryRoute
+  '/api/v1/projects/$id/operations': typeof ApiV1ProjectsIdOperationsRouteWithChildren
+  '/api/v1/projects/$id/publications': typeof ApiV1ProjectsIdPublicationsRouteWithChildren
   '/api/v1/projects/$id/status': typeof ApiV1ProjectsIdStatusRoute
+  '/api/v1/projects/$id/tags': typeof ApiV1ProjectsIdTagsRoute
+  '/api/v1/projects/$id/trash': typeof ApiV1ProjectsIdTrashRouteWithChildren
+  '/api/p/$slug/keys/$keyId/screenshots': typeof ApiPSlugKeysKeyIdScreenshotsRoute
+  '/api/v1/projects/$id/checks/ignored': typeof ApiV1ProjectsIdChecksIgnoredRoute
+  '/api/v1/projects/$id/checks/proofread': typeof ApiV1ProjectsIdChecksProofreadRoute
+  '/api/v1/projects/$id/comments/$threadId': typeof ApiV1ProjectsIdCommentsThreadIdRoute
+  '/api/v1/projects/$id/glossary/$termId': typeof ApiV1ProjectsIdGlossaryTermIdRoute
+  '/api/v1/projects/$id/keys/$keyId': typeof ApiV1ProjectsIdKeysKeyIdRouteWithChildren
+  '/api/v1/projects/$id/screenshots/$screenshotId': typeof ApiV1ProjectsIdScreenshotsScreenshotIdRoute
+  '/api/v1/projects/$id/trash/purge': typeof ApiV1ProjectsIdTrashPurgeRoute
+  '/api/v1/projects/$id/trash/restore': typeof ApiV1ProjectsIdTrashRestoreRoute
+  '/api/v1/projects/$id/keys/$keyId/screenshots': typeof ApiV1ProjectsIdKeysKeyIdScreenshotsRoute
+  '/api/v1/projects/$id/operations/$operationId/undo': typeof ApiV1ProjectsIdOperationsOperationIdUndoRoute
+  '/api/v1/projects/$id/publications/$publicationId/publish': typeof ApiV1ProjectsIdPublicationsPublicationIdPublishRoute
+  '/api/v1/projects/$id/publications/$publicationId/versions': typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteWithChildren
+  '/api/v1/projects/$id/keys/$keyId/translations/$lang': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren
+  '/api/v1/projects/$id/keys/$keyId/translations/$lang/history': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute
+  '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions': typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute
+  '/api/v1/projects/$id/publications/$publicationId/versions/$version/live': typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/connect'
+    | '/device'
+    | '/edit'
     | '/forgot-password'
+    | '/mcp'
     | '/sign-in'
     | '/sign-up'
+    | '/stop-emails'
+    | '/.well-known/oauth-authorization-server'
+    | '/.well-known/oauth-protected-resource'
+    | '/account'
+    | '/plan'
     | '/team'
     | '/api/health'
+    | '/api/polar'
     | '/invite/$token'
+    | '/oauth/authorize'
+    | '/oauth/register'
+    | '/oauth/revoke'
+    | '/oauth/token'
     | '/reset-password/$token'
+    | '/.well-known/oauth-protected-resource/mcp'
+    | '/n/$commentId'
     | '/p/$slug'
     | '/projects/new'
     | '/workspaces/new'
     | '/api/auth/$'
+    | '/api/v1/inbox'
+    | '/api/v1/openapi.json'
+    | '/api/v1/projects'
+    | '/live/$address/$'
+    | '/p/$slug/activity'
+    | '/p/$slug/checks'
     | '/p/$slug/files'
     | '/p/$slug/glossary'
     | '/p/$slug/overview'
+    | '/p/$slug/publishing'
     | '/p/$slug/settings'
     | '/p/$slug/strings'
     | '/api/p/$slug/export'
+    | '/api/p/$slug/memory'
+    | '/api/v1/inbox/read'
+    | '/api/v1/login/collect'
+    | '/api/v1/login/end'
+    | '/api/v1/login/start'
     | '/p/$slug/'
+    | '/api/p/$slug/screenshots/$id'
+    | '/api/v1/projects/$id/bulk'
+    | '/api/v1/projects/$id/checks'
+    | '/api/v1/projects/$id/comments'
+    | '/api/v1/projects/$id/entries'
     | '/api/v1/projects/$id/export'
+    | '/api/v1/projects/$id/glossary'
     | '/api/v1/projects/$id/import'
+    | '/api/v1/projects/$id/keys'
+    | '/api/v1/projects/$id/memory'
+    | '/api/v1/projects/$id/operations'
+    | '/api/v1/projects/$id/publications'
     | '/api/v1/projects/$id/status'
+    | '/api/v1/projects/$id/tags'
+    | '/api/v1/projects/$id/trash'
+    | '/api/p/$slug/keys/$keyId/screenshots'
+    | '/api/v1/projects/$id/checks/ignored'
+    | '/api/v1/projects/$id/checks/proofread'
+    | '/api/v1/projects/$id/comments/$threadId'
+    | '/api/v1/projects/$id/glossary/$termId'
+    | '/api/v1/projects/$id/keys/$keyId'
+    | '/api/v1/projects/$id/screenshots/$screenshotId'
+    | '/api/v1/projects/$id/trash/purge'
+    | '/api/v1/projects/$id/trash/restore'
+    | '/api/v1/projects/$id/keys/$keyId/screenshots'
+    | '/api/v1/projects/$id/operations/$operationId/undo'
+    | '/api/v1/projects/$id/publications/$publicationId/publish'
+    | '/api/v1/projects/$id/publications/$publicationId/versions'
+    | '/api/v1/projects/$id/keys/$keyId/translations/$lang'
+    | '/api/v1/projects/$id/keys/$keyId/translations/$lang/history'
+    | '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions'
+    | '/api/v1/projects/$id/publications/$publicationId/versions/$version/live'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/connect'
+    | '/device'
+    | '/edit'
     | '/forgot-password'
+    | '/mcp'
     | '/sign-in'
     | '/sign-up'
+    | '/stop-emails'
+    | '/.well-known/oauth-authorization-server'
+    | '/.well-known/oauth-protected-resource'
+    | '/account'
+    | '/plan'
     | '/team'
     | '/api/health'
+    | '/api/polar'
     | '/invite/$token'
+    | '/oauth/authorize'
+    | '/oauth/register'
+    | '/oauth/revoke'
+    | '/oauth/token'
     | '/reset-password/$token'
     | '/'
+    | '/.well-known/oauth-protected-resource/mcp'
+    | '/n/$commentId'
     | '/projects/new'
     | '/workspaces/new'
     | '/api/auth/$'
+    | '/api/v1/inbox'
+    | '/api/v1/openapi.json'
+    | '/api/v1/projects'
+    | '/live/$address/$'
+    | '/p/$slug/activity'
+    | '/p/$slug/checks'
     | '/p/$slug/files'
     | '/p/$slug/glossary'
     | '/p/$slug/overview'
+    | '/p/$slug/publishing'
     | '/p/$slug/settings'
     | '/p/$slug/strings'
     | '/api/p/$slug/export'
+    | '/api/p/$slug/memory'
+    | '/api/v1/inbox/read'
+    | '/api/v1/login/collect'
+    | '/api/v1/login/end'
+    | '/api/v1/login/start'
     | '/p/$slug'
+    | '/api/p/$slug/screenshots/$id'
+    | '/api/v1/projects/$id/bulk'
+    | '/api/v1/projects/$id/checks'
+    | '/api/v1/projects/$id/comments'
+    | '/api/v1/projects/$id/entries'
     | '/api/v1/projects/$id/export'
+    | '/api/v1/projects/$id/glossary'
     | '/api/v1/projects/$id/import'
+    | '/api/v1/projects/$id/keys'
+    | '/api/v1/projects/$id/memory'
+    | '/api/v1/projects/$id/operations'
+    | '/api/v1/projects/$id/publications'
     | '/api/v1/projects/$id/status'
+    | '/api/v1/projects/$id/tags'
+    | '/api/v1/projects/$id/trash'
+    | '/api/p/$slug/keys/$keyId/screenshots'
+    | '/api/v1/projects/$id/checks/ignored'
+    | '/api/v1/projects/$id/checks/proofread'
+    | '/api/v1/projects/$id/comments/$threadId'
+    | '/api/v1/projects/$id/glossary/$termId'
+    | '/api/v1/projects/$id/keys/$keyId'
+    | '/api/v1/projects/$id/screenshots/$screenshotId'
+    | '/api/v1/projects/$id/trash/purge'
+    | '/api/v1/projects/$id/trash/restore'
+    | '/api/v1/projects/$id/keys/$keyId/screenshots'
+    | '/api/v1/projects/$id/operations/$operationId/undo'
+    | '/api/v1/projects/$id/publications/$publicationId/publish'
+    | '/api/v1/projects/$id/publications/$publicationId/versions'
+    | '/api/v1/projects/$id/keys/$keyId/translations/$lang'
+    | '/api/v1/projects/$id/keys/$keyId/translations/$lang/history'
+    | '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions'
+    | '/api/v1/projects/$id/publications/$publicationId/versions/$version/live'
   id:
     | '__root__'
     | '/_app'
+    | '/connect'
+    | '/device'
+    | '/edit'
     | '/forgot-password'
+    | '/mcp'
     | '/sign-in'
     | '/sign-up'
+    | '/stop-emails'
+    | '/.well-known/oauth-authorization-server'
+    | '/.well-known/oauth-protected-resource'
+    | '/_app/account'
+    | '/_app/plan'
     | '/_app/team'
     | '/api/health'
+    | '/api/polar'
     | '/invite/$token'
+    | '/oauth/authorize'
+    | '/oauth/register'
+    | '/oauth/revoke'
+    | '/oauth/token'
     | '/reset-password/$token'
     | '/_app/'
+    | '/.well-known/oauth-protected-resource/mcp'
+    | '/_app/n/$commentId'
     | '/_app/p/$slug'
     | '/_app/projects/new'
     | '/_app/workspaces/new'
     | '/api/auth/$'
+    | '/api/v1/inbox'
+    | '/api/v1/openapi.json'
+    | '/api/v1/projects'
+    | '/live/$address/$'
+    | '/_app/p/$slug/activity'
+    | '/_app/p/$slug/checks'
     | '/_app/p/$slug/files'
     | '/_app/p/$slug/glossary'
     | '/_app/p/$slug/overview'
+    | '/_app/p/$slug/publishing'
     | '/_app/p/$slug/settings'
     | '/_app/p/$slug/strings'
     | '/api/p/$slug/export'
+    | '/api/p/$slug/memory'
+    | '/api/v1/inbox/read'
+    | '/api/v1/login/collect'
+    | '/api/v1/login/end'
+    | '/api/v1/login/start'
     | '/_app/p/$slug/'
+    | '/api/p/$slug/screenshots/$id'
+    | '/api/v1/projects/$id/bulk'
+    | '/api/v1/projects/$id/checks'
+    | '/api/v1/projects/$id/comments'
+    | '/api/v1/projects/$id/entries'
     | '/api/v1/projects/$id/export'
+    | '/api/v1/projects/$id/glossary'
     | '/api/v1/projects/$id/import'
+    | '/api/v1/projects/$id/keys'
+    | '/api/v1/projects/$id/memory'
+    | '/api/v1/projects/$id/operations'
+    | '/api/v1/projects/$id/publications'
     | '/api/v1/projects/$id/status'
+    | '/api/v1/projects/$id/tags'
+    | '/api/v1/projects/$id/trash'
+    | '/api/p/$slug/keys/$keyId/screenshots'
+    | '/api/v1/projects/$id/checks/ignored'
+    | '/api/v1/projects/$id/checks/proofread'
+    | '/api/v1/projects/$id/comments/$threadId'
+    | '/api/v1/projects/$id/glossary/$termId'
+    | '/api/v1/projects/$id/keys/$keyId'
+    | '/api/v1/projects/$id/screenshots/$screenshotId'
+    | '/api/v1/projects/$id/trash/purge'
+    | '/api/v1/projects/$id/trash/restore'
+    | '/api/v1/projects/$id/keys/$keyId/screenshots'
+    | '/api/v1/projects/$id/operations/$operationId/undo'
+    | '/api/v1/projects/$id/publications/$publicationId/publish'
+    | '/api/v1/projects/$id/publications/$publicationId/versions'
+    | '/api/v1/projects/$id/keys/$keyId/translations/$lang'
+    | '/api/v1/projects/$id/keys/$keyId/translations/$lang/history'
+    | '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions'
+    | '/api/v1/projects/$id/publications/$publicationId/versions/$version/live'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  ConnectRoute: typeof ConnectRoute
+  DeviceRoute: typeof DeviceRoute
+  EditRoute: typeof EditRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  McpRoute: typeof McpRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  StopEmailsRoute: typeof StopEmailsRoute
+  DotwellKnownOauthAuthorizationServerRoute: typeof DotwellKnownOauthAuthorizationServerRoute
+  DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiPolarRoute: typeof ApiPolarRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  OauthAuthorizeRoute: typeof OauthAuthorizeRoute
+  OauthRegisterRoute: typeof OauthRegisterRoute
+  OauthRevokeRoute: typeof OauthRevokeRoute
+  OauthTokenRoute: typeof OauthTokenRoute
   ResetPasswordTokenRoute: typeof ResetPasswordTokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiV1InboxRoute: typeof ApiV1InboxRouteWithChildren
+  ApiV1OpenapiDotjsonRoute: typeof ApiV1OpenapiDotjsonRoute
+  ApiV1ProjectsRoute: typeof ApiV1ProjectsRouteWithChildren
+  LiveAddressSplatRoute: typeof LiveAddressSplatRoute
   ApiPSlugExportRoute: typeof ApiPSlugExportRoute
-  ApiV1ProjectsIdExportRoute: typeof ApiV1ProjectsIdExportRoute
-  ApiV1ProjectsIdImportRoute: typeof ApiV1ProjectsIdImportRoute
-  ApiV1ProjectsIdStatusRoute: typeof ApiV1ProjectsIdStatusRoute
+  ApiPSlugMemoryRoute: typeof ApiPSlugMemoryRoute
+  ApiV1LoginCollectRoute: typeof ApiV1LoginCollectRoute
+  ApiV1LoginEndRoute: typeof ApiV1LoginEndRoute
+  ApiV1LoginStartRoute: typeof ApiV1LoginStartRoute
+  ApiPSlugScreenshotsIdRoute: typeof ApiPSlugScreenshotsIdRoute
+  ApiPSlugKeysKeyIdScreenshotsRoute: typeof ApiPSlugKeysKeyIdScreenshotsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -320,11 +1048,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/device': {
+      id: '/device'
+      path: '/device'
+      fullPath: '/device'
+      preLoaderRoute: typeof DeviceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/edit': {
+      id: '/edit'
+      path: '/edit'
+      fullPath: '/edit'
+      preLoaderRoute: typeof EditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/forgot-password': {
       id: '/forgot-password'
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -341,11 +1097,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stop-emails': {
+      id: '/stop-emails'
+      path: '/stop-emails'
+      fullPath: '/stop-emails'
+      preLoaderRoute: typeof StopEmailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-authorization-server': {
+      id: '/.well-known/oauth-authorization-server'
+      path: '/.well-known/oauth-authorization-server'
+      fullPath: '/.well-known/oauth-authorization-server'
+      preLoaderRoute: typeof DotwellKnownOauthAuthorizationServerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof DotwellKnownOauthProtectedResourceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/': {
       id: '/_app/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/account': {
+      id: '/_app/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/plan': {
+      id: '/_app/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof AppPlanRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/team': {
@@ -362,11 +1153,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/polar': {
+      id: '/api/polar'
+      path: '/api/polar'
+      fullPath: '/api/polar'
+      preLoaderRoute: typeof ApiPolarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/authorize': {
+      id: '/oauth/authorize'
+      path: '/oauth/authorize'
+      fullPath: '/oauth/authorize'
+      preLoaderRoute: typeof OauthAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/register': {
+      id: '/oauth/register'
+      path: '/oauth/register'
+      fullPath: '/oauth/register'
+      preLoaderRoute: typeof OauthRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/revoke': {
+      id: '/oauth/revoke'
+      path: '/oauth/revoke'
+      fullPath: '/oauth/revoke'
+      preLoaderRoute: typeof OauthRevokeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/token': {
+      id: '/oauth/token'
+      path: '/oauth/token'
+      fullPath: '/oauth/token'
+      preLoaderRoute: typeof OauthTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password/$token': {
@@ -375,6 +1201,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/reset-password/$token'
       preLoaderRoute: typeof ResetPasswordTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource/mcp': {
+      id: '/.well-known/oauth-protected-resource/mcp'
+      path: '/mcp'
+      fullPath: '/.well-known/oauth-protected-resource/mcp'
+      preLoaderRoute: typeof DotwellKnownOauthProtectedResourceMcpRouteImport
+      parentRoute: typeof DotwellKnownOauthProtectedResourceRoute
+    }
+    '/_app/n/$commentId': {
+      id: '/_app/n/$commentId'
+      path: '/n/$commentId'
+      fullPath: '/n/$commentId'
+      preLoaderRoute: typeof AppNCommentIdRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/p/$slug': {
       id: '/_app/p/$slug'
@@ -404,11 +1244,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/inbox': {
+      id: '/api/v1/inbox'
+      path: '/api/v1/inbox'
+      fullPath: '/api/v1/inbox'
+      preLoaderRoute: typeof ApiV1InboxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/openapi.json': {
+      id: '/api/v1/openapi.json'
+      path: '/api/v1/openapi.json'
+      fullPath: '/api/v1/openapi.json'
+      preLoaderRoute: typeof ApiV1OpenapiDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/projects': {
+      id: '/api/v1/projects'
+      path: '/api/v1/projects'
+      fullPath: '/api/v1/projects'
+      preLoaderRoute: typeof ApiV1ProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live/$address/$': {
+      id: '/live/$address/$'
+      path: '/live/$address/$'
+      fullPath: '/live/$address/$'
+      preLoaderRoute: typeof LiveAddressSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/p/$slug/': {
       id: '/_app/p/$slug/'
       path: '/'
       fullPath: '/p/$slug/'
       preLoaderRoute: typeof AppPSlugIndexRouteImport
+      parentRoute: typeof AppPSlugRoute
+    }
+    '/_app/p/$slug/activity': {
+      id: '/_app/p/$slug/activity'
+      path: '/activity'
+      fullPath: '/p/$slug/activity'
+      preLoaderRoute: typeof AppPSlugActivityRouteImport
+      parentRoute: typeof AppPSlugRoute
+    }
+    '/_app/p/$slug/checks': {
+      id: '/_app/p/$slug/checks'
+      path: '/checks'
+      fullPath: '/p/$slug/checks'
+      preLoaderRoute: typeof AppPSlugChecksRouteImport
       parentRoute: typeof AppPSlugRoute
     }
     '/_app/p/$slug/files': {
@@ -432,6 +1314,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPSlugOverviewRouteImport
       parentRoute: typeof AppPSlugRoute
     }
+    '/_app/p/$slug/publishing': {
+      id: '/_app/p/$slug/publishing'
+      path: '/publishing'
+      fullPath: '/p/$slug/publishing'
+      preLoaderRoute: typeof AppPSlugPublishingRouteImport
+      parentRoute: typeof AppPSlugRoute
+    }
     '/_app/p/$slug/settings': {
       id: '/_app/p/$slug/settings'
       path: '/settings'
@@ -453,43 +1342,287 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPSlugExportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/p/$slug/memory': {
+      id: '/api/p/$slug/memory'
+      path: '/api/p/$slug/memory'
+      fullPath: '/api/p/$slug/memory'
+      preLoaderRoute: typeof ApiPSlugMemoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/inbox/read': {
+      id: '/api/v1/inbox/read'
+      path: '/read'
+      fullPath: '/api/v1/inbox/read'
+      preLoaderRoute: typeof ApiV1InboxReadRouteImport
+      parentRoute: typeof ApiV1InboxRoute
+    }
+    '/api/v1/login/collect': {
+      id: '/api/v1/login/collect'
+      path: '/api/v1/login/collect'
+      fullPath: '/api/v1/login/collect'
+      preLoaderRoute: typeof ApiV1LoginCollectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/login/end': {
+      id: '/api/v1/login/end'
+      path: '/api/v1/login/end'
+      fullPath: '/api/v1/login/end'
+      preLoaderRoute: typeof ApiV1LoginEndRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/login/start': {
+      id: '/api/v1/login/start'
+      path: '/api/v1/login/start'
+      fullPath: '/api/v1/login/start'
+      preLoaderRoute: typeof ApiV1LoginStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/p/$slug/screenshots/$id': {
+      id: '/api/p/$slug/screenshots/$id'
+      path: '/api/p/$slug/screenshots/$id'
+      fullPath: '/api/p/$slug/screenshots/$id'
+      preLoaderRoute: typeof ApiPSlugScreenshotsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/projects/$id/bulk': {
+      id: '/api/v1/projects/$id/bulk'
+      path: '/$id/bulk'
+      fullPath: '/api/v1/projects/$id/bulk'
+      preLoaderRoute: typeof ApiV1ProjectsIdBulkRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
+    '/api/v1/projects/$id/checks': {
+      id: '/api/v1/projects/$id/checks'
+      path: '/$id/checks'
+      fullPath: '/api/v1/projects/$id/checks'
+      preLoaderRoute: typeof ApiV1ProjectsIdChecksRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
+    '/api/v1/projects/$id/comments': {
+      id: '/api/v1/projects/$id/comments'
+      path: '/$id/comments'
+      fullPath: '/api/v1/projects/$id/comments'
+      preLoaderRoute: typeof ApiV1ProjectsIdCommentsRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
+    '/api/v1/projects/$id/entries': {
+      id: '/api/v1/projects/$id/entries'
+      path: '/$id/entries'
+      fullPath: '/api/v1/projects/$id/entries'
+      preLoaderRoute: typeof ApiV1ProjectsIdEntriesRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
     '/api/v1/projects/$id/export': {
       id: '/api/v1/projects/$id/export'
-      path: '/api/v1/projects/$id/export'
+      path: '/$id/export'
       fullPath: '/api/v1/projects/$id/export'
       preLoaderRoute: typeof ApiV1ProjectsIdExportRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
+    '/api/v1/projects/$id/glossary': {
+      id: '/api/v1/projects/$id/glossary'
+      path: '/$id/glossary'
+      fullPath: '/api/v1/projects/$id/glossary'
+      preLoaderRoute: typeof ApiV1ProjectsIdGlossaryRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/import': {
       id: '/api/v1/projects/$id/import'
-      path: '/api/v1/projects/$id/import'
+      path: '/$id/import'
       fullPath: '/api/v1/projects/$id/import'
       preLoaderRoute: typeof ApiV1ProjectsIdImportRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
+    '/api/v1/projects/$id/keys': {
+      id: '/api/v1/projects/$id/keys'
+      path: '/$id/keys'
+      fullPath: '/api/v1/projects/$id/keys'
+      preLoaderRoute: typeof ApiV1ProjectsIdKeysRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
+    '/api/v1/projects/$id/memory': {
+      id: '/api/v1/projects/$id/memory'
+      path: '/$id/memory'
+      fullPath: '/api/v1/projects/$id/memory'
+      preLoaderRoute: typeof ApiV1ProjectsIdMemoryRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
+    '/api/v1/projects/$id/operations': {
+      id: '/api/v1/projects/$id/operations'
+      path: '/$id/operations'
+      fullPath: '/api/v1/projects/$id/operations'
+      preLoaderRoute: typeof ApiV1ProjectsIdOperationsRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
+    '/api/v1/projects/$id/publications': {
+      id: '/api/v1/projects/$id/publications'
+      path: '/$id/publications'
+      fullPath: '/api/v1/projects/$id/publications'
+      preLoaderRoute: typeof ApiV1ProjectsIdPublicationsRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
     }
     '/api/v1/projects/$id/status': {
       id: '/api/v1/projects/$id/status'
-      path: '/api/v1/projects/$id/status'
+      path: '/$id/status'
       fullPath: '/api/v1/projects/$id/status'
       preLoaderRoute: typeof ApiV1ProjectsIdStatusRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
+    '/api/v1/projects/$id/tags': {
+      id: '/api/v1/projects/$id/tags'
+      path: '/$id/tags'
+      fullPath: '/api/v1/projects/$id/tags'
+      preLoaderRoute: typeof ApiV1ProjectsIdTagsRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
+    '/api/v1/projects/$id/trash': {
+      id: '/api/v1/projects/$id/trash'
+      path: '/$id/trash'
+      fullPath: '/api/v1/projects/$id/trash'
+      preLoaderRoute: typeof ApiV1ProjectsIdTrashRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
+    '/api/p/$slug/keys/$keyId/screenshots': {
+      id: '/api/p/$slug/keys/$keyId/screenshots'
+      path: '/api/p/$slug/keys/$keyId/screenshots'
+      fullPath: '/api/p/$slug/keys/$keyId/screenshots'
+      preLoaderRoute: typeof ApiPSlugKeysKeyIdScreenshotsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/projects/$id/checks/ignored': {
+      id: '/api/v1/projects/$id/checks/ignored'
+      path: '/ignored'
+      fullPath: '/api/v1/projects/$id/checks/ignored'
+      preLoaderRoute: typeof ApiV1ProjectsIdChecksIgnoredRouteImport
+      parentRoute: typeof ApiV1ProjectsIdChecksRoute
+    }
+    '/api/v1/projects/$id/checks/proofread': {
+      id: '/api/v1/projects/$id/checks/proofread'
+      path: '/proofread'
+      fullPath: '/api/v1/projects/$id/checks/proofread'
+      preLoaderRoute: typeof ApiV1ProjectsIdChecksProofreadRouteImport
+      parentRoute: typeof ApiV1ProjectsIdChecksRoute
+    }
+    '/api/v1/projects/$id/comments/$threadId': {
+      id: '/api/v1/projects/$id/comments/$threadId'
+      path: '/$threadId'
+      fullPath: '/api/v1/projects/$id/comments/$threadId'
+      preLoaderRoute: typeof ApiV1ProjectsIdCommentsThreadIdRouteImport
+      parentRoute: typeof ApiV1ProjectsIdCommentsRoute
+    }
+    '/api/v1/projects/$id/glossary/$termId': {
+      id: '/api/v1/projects/$id/glossary/$termId'
+      path: '/$termId'
+      fullPath: '/api/v1/projects/$id/glossary/$termId'
+      preLoaderRoute: typeof ApiV1ProjectsIdGlossaryTermIdRouteImport
+      parentRoute: typeof ApiV1ProjectsIdGlossaryRoute
+    }
+    '/api/v1/projects/$id/keys/$keyId': {
+      id: '/api/v1/projects/$id/keys/$keyId'
+      path: '/$keyId'
+      fullPath: '/api/v1/projects/$id/keys/$keyId'
+      preLoaderRoute: typeof ApiV1ProjectsIdKeysKeyIdRouteImport
+      parentRoute: typeof ApiV1ProjectsIdKeysRoute
+    }
+    '/api/v1/projects/$id/screenshots/$screenshotId': {
+      id: '/api/v1/projects/$id/screenshots/$screenshotId'
+      path: '/$id/screenshots/$screenshotId'
+      fullPath: '/api/v1/projects/$id/screenshots/$screenshotId'
+      preLoaderRoute: typeof ApiV1ProjectsIdScreenshotsScreenshotIdRouteImport
+      parentRoute: typeof ApiV1ProjectsRoute
+    }
+    '/api/v1/projects/$id/trash/purge': {
+      id: '/api/v1/projects/$id/trash/purge'
+      path: '/purge'
+      fullPath: '/api/v1/projects/$id/trash/purge'
+      preLoaderRoute: typeof ApiV1ProjectsIdTrashPurgeRouteImport
+      parentRoute: typeof ApiV1ProjectsIdTrashRoute
+    }
+    '/api/v1/projects/$id/trash/restore': {
+      id: '/api/v1/projects/$id/trash/restore'
+      path: '/restore'
+      fullPath: '/api/v1/projects/$id/trash/restore'
+      preLoaderRoute: typeof ApiV1ProjectsIdTrashRestoreRouteImport
+      parentRoute: typeof ApiV1ProjectsIdTrashRoute
+    }
+    '/api/v1/projects/$id/keys/$keyId/screenshots': {
+      id: '/api/v1/projects/$id/keys/$keyId/screenshots'
+      path: '/screenshots'
+      fullPath: '/api/v1/projects/$id/keys/$keyId/screenshots'
+      preLoaderRoute: typeof ApiV1ProjectsIdKeysKeyIdScreenshotsRouteImport
+      parentRoute: typeof ApiV1ProjectsIdKeysKeyIdRoute
+    }
+    '/api/v1/projects/$id/operations/$operationId/undo': {
+      id: '/api/v1/projects/$id/operations/$operationId/undo'
+      path: '/$operationId/undo'
+      fullPath: '/api/v1/projects/$id/operations/$operationId/undo'
+      preLoaderRoute: typeof ApiV1ProjectsIdOperationsOperationIdUndoRouteImport
+      parentRoute: typeof ApiV1ProjectsIdOperationsRoute
+    }
+    '/api/v1/projects/$id/publications/$publicationId/publish': {
+      id: '/api/v1/projects/$id/publications/$publicationId/publish'
+      path: '/$publicationId/publish'
+      fullPath: '/api/v1/projects/$id/publications/$publicationId/publish'
+      preLoaderRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdPublishRouteImport
+      parentRoute: typeof ApiV1ProjectsIdPublicationsRoute
+    }
+    '/api/v1/projects/$id/publications/$publicationId/versions': {
+      id: '/api/v1/projects/$id/publications/$publicationId/versions'
+      path: '/$publicationId/versions'
+      fullPath: '/api/v1/projects/$id/publications/$publicationId/versions'
+      preLoaderRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteImport
+      parentRoute: typeof ApiV1ProjectsIdPublicationsRoute
+    }
+    '/api/v1/projects/$id/keys/$keyId/translations/$lang': {
+      id: '/api/v1/projects/$id/keys/$keyId/translations/$lang'
+      path: '/translations/$lang'
+      fullPath: '/api/v1/projects/$id/keys/$keyId/translations/$lang'
+      preLoaderRoute: typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteImport
+      parentRoute: typeof ApiV1ProjectsIdKeysKeyIdRoute
+    }
+    '/api/v1/projects/$id/keys/$keyId/translations/$lang/history': {
+      id: '/api/v1/projects/$id/keys/$keyId/translations/$lang/history'
+      path: '/history'
+      fullPath: '/api/v1/projects/$id/keys/$keyId/translations/$lang/history'
+      preLoaderRoute: typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRouteImport
+      parentRoute: typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRoute
+    }
+    '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions': {
+      id: '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions'
+      path: '/suggestions'
+      fullPath: '/api/v1/projects/$id/keys/$keyId/translations/$lang/suggestions'
+      preLoaderRoute: typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRouteImport
+      parentRoute: typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRoute
+    }
+    '/api/v1/projects/$id/publications/$publicationId/versions/$version/live': {
+      id: '/api/v1/projects/$id/publications/$publicationId/versions/$version/live'
+      path: '/$version/live'
+      fullPath: '/api/v1/projects/$id/publications/$publicationId/versions/$version/live'
+      preLoaderRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRouteImport
+      parentRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsRoute
     }
   }
 }
 
 interface AppPSlugRouteChildren {
+  AppPSlugActivityRoute: typeof AppPSlugActivityRoute
+  AppPSlugChecksRoute: typeof AppPSlugChecksRoute
   AppPSlugFilesRoute: typeof AppPSlugFilesRoute
   AppPSlugGlossaryRoute: typeof AppPSlugGlossaryRoute
   AppPSlugOverviewRoute: typeof AppPSlugOverviewRoute
+  AppPSlugPublishingRoute: typeof AppPSlugPublishingRoute
   AppPSlugSettingsRoute: typeof AppPSlugSettingsRoute
   AppPSlugStringsRoute: typeof AppPSlugStringsRoute
   AppPSlugIndexRoute: typeof AppPSlugIndexRoute
 }
 
 const AppPSlugRouteChildren: AppPSlugRouteChildren = {
+  AppPSlugActivityRoute: AppPSlugActivityRoute,
+  AppPSlugChecksRoute: AppPSlugChecksRoute,
   AppPSlugFilesRoute: AppPSlugFilesRoute,
   AppPSlugGlossaryRoute: AppPSlugGlossaryRoute,
   AppPSlugOverviewRoute: AppPSlugOverviewRoute,
+  AppPSlugPublishingRoute: AppPSlugPublishingRoute,
   AppPSlugSettingsRoute: AppPSlugSettingsRoute,
   AppPSlugStringsRoute: AppPSlugStringsRoute,
   AppPSlugIndexRoute: AppPSlugIndexRoute,
@@ -500,16 +1633,22 @@ const AppPSlugRouteWithChildren = AppPSlugRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppAccountRoute: typeof AppAccountRoute
+  AppPlanRoute: typeof AppPlanRoute
   AppTeamRoute: typeof AppTeamRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppNCommentIdRoute: typeof AppNCommentIdRoute
   AppPSlugRoute: typeof AppPSlugRouteWithChildren
   AppProjectsNewRoute: typeof AppProjectsNewRoute
   AppWorkspacesNewRoute: typeof AppWorkspacesNewRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAccountRoute: AppAccountRoute,
+  AppPlanRoute: AppPlanRoute,
   AppTeamRoute: AppTeamRoute,
   AppIndexRoute: AppIndexRoute,
+  AppNCommentIdRoute: AppNCommentIdRoute,
   AppPSlugRoute: AppPSlugRouteWithChildren,
   AppProjectsNewRoute: AppProjectsNewRoute,
   AppWorkspacesNewRoute: AppWorkspacesNewRoute,
@@ -517,29 +1656,271 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface DotwellKnownOauthProtectedResourceRouteChildren {
+  DotwellKnownOauthProtectedResourceMcpRoute: typeof DotwellKnownOauthProtectedResourceMcpRoute
+}
+
+const DotwellKnownOauthProtectedResourceRouteChildren: DotwellKnownOauthProtectedResourceRouteChildren =
+  {
+    DotwellKnownOauthProtectedResourceMcpRoute:
+      DotwellKnownOauthProtectedResourceMcpRoute,
+  }
+
+const DotwellKnownOauthProtectedResourceRouteWithChildren =
+  DotwellKnownOauthProtectedResourceRoute._addFileChildren(
+    DotwellKnownOauthProtectedResourceRouteChildren,
+  )
+
+interface ApiV1InboxRouteChildren {
+  ApiV1InboxReadRoute: typeof ApiV1InboxReadRoute
+}
+
+const ApiV1InboxRouteChildren: ApiV1InboxRouteChildren = {
+  ApiV1InboxReadRoute: ApiV1InboxReadRoute,
+}
+
+const ApiV1InboxRouteWithChildren = ApiV1InboxRoute._addFileChildren(
+  ApiV1InboxRouteChildren,
+)
+
+interface ApiV1ProjectsIdChecksRouteChildren {
+  ApiV1ProjectsIdChecksIgnoredRoute: typeof ApiV1ProjectsIdChecksIgnoredRoute
+  ApiV1ProjectsIdChecksProofreadRoute: typeof ApiV1ProjectsIdChecksProofreadRoute
+}
+
+const ApiV1ProjectsIdChecksRouteChildren: ApiV1ProjectsIdChecksRouteChildren = {
+  ApiV1ProjectsIdChecksIgnoredRoute: ApiV1ProjectsIdChecksIgnoredRoute,
+  ApiV1ProjectsIdChecksProofreadRoute: ApiV1ProjectsIdChecksProofreadRoute,
+}
+
+const ApiV1ProjectsIdChecksRouteWithChildren =
+  ApiV1ProjectsIdChecksRoute._addFileChildren(
+    ApiV1ProjectsIdChecksRouteChildren,
+  )
+
+interface ApiV1ProjectsIdCommentsRouteChildren {
+  ApiV1ProjectsIdCommentsThreadIdRoute: typeof ApiV1ProjectsIdCommentsThreadIdRoute
+}
+
+const ApiV1ProjectsIdCommentsRouteChildren: ApiV1ProjectsIdCommentsRouteChildren =
+  {
+    ApiV1ProjectsIdCommentsThreadIdRoute: ApiV1ProjectsIdCommentsThreadIdRoute,
+  }
+
+const ApiV1ProjectsIdCommentsRouteWithChildren =
+  ApiV1ProjectsIdCommentsRoute._addFileChildren(
+    ApiV1ProjectsIdCommentsRouteChildren,
+  )
+
+interface ApiV1ProjectsIdGlossaryRouteChildren {
+  ApiV1ProjectsIdGlossaryTermIdRoute: typeof ApiV1ProjectsIdGlossaryTermIdRoute
+}
+
+const ApiV1ProjectsIdGlossaryRouteChildren: ApiV1ProjectsIdGlossaryRouteChildren =
+  {
+    ApiV1ProjectsIdGlossaryTermIdRoute: ApiV1ProjectsIdGlossaryTermIdRoute,
+  }
+
+const ApiV1ProjectsIdGlossaryRouteWithChildren =
+  ApiV1ProjectsIdGlossaryRoute._addFileChildren(
+    ApiV1ProjectsIdGlossaryRouteChildren,
+  )
+
+interface ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteChildren {
+  ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute: typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute
+  ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute: typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute
+}
+
+const ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteChildren: ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteChildren =
+  {
+    ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute:
+      ApiV1ProjectsIdKeysKeyIdTranslationsLangHistoryRoute,
+    ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute:
+      ApiV1ProjectsIdKeysKeyIdTranslationsLangSuggestionsRoute,
+  }
+
+const ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren =
+  ApiV1ProjectsIdKeysKeyIdTranslationsLangRoute._addFileChildren(
+    ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteChildren,
+  )
+
+interface ApiV1ProjectsIdKeysKeyIdRouteChildren {
+  ApiV1ProjectsIdKeysKeyIdScreenshotsRoute: typeof ApiV1ProjectsIdKeysKeyIdScreenshotsRoute
+  ApiV1ProjectsIdKeysKeyIdTranslationsLangRoute: typeof ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren
+}
+
+const ApiV1ProjectsIdKeysKeyIdRouteChildren: ApiV1ProjectsIdKeysKeyIdRouteChildren =
+  {
+    ApiV1ProjectsIdKeysKeyIdScreenshotsRoute:
+      ApiV1ProjectsIdKeysKeyIdScreenshotsRoute,
+    ApiV1ProjectsIdKeysKeyIdTranslationsLangRoute:
+      ApiV1ProjectsIdKeysKeyIdTranslationsLangRouteWithChildren,
+  }
+
+const ApiV1ProjectsIdKeysKeyIdRouteWithChildren =
+  ApiV1ProjectsIdKeysKeyIdRoute._addFileChildren(
+    ApiV1ProjectsIdKeysKeyIdRouteChildren,
+  )
+
+interface ApiV1ProjectsIdKeysRouteChildren {
+  ApiV1ProjectsIdKeysKeyIdRoute: typeof ApiV1ProjectsIdKeysKeyIdRouteWithChildren
+}
+
+const ApiV1ProjectsIdKeysRouteChildren: ApiV1ProjectsIdKeysRouteChildren = {
+  ApiV1ProjectsIdKeysKeyIdRoute: ApiV1ProjectsIdKeysKeyIdRouteWithChildren,
+}
+
+const ApiV1ProjectsIdKeysRouteWithChildren =
+  ApiV1ProjectsIdKeysRoute._addFileChildren(ApiV1ProjectsIdKeysRouteChildren)
+
+interface ApiV1ProjectsIdOperationsRouteChildren {
+  ApiV1ProjectsIdOperationsOperationIdUndoRoute: typeof ApiV1ProjectsIdOperationsOperationIdUndoRoute
+}
+
+const ApiV1ProjectsIdOperationsRouteChildren: ApiV1ProjectsIdOperationsRouteChildren =
+  {
+    ApiV1ProjectsIdOperationsOperationIdUndoRoute:
+      ApiV1ProjectsIdOperationsOperationIdUndoRoute,
+  }
+
+const ApiV1ProjectsIdOperationsRouteWithChildren =
+  ApiV1ProjectsIdOperationsRoute._addFileChildren(
+    ApiV1ProjectsIdOperationsRouteChildren,
+  )
+
+interface ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteChildren {
+  ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute
+}
+
+const ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteChildren: ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteChildren =
+  {
+    ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute:
+      ApiV1ProjectsIdPublicationsPublicationIdVersionsVersionLiveRoute,
+  }
+
+const ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteWithChildren =
+  ApiV1ProjectsIdPublicationsPublicationIdVersionsRoute._addFileChildren(
+    ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteChildren,
+  )
+
+interface ApiV1ProjectsIdPublicationsRouteChildren {
+  ApiV1ProjectsIdPublicationsPublicationIdPublishRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdPublishRoute
+  ApiV1ProjectsIdPublicationsPublicationIdVersionsRoute: typeof ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteWithChildren
+}
+
+const ApiV1ProjectsIdPublicationsRouteChildren: ApiV1ProjectsIdPublicationsRouteChildren =
+  {
+    ApiV1ProjectsIdPublicationsPublicationIdPublishRoute:
+      ApiV1ProjectsIdPublicationsPublicationIdPublishRoute,
+    ApiV1ProjectsIdPublicationsPublicationIdVersionsRoute:
+      ApiV1ProjectsIdPublicationsPublicationIdVersionsRouteWithChildren,
+  }
+
+const ApiV1ProjectsIdPublicationsRouteWithChildren =
+  ApiV1ProjectsIdPublicationsRoute._addFileChildren(
+    ApiV1ProjectsIdPublicationsRouteChildren,
+  )
+
+interface ApiV1ProjectsIdTrashRouteChildren {
+  ApiV1ProjectsIdTrashPurgeRoute: typeof ApiV1ProjectsIdTrashPurgeRoute
+  ApiV1ProjectsIdTrashRestoreRoute: typeof ApiV1ProjectsIdTrashRestoreRoute
+}
+
+const ApiV1ProjectsIdTrashRouteChildren: ApiV1ProjectsIdTrashRouteChildren = {
+  ApiV1ProjectsIdTrashPurgeRoute: ApiV1ProjectsIdTrashPurgeRoute,
+  ApiV1ProjectsIdTrashRestoreRoute: ApiV1ProjectsIdTrashRestoreRoute,
+}
+
+const ApiV1ProjectsIdTrashRouteWithChildren =
+  ApiV1ProjectsIdTrashRoute._addFileChildren(ApiV1ProjectsIdTrashRouteChildren)
+
+interface ApiV1ProjectsRouteChildren {
+  ApiV1ProjectsIdBulkRoute: typeof ApiV1ProjectsIdBulkRoute
+  ApiV1ProjectsIdChecksRoute: typeof ApiV1ProjectsIdChecksRouteWithChildren
+  ApiV1ProjectsIdCommentsRoute: typeof ApiV1ProjectsIdCommentsRouteWithChildren
+  ApiV1ProjectsIdEntriesRoute: typeof ApiV1ProjectsIdEntriesRoute
+  ApiV1ProjectsIdExportRoute: typeof ApiV1ProjectsIdExportRoute
+  ApiV1ProjectsIdGlossaryRoute: typeof ApiV1ProjectsIdGlossaryRouteWithChildren
+  ApiV1ProjectsIdImportRoute: typeof ApiV1ProjectsIdImportRoute
+  ApiV1ProjectsIdKeysRoute: typeof ApiV1ProjectsIdKeysRouteWithChildren
+  ApiV1ProjectsIdMemoryRoute: typeof ApiV1ProjectsIdMemoryRoute
+  ApiV1ProjectsIdOperationsRoute: typeof ApiV1ProjectsIdOperationsRouteWithChildren
+  ApiV1ProjectsIdPublicationsRoute: typeof ApiV1ProjectsIdPublicationsRouteWithChildren
+  ApiV1ProjectsIdStatusRoute: typeof ApiV1ProjectsIdStatusRoute
+  ApiV1ProjectsIdTagsRoute: typeof ApiV1ProjectsIdTagsRoute
+  ApiV1ProjectsIdTrashRoute: typeof ApiV1ProjectsIdTrashRouteWithChildren
+  ApiV1ProjectsIdScreenshotsScreenshotIdRoute: typeof ApiV1ProjectsIdScreenshotsScreenshotIdRoute
+}
+
+const ApiV1ProjectsRouteChildren: ApiV1ProjectsRouteChildren = {
+  ApiV1ProjectsIdBulkRoute: ApiV1ProjectsIdBulkRoute,
+  ApiV1ProjectsIdChecksRoute: ApiV1ProjectsIdChecksRouteWithChildren,
+  ApiV1ProjectsIdCommentsRoute: ApiV1ProjectsIdCommentsRouteWithChildren,
+  ApiV1ProjectsIdEntriesRoute: ApiV1ProjectsIdEntriesRoute,
+  ApiV1ProjectsIdExportRoute: ApiV1ProjectsIdExportRoute,
+  ApiV1ProjectsIdGlossaryRoute: ApiV1ProjectsIdGlossaryRouteWithChildren,
+  ApiV1ProjectsIdImportRoute: ApiV1ProjectsIdImportRoute,
+  ApiV1ProjectsIdKeysRoute: ApiV1ProjectsIdKeysRouteWithChildren,
+  ApiV1ProjectsIdMemoryRoute: ApiV1ProjectsIdMemoryRoute,
+  ApiV1ProjectsIdOperationsRoute: ApiV1ProjectsIdOperationsRouteWithChildren,
+  ApiV1ProjectsIdPublicationsRoute:
+    ApiV1ProjectsIdPublicationsRouteWithChildren,
+  ApiV1ProjectsIdStatusRoute: ApiV1ProjectsIdStatusRoute,
+  ApiV1ProjectsIdTagsRoute: ApiV1ProjectsIdTagsRoute,
+  ApiV1ProjectsIdTrashRoute: ApiV1ProjectsIdTrashRouteWithChildren,
+  ApiV1ProjectsIdScreenshotsScreenshotIdRoute:
+    ApiV1ProjectsIdScreenshotsScreenshotIdRoute,
+}
+
+const ApiV1ProjectsRouteWithChildren = ApiV1ProjectsRoute._addFileChildren(
+  ApiV1ProjectsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  ConnectRoute: ConnectRoute,
+  DeviceRoute: DeviceRoute,
+  EditRoute: EditRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  McpRoute: McpRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  StopEmailsRoute: StopEmailsRoute,
+  DotwellKnownOauthAuthorizationServerRoute:
+    DotwellKnownOauthAuthorizationServerRoute,
+  DotwellKnownOauthProtectedResourceRoute:
+    DotwellKnownOauthProtectedResourceRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
+  ApiPolarRoute: ApiPolarRoute,
   InviteTokenRoute: InviteTokenRoute,
+  OauthAuthorizeRoute: OauthAuthorizeRoute,
+  OauthRegisterRoute: OauthRegisterRoute,
+  OauthRevokeRoute: OauthRevokeRoute,
+  OauthTokenRoute: OauthTokenRoute,
   ResetPasswordTokenRoute: ResetPasswordTokenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiV1InboxRoute: ApiV1InboxRouteWithChildren,
+  ApiV1OpenapiDotjsonRoute: ApiV1OpenapiDotjsonRoute,
+  ApiV1ProjectsRoute: ApiV1ProjectsRouteWithChildren,
+  LiveAddressSplatRoute: LiveAddressSplatRoute,
   ApiPSlugExportRoute: ApiPSlugExportRoute,
-  ApiV1ProjectsIdExportRoute: ApiV1ProjectsIdExportRoute,
-  ApiV1ProjectsIdImportRoute: ApiV1ProjectsIdImportRoute,
-  ApiV1ProjectsIdStatusRoute: ApiV1ProjectsIdStatusRoute,
+  ApiPSlugMemoryRoute: ApiPSlugMemoryRoute,
+  ApiV1LoginCollectRoute: ApiV1LoginCollectRoute,
+  ApiV1LoginEndRoute: ApiV1LoginEndRoute,
+  ApiV1LoginStartRoute: ApiV1LoginStartRoute,
+  ApiPSlugScreenshotsIdRoute: ApiPSlugScreenshotsIdRoute,
+  ApiPSlugKeysKeyIdScreenshotsRoute: ApiPSlugKeysKeyIdScreenshotsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

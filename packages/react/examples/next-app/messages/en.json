@@ -1,0 +1,6 @@
+{
+  "shop.title": "Bus tickets",
+  "shop.pay": "Pay {amount, number, ::currency/EUR}",
+  "shop.seats": "{count, plural, one {# seat left} other {# seats left}}",
+  "shop.terms": "By paying you accept the <terms>terms</terms>."
+}

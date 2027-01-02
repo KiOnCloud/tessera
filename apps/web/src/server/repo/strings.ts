@@ -1,5 +1,7 @@
-import type { Coverage } from "@tessera/core/api";
-import { blockingErrors, runChecks, syntaxForFormat } from "@tessera/core/qa/index";
+import { type Coverage, KEYS_PER_PAGE } from "@tessera/core/api";
+import { nearKeys } from "@tessera/core/memory/near-keys";
+import { DEFAULT_NAMESPACE, nameInProject } from "@tessera/core/namespaces";
+import type { IgnoredFinding, Reading } from "@tessera/core/qa/index";
 import {
   type ApprovalRequest,
   approve,
@@ -7,40 +9,34 @@ import {
   type Origin,
   saveDraft,
   sourceChanged,
-  type TileStatus,
   type Transition,
   type TranslationStatus,
 } from "@tessera/core/status";
-import {
-  and,
-  type Column,
-  count,
-  desc,
-  eq,
-  exists,
-  gt,
-  inArray,
-  isNull,
-  ne,
-  notExists,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
-import { runBatch, type Statement } from "../db/batch";
+import type { KeyName, WebhookEvent } from "@tessera/core/webhooks";
+import { and, count, desc, eq, gt, inArray, isNull, lt, ne, notExists, sql } from "drizzle-orm";
+import { untranslated } from "~/i18n/text";
+import type { Statement } from "../db/batch";
 import { chunkRows } from "../db/chunk";
-import { project, stringKey, translation, translationEvent, user } from "../db/schema";
+import { rejectedDraft, stringKey, translation, translationEvent, user } from "../db/schema";
 import type { Db } from "../platform";
 import { Refusal } from "../refusal";
 import { hashSource } from "../source-hash";
+import { readChecker, readIgnored } from "./checks";
+import { countOpenThreads, type OpenThreads } from "./open-threads";
 import type { Project } from "./projects";
+import { readReadings } from "./readings";
+import { afterCursor, type Cursor, matchingKeys, type StringFilter } from "./string-filter";
+import { readTags } from "./tags";
+import { announce } from "./webhook-events";
+import { runTextBatch, SOURCE, type StoredText } from "./word-count";
 
-const STRING_KEY_COLUMNS = 8;
-export const MAX_PAGE_SIZE = 50;
+const STRING_KEY_COLUMNS = 9;
 const HISTORY_LIMIT = 100;
+const KEYS_BESIDE = 21;
 
 export type NewKey = {
   name: string;
+  namespace?: string;
   sourceText: string;
   context?: string | null;
   maxLength?: number | null;
@@ -49,6 +45,7 @@ export type NewKey = {
 export type Key = {
   id: string;
   projectId: string;
+  namespace: string;
   name: string;
   sourceText: string;
   context: string | null;
@@ -66,19 +63,21 @@ export type Tile = {
 
 export type StringRow = {
   id: string;
+  namespace: string;
   name: string;
   sourceText: string;
   context: string | null;
   maxLength: number | null;
+  tags: string[];
   tiles: Record<string, Tile>;
+  ignored: Record<string, IgnoredFinding[]>;
+  readings: Record<string, Reading>;
+  openThreads: OpenThreads;
 };
 
-export type Cursor = { name: string; id: string };
+export type { Cursor } from "./string-filter";
 
-export type StringsQuery = {
-  status?: TileStatus;
-  languages?: readonly string[];
-  search?: string;
+export type StringsQuery = StringFilter & {
   cursor?: Cursor | null;
   limit?: number;
 };
@@ -93,12 +92,14 @@ export type HistoryEvent = {
   status: TranslationStatus;
   origin: Origin;
   actor: string | null;
+  model: string | null;
   at: Date;
 };
 
 const liveKeyColumns = {
   id: stringKey.id,
   projectId: stringKey.projectId,
+  namespace: stringKey.namespace,
   name: stringKey.name,
   sourceText: stringKey.sourceText,
   context: stringKey.context,
@@ -106,11 +107,31 @@ const liveKeyColumns = {
   sourceHash: stringKey.sourceHash,
 };
 
+const nameOfKey = ({ name, namespace }: Key): KeyName => ({ key: name, namespace });
+
+const sourceOf = ({ id, sourceText }: Pick<Key, "id" | "sourceText">): StoredText => ({
+  keyId: id,
+  lang: SOURCE,
+  text: sourceText,
+});
+
+const keyEvent = (type: "key.created" | "key.updated", key: Key): WebhookEvent => ({
+  type,
+  data: {
+    id: key.id,
+    ...nameOfKey(key),
+    sourceText: key.sourceText,
+    context: key.context,
+    maxLength: key.maxLength,
+  },
+});
+
 async function toRows(projectId: string, keys: readonly NewKey[]) {
   return Promise.all(
     keys.map(async (key) => ({
       id: crypto.randomUUID(),
       projectId,
+      namespace: key.namespace ?? DEFAULT_NAMESPACE,
       name: key.name,
       sourceText: key.sourceText,
       context: key.context ?? null,
@@ -126,14 +147,18 @@ export async function createKeys(
   target: Project,
   keys: readonly NewKey[],
 ): Promise<number> {
-  const names = new Set(keys.map((key) => key.name));
+  const names = new Set(
+    keys.map(({ name, namespace = DEFAULT_NAMESPACE }) => nameInProject({ name, namespace })),
+  );
   if (names.size !== keys.length) {
-    throw new Refusal(400, "The same key name appears more than once.");
+    throw new Refusal(400, "refusal.sameKeyTwice");
   }
   const rows = await toRows(target.id, keys);
-  await runBatch(
+  await runTextBatch(
     db,
+    target,
     chunkRows(rows, STRING_KEY_COLUMNS).map((chunk) => db.insert(stringKey).values(chunk)),
+    { texts: rows.map(sourceOf) },
   );
   return rows.length;
 }
@@ -148,42 +173,52 @@ export async function createKey(
   const [existing] = await db
     .select({ ...liveKeyColumns, deletedAt: stringKey.deletedAt })
     .from(stringKey)
-    .where(and(eq(stringKey.projectId, target.id), eq(stringKey.name, key.name)));
+    .where(
+      and(
+        eq(stringKey.projectId, target.id),
+        eq(stringKey.namespace, key.namespace ?? DEFAULT_NAMESPACE),
+        eq(stringKey.name, key.name),
+      ),
+    );
 
   if (existing === undefined) {
     const [row] = await toRows(target.id, [key]);
     if (row === undefined) throw new Error("a key row was not built");
-    await db.insert(stringKey).values(row);
+    await runTextBatch(
+      db,
+      target,
+      [
+        db.insert(stringKey).values(row),
+        ...announce(db, target, { event: keyEvent("key.created", row), actorId, now }),
+      ],
+      { texts: [sourceOf(row)] },
+    );
     return row;
   }
   if (existing.deletedAt === null) {
-    throw new Refusal(409, `The key ${key.name} already exists in this project.`);
+    throw new Refusal(409, "refusal.keyExists", { key: nameInProject(existing) });
   }
-  const restored = await writeSource(db, existing, key, actorId, now);
+  const restored = await writeSource(db, target, existing, key, actorId, now);
   return restored.key;
 }
 
-export async function findKey(db: Db, workspaceId: string, keyId: string): Promise<Key> {
+export async function findKey(db: Db, target: Project, keyId: string): Promise<Key> {
   const [key] = await db
     .select(liveKeyColumns)
     .from(stringKey)
-    .innerJoin(project, eq(project.id, stringKey.projectId))
     .where(
-      and(
-        eq(stringKey.id, keyId),
-        eq(project.workspaceId, workspaceId),
-        isNull(stringKey.deletedAt),
-      ),
+      and(eq(stringKey.id, keyId), eq(stringKey.projectId, target.id), isNull(stringKey.deletedAt)),
     );
   if (key === undefined) {
-    throw new Refusal(404, "This key does not exist, or it was deleted.");
+    throw new Refusal(404, "refusal.keyGone");
   }
   return key;
 }
 
 async function writeSource(
   db: Db,
-  key: Key,
+  target: Project,
+  key: Key & { deletedAt?: Date | null },
   next: Omit<NewKey, "name">,
   actorId: string | null,
   now: Date,
@@ -208,8 +243,18 @@ async function writeSource(
       })
       .where(eq(stringKey.id, key.id)),
   ];
+  const reborn = key.deletedAt != null;
+  const touched = { texts: [sourceOf(updated)], keyIds: reborn ? [key.id] : [] };
+  const reworded =
+    sourceHash !== key.sourceHash ||
+    updated.context !== key.context ||
+    updated.maxLength !== key.maxLength;
+  if (reborn || reworded) {
+    const event = keyEvent(reborn ? "key.created" : "key.updated", updated);
+    statements.push(...announce(db, target, { event, actorId, now }));
+  }
   if (sourceHash === key.sourceHash) {
-    await runBatch(db, statements);
+    await runTextBatch(db, target, statements, touched);
     return { key: updated, sentBackToReview: 0 };
   }
 
@@ -222,7 +267,11 @@ async function writeSource(
     statements.push(
       db
         .update(translation)
-        .set({ status: result.cell.status, stale: result.cell.stale })
+        .set({
+          status: result.cell.status,
+          stale: result.cell.stale,
+          previousSourceText: row.stale ? row.previousSourceText : key.sourceText,
+        })
         .where(and(eq(translation.keyId, key.id), eq(translation.lang, row.lang))),
     );
     for (const entry of result.history) {
@@ -238,29 +287,42 @@ async function writeSource(
       );
     }
   }
-  await runBatch(db, statements);
+  await runTextBatch(db, target, statements, touched);
   return { key: updated, sentBackToReview };
 }
 
 export async function updateSource(
   db: Db,
-  workspaceId: string,
+  target: Project,
   input: { keyId: string } & Omit<NewKey, "name">,
   actorId: string | null,
   now: Date,
 ): Promise<{ key: Key; sentBackToReview: number }> {
-  const key = await findKey(db, workspaceId, input.keyId);
-  return writeSource(db, key, input, actorId, now);
+  const key = await findKey(db, target, input.keyId);
+  return writeSource(db, target, key, input, actorId, now);
 }
 
 export async function deleteKey(
   db: Db,
-  workspaceId: string,
+  target: Project,
   keyId: string,
+  actorId: string | null,
   now: Date,
 ): Promise<void> {
-  const key = await findKey(db, workspaceId, keyId);
-  await db.update(stringKey).set({ deletedAt: now }).where(eq(stringKey.id, key.id));
+  const key = await findKey(db, target, keyId);
+  await runTextBatch(
+    db,
+    target,
+    [
+      db.update(stringKey).set({ deletedAt: now }).where(eq(stringKey.id, key.id)),
+      ...announce(db, target, {
+        event: { type: "key.deleted", data: { id: key.id, ...nameOfKey(key) } },
+        actorId,
+        now,
+      }),
+    ],
+    { keyIds: [key.id] },
+  );
 }
 
 async function readCell(db: Db, keyId: string, lang: string): Promise<Cell> {
@@ -276,17 +338,53 @@ async function readCell(db: Db, keyId: string, lang: string): Promise<Cell> {
   return row ?? null;
 }
 
+export async function findKeyByName(
+  db: Db,
+  target: Project,
+  key: { name: string; namespace: string },
+): Promise<string> {
+  const [found] = await db
+    .select({ id: stringKey.id })
+    .from(stringKey)
+    .where(
+      and(
+        eq(stringKey.projectId, target.id),
+        eq(stringKey.namespace, key.namespace),
+        eq(stringKey.name, key.name),
+        isNull(stringKey.deletedAt),
+      ),
+    );
+  if (found === undefined) throw new Refusal(404, "refusal.keyGone");
+  return found.id;
+}
+
+export async function readLastWriter(
+  db: Db,
+  at: { keyId: string; lang: string | null },
+): Promise<string[]> {
+  if (at.lang === null) return [];
+  const [row] = await db
+    .select({ id: translation.updatedBy })
+    .from(translation)
+    .where(and(eq(translation.keyId, at.keyId), eq(translation.lang, at.lang)));
+  return row === undefined || row.id === null ? [] : [row.id];
+}
+
 async function applyTransition(
   db: Db,
-  at: { keyId: string; lang: string },
+  target: Project,
+  key: Key,
+  lang: string,
   result: Extract<Transition, { ok: true }>,
   actorId: string | null,
   now: Date,
+  model: string | null = null,
 ): Promise<Cell> {
   const { cell, history } = result;
   if (cell === null || history.length === 0) return cell;
+  const at = { keyId: key.id, lang };
   const row = { ...at, ...cell, updatedBy: actorId, updatedAt: now };
-  await runBatch(db, [
+  const statements: Statement[] = [
     db
       .insert(translation)
       .values(row)
@@ -297,31 +395,99 @@ async function applyTransition(
     ...history.map((entry) =>
       db
         .insert(translationEvent)
-        .values({ id: crypto.randomUUID(), ...at, ...entry, actorId, createdAt: now }),
+        .values({ id: crypto.randomUUID(), ...at, ...entry, actorId, createdAt: now, model }),
     ),
-  ]);
+    ...announce(db, target, {
+      event: {
+        type: "translation.updated",
+        data: { id: key.id, ...nameOfKey(key), lang, ...cell },
+      },
+      actorId,
+      now,
+    }),
+  ];
+  await runTextBatch(db, target, statements, { texts: [{ ...at, text: cell.text }] });
   return cell;
 }
 
 export function requireTargetLanguage(target: Project, lang: string): void {
   if (!target.languages.includes(lang)) {
-    throw new Refusal(400, `${lang} is not a target language of ${target.name}.`);
+    throw new Refusal(400, "refusal.notTargetOf", { lang, project: target.name });
   }
 }
 
 export async function saveTranslation(
   db: Db,
   target: Project,
-  input: { keyId: string; lang: string; text: string; origin?: Origin },
+  input: { keyId: string; lang: string; text: string; origin?: Origin; model?: string | null },
   actorId: string | null,
   now: Date,
 ): Promise<Cell> {
   requireTargetLanguage(target, input.lang);
-  const key = await findKeyInProject(db, target, input.keyId);
-  const at = { keyId: key.id, lang: input.lang };
+  const key = await findKey(db, target, input.keyId);
   const result = saveDraft(await readCell(db, key.id, input.lang), input.text, input.origin);
-  if (!result.ok) throw new Refusal(400, result.reason);
-  return applyTransition(db, at, result, actorId, now);
+  if (!result.ok) throw new Refusal(400, untranslated(result.reason));
+  return applyTransition(db, target, key, input.lang, result, actorId, now, input.model ?? null);
+}
+
+export type MissingText = {
+  keyId: string;
+  lang: string;
+  text: string;
+  origin: "ai" | "memory";
+  model: string | null;
+  sourceHash: string;
+};
+
+export async function addMissingTranslation(
+  db: Db,
+  target: Project,
+  { keyId, lang, text, origin, model, sourceHash }: MissingText,
+  now: Date,
+): Promise<boolean> {
+  const key = await findKey(db, target, keyId);
+  const eventId = crypto.randomUUID();
+  const at = now.getTime();
+  const whileMissing = sql`from string_key live
+    where live.id = ${keyId} and live.source_hash = ${sourceHash} and live.deleted_at is null
+      and not exists (select 1 from translation held
+        where held.key_id = ${keyId} and held.lang = ${lang})`;
+  const statements: Statement[] = [
+    db
+      .insert(translationEvent)
+      .select(
+        sql`select ${eventId}, live.id, ${lang}, ${text}, 'review', ${origin}, null, ${at}, 0, ${model} ${whileMissing}`,
+      ),
+    ...announce(db, target, {
+      event: {
+        type: "translation.updated",
+        data: {
+          id: key.id,
+          ...nameOfKey(key),
+          lang,
+          text,
+          status: "review",
+          origin,
+          stale: false,
+        },
+      },
+      actorId: null,
+      by: "automatic",
+      when: sql`exists (select 1 ${whileMissing})`,
+      now,
+    }),
+    db
+      .insert(translation)
+      .select(
+        sql`select live.id, ${lang}, ${text}, 'review', ${origin}, 0, null, ${at}, null ${whileMissing}`,
+      ),
+  ];
+  await runTextBatch(db, target, statements, { texts: [{ keyId, lang, text }] });
+  const [written] = await db
+    .select({ id: translationEvent.id })
+    .from(translationEvent)
+    .where(eq(translationEvent.id, eventId));
+  return written !== undefined;
 }
 
 export async function approveTranslation(
@@ -333,52 +499,23 @@ export async function approveTranslation(
   now: Date,
 ): Promise<Cell> {
   requireTargetLanguage(target, input.lang);
-  const key = await findKeyInProject(db, target, input.keyId);
-  const at = { keyId: key.id, lang: input.lang };
+  const key = await findKey(db, target, input.keyId);
   const current = await readCell(db, key.id, input.lang);
   const text = input.text ?? current?.text ?? "";
-  const blocking =
-    text.trim() === ""
-      ? []
-      : blockingErrors(
-          runChecks({
-            source: key.sourceText,
-            target: text,
-            lang: input.lang,
-            glossary: [],
-            syntax: syntaxForFormat(target.fileFormat),
-          }),
-        );
+  const checker = await readChecker(db, target, [key.id]);
+  const blocking = checker.errors({
+    keyId: key.id,
+    source: key.sourceText,
+    maxLength: key.maxLength,
+    lang: input.lang,
+    text,
+  });
   const result = approve(current, { ...request, blockingErrors: blocking, text: input.text });
   if (!result.ok) {
     const status = !request.allowed ? 403 : blocking.length > 0 ? 422 : 400;
-    throw new Refusal(status, result.reason);
+    throw new Refusal(status, untranslated(result.reason));
   }
-  return applyTransition(db, at, result, actorId, now);
-}
-
-async function findKeyInProject(db: Db, target: Project, keyId: string): Promise<Key> {
-  const key = await findKey(db, target.workspaceId, keyId);
-  if (key.projectId !== target.id) {
-    throw new Refusal(404, "This key does not exist, or it was deleted.");
-  }
-  return key;
-}
-
-const contains = (column: Column, search: string) =>
-  sql`instr(lower(${column}), lower(${search})) > 0`;
-
-function statusCondition(status: TileStatus, languages: readonly string[]): SQL {
-  const inLanguages = and(
-    eq(translation.keyId, stringKey.id),
-    inArray(translation.lang, [...languages]),
-  );
-  if (status === "missing") {
-    return sql`(select count(*) from ${translation} where ${inLanguages}) < ${languages.length}`;
-  }
-  return exists(
-    sql`(select 1 from ${translation} where ${inLanguages} and ${translation.status} = ${status})`,
-  );
+  return applyTransition(db, target, key, input.lang, result, actorId, now);
 }
 
 export async function listStrings(
@@ -389,38 +526,15 @@ export async function listStrings(
   const languages = (query.languages ?? target.languages).filter((lang) =>
     target.languages.includes(lang),
   );
-  const limit = Math.min(Math.max(query.limit ?? MAX_PAGE_SIZE, 1), MAX_PAGE_SIZE);
+  const limit = Math.min(Math.max(query.limit ?? KEYS_PER_PAGE, 1), KEYS_PER_PAGE);
   if (query.status !== undefined && languages.length === 0) {
     return { rows: [], nextCursor: null };
   }
 
-  const conditions: (SQL | undefined)[] = [
-    eq(stringKey.projectId, target.id),
-    isNull(stringKey.deletedAt),
+  const conditions = [
+    ...matchingKeys(target, { ...query, languages }),
+    query.cursor ? afterCursor(query.cursor) : undefined,
   ];
-  if (query.cursor) {
-    conditions.push(
-      or(
-        gt(stringKey.name, query.cursor.name),
-        and(eq(stringKey.name, query.cursor.name), gt(stringKey.id, query.cursor.id)),
-      ),
-    );
-  }
-  const search = query.search?.trim() ?? "";
-  if (search !== "") {
-    const inTranslations =
-      languages.length === 0
-        ? undefined
-        : exists(
-            sql`(select 1 from ${translation} where ${eq(translation.keyId, stringKey.id)} and ${inArray(translation.lang, languages)} and ${contains(translation.text, search)})`,
-          );
-    conditions.push(
-      or(contains(stringKey.name, search), contains(stringKey.sourceText, search), inTranslations),
-    );
-  }
-  if (query.status !== undefined) {
-    conditions.push(statusCondition(query.status, languages));
-  }
 
   const keys = await db
     .select(liveKeyColumns)
@@ -433,12 +547,39 @@ export async function listStrings(
   const nextCursor = keys.length > limit && last ? { name: last.name, id: last.id } : null;
   if (page.length === 0) return { rows: [], nextCursor: null };
 
-  const tiles = await readTiles(
+  const keyIds = page.map((key) => key.id);
+  const details = await readDetails(db, target, keyIds);
+  return { rows: page.map((key) => toStringRow(key, details)), nextCursor };
+}
+
+export async function listNamedStrings(
+  db: Db,
+  target: Project,
+  names: readonly { namespace: string; name: string }[],
+): Promise<StringRow[]> {
+  const wanted = JSON.stringify(names.map(({ namespace, name }) => [namespace, name]));
+  const keys = await db
+    .select(liveKeyColumns)
+    .from(stringKey)
+    .where(
+      and(
+        eq(stringKey.projectId, target.id),
+        isNull(stringKey.deletedAt),
+        sql`(${stringKey.namespace}, ${stringKey.name}) in
+          (select value ->> 0, value ->> 1 from json_each(${wanted}))`,
+      ),
+    );
+  if (keys.length === 0) return [];
+  const details = await readDetails(
     db,
     target,
-    page.map((key) => key.id),
+    keys.map(({ id }) => id),
   );
-  return { rows: page.map((key) => toStringRow(key, tiles)), nextCursor };
+  const rows = keys.map((key) => toStringRow(key, details));
+  return names.flatMap(
+    ({ namespace, name }) =>
+      rows.find((row) => row.namespace === namespace && row.name === name) ?? [],
+  );
 }
 
 async function readTiles(
@@ -467,20 +608,39 @@ async function readTiles(
   return tiles;
 }
 
-function toStringRow(key: Key, tiles: Map<string, Record<string, Tile>>): StringRow {
+async function readDetails(db: Db, target: Project, keyIds: readonly string[]) {
+  const [tiles, tags, ignored, readings, openThreads] = await Promise.all([
+    readTiles(db, target, keyIds),
+    readTags(db, keyIds),
+    readIgnored(db, keyIds),
+    readReadings(db, keyIds),
+    countOpenThreads(db, keyIds),
+  ]);
+  return { tiles, tags, ignored, readings, openThreads };
+}
+
+function toStringRow(
+  key: Key,
+  { tiles, tags, ignored, readings, openThreads }: Awaited<ReturnType<typeof readDetails>>,
+): StringRow {
   return {
     id: key.id,
+    namespace: key.namespace,
     name: key.name,
     sourceText: key.sourceText,
     context: key.context,
     maxLength: key.maxLength,
+    tags: tags.get(key.id) ?? [],
     tiles: tiles.get(key.id) ?? {},
+    ignored: ignored.get(key.id) ?? {},
+    readings: readings.get(key.id) ?? {},
+    openThreads: openThreads.get(key.id) ?? {},
   };
 }
 
 export async function getString(db: Db, target: Project, keyId: string): Promise<StringRow> {
-  const key = await findKeyInProject(db, target, keyId);
-  return toStringRow(key, await readTiles(db, target, [key.id]));
+  const key = await findKey(db, target, keyId);
+  return toStringRow(key, await readDetails(db, target, [key.id]));
 }
 
 export type ApprovedSample = { source: string; translation: string };
@@ -509,6 +669,72 @@ export async function listApprovedSamples(
     .limit(limit);
 }
 
+export type NearbyString = { key: string; source: string; translation?: string };
+
+export async function listNearbyStrings(
+  db: Db,
+  target: Project,
+  at: { namespace: string; name: string; lang: string },
+  limit: number,
+): Promise<NearbyString[]> {
+  const live = and(
+    eq(stringKey.projectId, target.id),
+    eq(stringKey.namespace, at.namespace),
+    isNull(stringKey.deletedAt),
+  );
+  const columns = {
+    name: stringKey.name,
+    source: stringKey.sourceText,
+    translation: translation.text,
+  };
+  const approved = and(
+    eq(translation.keyId, stringKey.id),
+    eq(translation.lang, at.lang),
+    eq(translation.status, "approved"),
+    eq(translation.stale, false),
+  );
+  const [before, after] = await Promise.all([
+    db
+      .select(columns)
+      .from(stringKey)
+      .leftJoin(translation, approved)
+      .where(and(live, lt(stringKey.name, at.name)))
+      .orderBy(desc(stringKey.name))
+      .limit(KEYS_BESIDE),
+    db
+      .select(columns)
+      .from(stringKey)
+      .leftJoin(translation, approved)
+      .where(and(live, gt(stringKey.name, at.name)))
+      .orderBy(stringKey.name)
+      .limit(KEYS_BESIDE),
+  ]);
+  return nearKeys(at.name, [...before.reverse(), ...after], limit).map((near) => ({
+    key: near.name,
+    source: near.source,
+    ...(near.translation === null ? {} : { translation: near.translation }),
+  }));
+}
+
+export async function readPreviousVersion(
+  db: Db,
+  at: { keyId: string; lang: string },
+): Promise<ApprovedSample | null> {
+  const [row] = await db
+    .select({ source: translation.previousSourceText, translation: translation.text })
+    .from(translation)
+    .where(
+      and(
+        eq(translation.keyId, at.keyId),
+        eq(translation.lang, at.lang),
+        eq(translation.stale, true),
+      ),
+    );
+  return row === undefined || row.source === null
+    ? null
+    : { source: row.source, translation: row.translation };
+}
+
 export type MissingTile = { keyId: string; lang: string };
 
 export async function listMissingTiles(
@@ -516,6 +742,7 @@ export async function listMissingTiles(
   target: Project,
   languages: readonly string[],
   limit: number,
+  { leaveRejected = false }: { leaveRejected?: boolean } = {},
 ): Promise<MissingTile[]> {
   const wanted = target.languages.filter((lang) => languages.includes(lang));
   const perLanguage = await Promise.all(
@@ -530,6 +757,15 @@ export async function listMissingTiles(
             notExists(
               sql`(select 1 from ${translation} where ${eq(translation.keyId, stringKey.id)} and ${eq(translation.lang, lang)})`,
             ),
+            leaveRejected
+              ? notExists(
+                  sql`(select 1 from ${rejectedDraft} where ${and(
+                    eq(rejectedDraft.keyId, stringKey.id),
+                    eq(rejectedDraft.lang, lang),
+                    eq(rejectedDraft.sourceHash, stringKey.sourceHash),
+                  )})`,
+                )
+              : undefined,
           ),
         )
         .orderBy(stringKey.name, stringKey.id)
@@ -580,7 +816,7 @@ export async function getHistory(
   target: Project,
   at: { keyId: string; lang: string },
 ): Promise<HistoryEvent[]> {
-  const key = await findKeyInProject(db, target, at.keyId);
+  const key = await findKey(db, target, at.keyId);
   return db
     .select({
       id: translationEvent.id,
@@ -588,6 +824,7 @@ export async function getHistory(
       status: translationEvent.status,
       origin: translationEvent.origin,
       actor: user.name,
+      model: translationEvent.model,
       at: translationEvent.createdAt,
     })
     .from(translationEvent)

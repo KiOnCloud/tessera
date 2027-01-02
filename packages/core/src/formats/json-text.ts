@@ -8,6 +8,18 @@ export type JsonNode =
 
 export type JsonMember = [name: string, value: JsonNode];
 
+type Span = { start: number; end: number };
+
+export type LocatedJsonMember = Span & { name: string; nameEnd: number; value: LocatedJson };
+
+export type LocatedJson = Span &
+  (
+    | { type: "string"; value: string }
+    | { type: "object"; members: LocatedJsonMember[] }
+    | { type: "array"; items: LocatedJson[] }
+    | { type: "literal"; raw: string }
+  );
+
 export type TextStyle = {
   indent: string;
   newline: "\n" | "\r\n";
@@ -33,7 +45,7 @@ const simpleEscapes: Record<string, string> = {
 
 export const textNode = (value: string): JsonNode => ({ type: "string", value });
 
-export function readJson(text: string): JsonNode {
+export function readLocatedJson(text: string): LocatedJson {
   let at = text.startsWith(BOM) ? 1 : 0;
 
   const fail = (message: string): never => {
@@ -90,27 +102,31 @@ export function readJson(text: string): JsonNode {
     }
   };
 
-  const readObject = (depth: number): JsonNode => {
-    const members: JsonMember[] = [];
+  const readObject = (depth: number): LocatedJson => {
+    const start = at;
+    const members: LocatedJsonMember[] = [];
     at++;
     skipSpace();
     if (text.charAt(at) === "}") {
       at++;
-      return { type: "object", members };
+      return { type: "object", members, start, end: at };
     }
     for (;;) {
       skipSpace();
       if (text.charAt(at) !== '"') fail(`expected a key in quotes but found ${found()}.`);
+      const nameStart = at;
       const name = readString();
+      const nameEnd = at;
       skipSpace();
       if (text.charAt(at) !== ":")
         fail(`expected ":" after the key "${name}" but found ${found()}.`);
       at++;
-      members.push([name, readValue(depth + 1)]);
+      const value = readValue(depth + 1);
+      members.push({ name, value, start: nameStart, nameEnd, end: value.end });
       skipSpace();
       const next = text.charAt(at);
       at++;
-      if (next === "}") return { type: "object", members };
+      if (next === "}") return { type: "object", members, start, end: at };
       if (next !== ",") {
         at--;
         fail(`expected "," or "}" but found ${found()}.`);
@@ -118,20 +134,21 @@ export function readJson(text: string): JsonNode {
     }
   };
 
-  const readArray = (depth: number): JsonNode => {
-    const items: JsonNode[] = [];
+  const readArray = (depth: number): LocatedJson => {
+    const start = at;
+    const items: LocatedJson[] = [];
     at++;
     skipSpace();
     if (text.charAt(at) === "]") {
       at++;
-      return { type: "array", items };
+      return { type: "array", items, start, end: at };
     }
     for (;;) {
       items.push(readValue(depth + 1));
       skipSpace();
       const next = text.charAt(at);
       at++;
-      if (next === "]") return { type: "array", items };
+      if (next === "]") return { type: "array", items, start, end: at };
       if (next !== ",") {
         at--;
         fail(`expected "," or "]" but found ${found()}.`);
@@ -139,18 +156,19 @@ export function readJson(text: string): JsonNode {
     }
   };
 
-  function readValue(depth: number): JsonNode {
+  function readValue(depth: number): LocatedJson {
     if (depth > MAX_DEPTH) fail(`the file nests more than ${MAX_DEPTH} levels deep.`);
     skipSpace();
     const first = text.charAt(at);
     if (first === "{") return readObject(depth);
     if (first === "[") return readArray(depth);
-    if (first === '"') return textNode(readString());
+    const start = at;
+    if (first === '"') return { type: "string", value: readString(), start, end: at };
     literal.lastIndex = at;
     const raw = literal.exec(text)?.[0];
     if (raw === undefined) return fail(`expected a value but found ${found()}.`);
     at += raw.length;
-    return { type: "literal", raw };
+    return { type: "literal", raw, start, end: at };
   }
 
   const root = readValue(0);
@@ -158,6 +176,18 @@ export function readJson(text: string): JsonNode {
   if (at < text.length) fail(`expected the end of the file but found ${found()}.`);
   return root;
 }
+
+function withoutPlaces(node: LocatedJson): JsonNode {
+  if (node.type === "string") return textNode(node.value);
+  if (node.type === "literal") return { type: "literal", raw: node.raw };
+  if (node.type === "array") return { type: "array", items: node.items.map(withoutPlaces) };
+  return {
+    type: "object",
+    members: node.members.map(({ name, value }): JsonMember => [name, withoutPlaces(value)]),
+  };
+}
+
+export const readJson = (text: string): JsonNode => withoutPlaces(readLocatedJson(text));
 
 export function readObject(text: string): JsonMember[] {
   const root = readJson(text);

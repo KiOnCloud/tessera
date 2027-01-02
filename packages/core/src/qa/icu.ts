@@ -1,5 +1,7 @@
 import { type MessageFormatElement, parse, TYPE } from "@formatjs/icu-messageformat-parser";
 
+export { type MessageFormatElement, TYPE };
+
 export type IcuVariable = { name: string; start: number; end: number };
 export type IcuParse =
   { ok: true; variables: IcuVariable[]; hasBranches: boolean } | { ok: false; error: string };
@@ -59,10 +61,20 @@ function collect(
   }
 }
 
+const parseElements = (text: string) => parse(text, { ignoreTag: true, captureLocation: true });
+
+export function readElements(text: string): MessageFormatElement[] | null {
+  try {
+    return parseElements(text);
+  } catch {
+    return null;
+  }
+}
+
 export function parseIcu(text: string): IcuParse {
   try {
     const found = { variables: [], hasBranches: false };
-    collect(text, parse(text, { ignoreTag: true, captureLocation: true }), found);
+    collect(text, parseElements(text), found);
     return { ok: true, ...found };
   } catch (error) {
     const kind = error instanceof Error ? error.message : "";

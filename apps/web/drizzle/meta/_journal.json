@@ -50,6 +50,125 @@
       "when": 1798321222888,
       "tag": "0006_add_api_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798820774763,
+      "tag": "0007_add_tags_and_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798821859210,
+      "tag": "0008_add_translation_memory",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798822743102,
+      "tag": "0009_add_check_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798823219749,
+      "tag": "0010_add_namespaces",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798823912422,
+      "tag": "0011_add_jobs_and_deletion",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798824729100,
+      "tag": "0012_add_project_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798827283256,
+      "tag": "0013_add_login_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798828121632,
+      "tag": "0014_add_comments_and_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1798830545556,
+      "tag": "0015_add_webhooks",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1798832698313,
+      "tag": "0016_add_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1798836211641,
+      "tag": "0017_add_automatic_drafts_and_readings",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1798837375225,
+      "tag": "0018_add_screenshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1798838471559,
+      "tag": "0019_add_publications",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1798840519967,
+      "tag": "0020_add_websites",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1798841784753,
+      "tag": "0021_add_second_look",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1798842717618,
+      "tag": "0022_add_guide_emails",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1798844296474,
+      "tag": "0023_add_workspace_plans",
+      "breakpoints": true
     }
   ]
 }

@@ -127,5 +127,19 @@ describe("comparing a translation with its source", () => {
     expect(compare("%s and %s", "%s")).toEqual({ missing: ["%s"], extra: [] });
     expect(compare("%s", "%s %s")).toEqual({ missing: [], extra: ["%s"] });
     expect(compare("%1$s and %2$s", "%2$s, %1$s, %1$s")).toEqual({ missing: [], extra: [] });
+    expect(compare("%s has %d files", "%2$d tệp của %1$s")).toEqual({ missing: [], extra: [] });
+    expect(compare("%s has %d files", "%2$s tệp của %1$s")).toEqual({
+      missing: ["%2$d"],
+      extra: ["%2$s"],
+    });
   });
+});
+
+test.each([
+  ["Save {0} of {1}", ["{0}", "{1}"]],
+  ["Total {0:N2} on {1,10}", ["{0}", "{1}"]],
+  ["%lld files, %1$@ and %u", ["%lld", "%1$@", "%u"]],
+  ["%ld of %zu", ["%ld", "%zu"]],
+])("%s has the placeholders .NET, Java and Apple write", (text, tokens) => {
+  expect(extractPlaceholders(text, "json").map(({ token }) => token)).toEqual(tokens);
 });

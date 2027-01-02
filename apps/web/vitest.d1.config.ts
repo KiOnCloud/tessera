@@ -10,6 +10,7 @@ export default defineConfig({
       miniflare: {
         compatibilityDate: "2026-12-01",
         d1Databases: ["DB"],
+        r2Buckets: ["FILES"],
         bindings: { TEST_MIGRATIONS: await readD1Migrations(fromHere("./drizzle")) },
       },
     })),

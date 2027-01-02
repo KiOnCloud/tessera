@@ -2,7 +2,7 @@
 .github
 .claude
 plans
-docs
+docs/images
 **/node_modules
 **/.output
 **/dist

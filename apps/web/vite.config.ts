@@ -23,5 +23,5 @@ export default defineConfig({
   plugins:
     target === "workers"
       ? [cloudflare({ viteEnvironment: { name: "ssr" } }), tanstackStart(), viteReact()]
-      : [tanstackStart(), nitro(), viteReact()],
+      : [tanstackStart(), nitro({ plugins: ["./src/server/platform/node-start.ts"] }), viteReact()],
 });

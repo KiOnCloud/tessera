@@ -22,6 +22,10 @@ const request = (over: Partial<DraftRequest>): DraftRequest => ({
   syntax: "json",
   glossary: [],
   samples: [],
+  about: null,
+  languageNote: null,
+  nearby: [],
+  previous: null,
   ...over,
 });
 
@@ -137,4 +141,29 @@ test("text that reads like an instruction stays inside its own field", () => {
 test("a language code without an English name is sent as the code alone", () => {
   const document = JSON.parse(buildDraftDocument(request({ targetLang: "qzz" })));
   expect(document.target_language).toEqual({ code: "qzz" });
+});
+
+test("notes, nearby strings and the previous version are sent as data, long neighbours shortened", () => {
+  const document = JSON.parse(
+    buildDraftDocument(
+      request({
+        about: " A bakery app ",
+        languageNote: "",
+        nearby: [
+          { key: "home.title", source: "Fresh bread", translation: "Bánh mì mới" },
+          { key: "home.terms", source: "x".repeat(400) },
+        ],
+        previous: { source: "Store", translation: "Cửa hàng" },
+      }),
+    ),
+  );
+  expect(document).toMatchObject({
+    about_product: "A bakery app",
+    nearby_strings: [
+      { key: "home.title", source: "Fresh bread", translation: "Bánh mì mới" },
+      { key: "home.terms", source: `${"x".repeat(300)}…` },
+    ],
+    previous_version: { source: "Store", translation: "Cửa hàng" },
+  });
+  expect(document).not.toHaveProperty("language_note");
 });

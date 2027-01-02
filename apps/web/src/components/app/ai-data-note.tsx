@@ -1,9 +1,14 @@
-export function AiDataNote({ className }: { className: string }) {
+import { useText } from "~/hooks/use-text";
+
+type AiDataNoteProps = { className: string; otherCompanies: readonly string[] };
+
+export function AiDataNote({ className, otherCompanies }: AiDataNoteProps) {
+  const t = useText();
+  const companies = otherCompanies.join(", ");
   return (
     <p className={className}>
-      Drafting sends the source text, its context, the glossary terms it contains and up to three
-      approved translations from this project to the Claude API. Nothing is sent until someone
-      presses a Draft with AI button.
+      {t("ai.dataNote")}
+      {companies === "" ? null : ` ${t("ai.dataNoteSecond", { companies })}`}
     </p>
   );
 }

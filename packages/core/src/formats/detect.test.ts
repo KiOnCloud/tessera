@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { detectFormat, fileNameFor } from "./detect";
+import { detectFormat } from "./detect";
 
 test.each([
   ['{"a": "x", "b.c": "y"}', "en.json", "json-flat"],
@@ -19,10 +19,4 @@ test.each([
   ["not json", "app_en.arb"],
 ])("%s named %s is not recognised", (text, filename) => {
   expect(detectFormat(text, filename)).toBeNull();
-});
-
-test("an exported file is named the way its ecosystem expects", () => {
-  expect(fileNameFor("json-flat", "pt-BR")).toBe("pt-BR.json");
-  expect(fileNameFor("json-nested", "vi")).toBe("vi.json");
-  expect(fileNameFor("arb", "pt-BR")).toBe("app_pt_BR.arb");
 });

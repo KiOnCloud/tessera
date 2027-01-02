@@ -1,0 +1,6 @@
+﻿key;description;en;vi
+checkout.title;Shown in the tab;Checkout;Thanh toán
+checkout.pay;;"Pay ""now""; {amount}";"Trả ""ngay""; {amount}"
+checkout.discount;Starts with a minus;'-20% today;'-20% hôm nay
+checkout.note;;"Two
+lines";

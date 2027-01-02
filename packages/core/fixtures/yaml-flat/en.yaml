@@ -1,0 +1,6 @@
+# One key on each line
+checkout.title: Checkout
+checkout.pay: 'Pay {amount} now'
+checkout.empty: "Your cart is empty:\nadd something"
+
+account.delete: Delete account # asks again before it does

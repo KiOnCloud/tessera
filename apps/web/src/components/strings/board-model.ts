@@ -1,16 +1,21 @@
 import { type TileStatus, tileStatus } from "@tessera/core/status";
+import type { Translate } from "~/i18n/text";
 import type { Coverage, StringRow, StringsPage, Tile } from "~/server/repo/strings";
 
 export const MAX_DEFAULT_LANGUAGES = 4;
-export const LANGUAGE_COLORS = 8;
+export const LANGUAGE_TONES = 8;
 export const BOARD_STATUSES = ["missing", "review", "approved"] as const;
 
 export type BoardSearch = {
+  ns?: string;
   langs?: string;
   status?: TileStatus;
   q?: string;
+  tags?: string;
+  comments?: "open";
   key?: string;
   lang?: string;
+  thread?: string;
 };
 
 export type TileRef = { keyId: string; lang: string };
@@ -19,10 +24,20 @@ export type BoardView = {
   shown: string[];
   status: TileStatus | null;
   search: string;
+  tags: string;
+  namespace: string | null;
+  openComments: boolean;
   selected: TileRef | null;
 };
 
-export type BoardQuery = { status?: TileStatus; languages?: string[]; search?: string };
+export type BoardQuery = {
+  status?: TileStatus;
+  languages?: string[];
+  search?: string;
+  tags?: string;
+  namespace?: string;
+  comments?: "open";
+};
 
 export type BoardCounts = { approved: number; review: number; missing: number; total: number };
 
@@ -39,14 +54,21 @@ export function readBoardSearch(input: Record<string, unknown>): BoardSearch {
   const search: BoardSearch = {};
   const langs = textOf(input.langs);
   const q = textOf(input.q);
+  const tags = textOf(input.tags);
+  const ns = textOf(input.ns);
   const key = textOf(input.key);
   const lang = textOf(input.lang);
+  const thread = textOf(input.thread);
   if (langs !== undefined) search.langs = langs;
   if (isStatus(input.status)) search.status = input.status;
   if (q !== undefined) search.q = q;
+  if (tags !== undefined) search.tags = tags;
+  if (ns !== undefined) search.ns = ns;
+  if (input.comments === "open") search.comments = "open";
   if (key !== undefined && lang !== undefined) {
     search.key = key;
     search.lang = lang;
+    if (thread !== undefined) search.thread = thread;
   }
   return search;
 }
@@ -71,7 +93,15 @@ export function resolveView(
     search.key !== undefined && search.lang !== undefined && shown.includes(search.lang)
       ? { keyId: search.key, lang: search.lang }
       : null;
-  return { shown, status: search.status ?? null, search: search.q ?? "", selected };
+  return {
+    shown,
+    status: search.status ?? null,
+    search: search.q ?? "",
+    tags: search.tags ?? "",
+    namespace: search.ns ?? null,
+    openComments: search.comments === "open",
+    selected,
+  };
 }
 
 export function toSearch(view: BoardView, defaults: readonly string[]): BoardSearch {
@@ -79,6 +109,9 @@ export function toSearch(view: BoardView, defaults: readonly string[]): BoardSea
   if (view.shown.join(",") !== defaults.join(",")) search.langs = view.shown.join(",");
   if (view.status !== null) search.status = view.status;
   if (view.search.trim() !== "") search.q = view.search.trim();
+  if (view.tags.trim() !== "") search.tags = view.tags.trim();
+  if (view.namespace !== null) search.ns = view.namespace;
+  if (view.openComments) search.comments = "open";
   if (view.selected !== null) {
     search.key = view.selected.keyId;
     search.lang = view.selected.lang;
@@ -88,11 +121,12 @@ export function toSearch(view: BoardView, defaults: readonly string[]): BoardSea
 
 export function boardQuery(view: BoardView): BoardQuery {
   const query: BoardQuery = {};
-  if (view.status !== null) {
-    query.status = view.status;
-    query.languages = view.shown;
-  }
+  if (view.status !== null) query.status = view.status;
+  if (view.openComments) query.comments = "open";
+  if (view.status !== null || view.openComments) query.languages = view.shown;
   if (view.search.trim() !== "") query.search = view.search.trim();
+  if (view.tags.trim() !== "") query.tags = view.tags.trim();
+  if (view.namespace !== null) query.namespace = view.namespace;
   return query;
 }
 
@@ -142,6 +176,7 @@ export function boardCounts(coverage: readonly Coverage[], shown: readonly strin
 export type FillOffer = { count: number; blocked: string | null };
 
 export function fillOffer(
+  t: Translate,
   coverage: readonly Coverage[],
   languages: readonly string[],
   usage: { tiles: number; limit: number | null },
@@ -149,19 +184,19 @@ export function fillOffer(
 ): FillOffer {
   const missing = boardCounts(coverage, languages).missing;
   const left = usage.limit === null ? Number.POSITIVE_INFINITY : usage.limit - usage.tiles;
-  if (left <= 0) {
+  if (usage.limit !== null && left <= 0) {
     return {
       count: 0,
-      blocked: `This workspace has used all ${usage.limit} AI drafts for this month.`,
+      blocked: t("ai.usedAll", { limit: usage.limit }),
     };
   }
   return { count: Math.min(missing, runLimit, left), blocked: null };
 }
 
-export function fillSummary(result: { saved: number; notSaved: number }): string {
-  const saved = `${result.saved} AI ${result.saved === 1 ? "draft" : "drafts"} added for review.`;
-  if (result.notSaved === 0) return result.saved === 0 ? "Nothing was missing." : saved;
-  const kept = `${result.notSaved} ${result.notSaved === 1 ? "tile was" : "tiles were"} not drafted; each one says why.`;
+export function fillSummary(t: Translate, result: { saved: number; notSaved: number }): string {
+  const saved = t("fill.added", { count: result.saved });
+  if (result.notSaved === 0) return result.saved === 0 ? t("fill.nothingMissing") : saved;
+  const kept = t("fill.notDrafted", { count: result.notSaved });
   return result.saved === 0 ? kept : `${saved} ${kept}`;
 }
 
@@ -223,33 +258,34 @@ export function approvedCount(row: StringRow): number {
 
 const firstName = (name: string | null) => name?.trim().split(/\s+/)[0] ?? "";
 
-export function tileLabel(tile: Tile | null): string {
+export function tileLabel(t: Translate, tile: Tile | null): string {
   const status = tileStatus(tile);
-  if (tile === null || status === "missing") return "Missing";
-  if (status === "approved") return "Approved";
-  if (tile.stale) return "Source changed";
-  if (tile.origin === "ai") return "AI draft";
-  if (tile.origin === "import") return "Imported";
+  if (tile === null || status === "missing") return t("status.missing");
+  if (status === "approved") return t("status.approved");
+  if (tile.stale) return t("tile.stale");
+  if (tile.origin === "ai") return t("tile.ai");
+  if (tile.origin === "import") return t("tile.imported");
+  if (tile.origin === "memory") return t("tile.memory");
   const by = firstName(tile.updatedBy);
-  return by === "" ? "To review" : `Edited · ${by}`;
+  return by === "" ? t("status.review") : t("tile.editedBy", { name: by });
 }
 
-export function statusLine(tile: Tile | null): string {
+export function statusLine(t: Translate, tile: Tile | null): string {
   const status = tileStatus(tile);
-  if (tile === null || status === "missing") return "Not translated yet.";
-  const by = tile.updatedBy === null ? "" : ` by ${tile.updatedBy}`;
-  if (status === "approved") return `Approved${by}.`;
-  if (tile.stale) {
-    return "The source changed after this translation was written. It still follows the old wording.";
+  if (tile === null || status === "missing") return t("editor.status.missing");
+  const name = tile.updatedBy;
+  if (status === "approved") {
+    return name === null ? t("editor.status.approved") : t("editor.status.approvedBy", { name });
   }
-  if (tile.origin === "ai") return "AI draft, waiting for a reviewer.";
-  if (tile.origin === "import") return "Imported from a file, waiting for a reviewer.";
-  return `Edited${by}. Not approved yet.`;
+  if (tile.stale) return t("editor.status.stale");
+  if (tile.origin === "ai") return t("editor.status.ai");
+  if (tile.origin === "import") return t("editor.status.import");
+  if (tile.origin === "memory") return t("editor.status.memory");
+  return name === null ? t("editor.status.edited") : t("editor.status.editedBy", { name });
 }
 
-export function languageColor(languages: readonly string[], lang: string): string {
-  const index = Math.max(languages.indexOf(lang), 0) % LANGUAGE_COLORS;
-  return `var(--color-language-${index + 1})`;
+export function languageTone(languages: readonly string[], lang: string): number {
+  return (Math.max(languages.indexOf(lang), 0) % LANGUAGE_TONES) + 1;
 }
 
 export function tileElementId(at: TileRef): string {

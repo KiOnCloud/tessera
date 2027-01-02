@@ -1,9 +1,10 @@
 import { createFileRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
-import { FILE_FORMAT_IDS, FILE_FORMAT_NAMES } from "@tessera/core/formats/types";
+import { FORMAT_IDS } from "@tessera/core/formats/types";
 import { splitLanguages } from "~/components/team/language-chips";
 import { Button } from "~/components/ui/button";
 import { Field, FormError, SelectField } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { can } from "~/server/authz";
 import { createProjectFn } from "~/server/functions/projects";
 
@@ -16,9 +17,8 @@ export const Route = createFileRoute("/_app/projects/new")({
   component: NewProjectPage,
 });
 
-const formatOptions = FILE_FORMAT_IDS.map((id) => ({ value: id, label: FILE_FORMAT_NAMES[id] }));
-
 function NewProjectPage() {
+  const t = useText();
   const navigate = useNavigate();
   const router = useRouter();
   const { run, pending, error } = useSubmit(async (form: FormData) => {
@@ -36,11 +36,8 @@ function NewProjectPage() {
 
   return (
     <main className="page page-narrow">
-      <h1>New project</h1>
-      <p className="page-lead">
-        A project is one software product: a source language, the languages it is translated into,
-        and the file format its strings live in.
-      </p>
+      <h1>{t("projects.new")}</h1>
+      <p className="page-lead">{t("projects.lead")}</p>
       <form
         method="post"
         className="card"
@@ -49,29 +46,29 @@ function NewProjectPage() {
           void run(new FormData(event.currentTarget));
         }}
       >
-        <Field label="Project name" name="name" required maxLength={80} />
+        <Field label={t("projects.name")} name="name" required maxLength={80} />
         <Field
-          label="Source language"
+          label={t("projects.sourceLanguage")}
           name="sourceLang"
           required
           defaultValue="en"
-          hint="The language your product is written in, as a code such as en or pt-BR."
+          hint={t("projects.sourceLanguageHint")}
         />
         <Field
-          label="Target languages"
+          label={t("projects.targetLanguages")}
           name="languages"
-          placeholder="vi, ja"
-          hint="Codes separated by commas. You can add more later."
+          placeholder={t("projects.languagesExample")}
+          hint={t("projects.targetLanguagesHint")}
         />
         <SelectField
-          label="File format"
+          label={t("projects.fileFormat")}
           name="fileFormat"
           defaultValue="json-flat"
-          options={formatOptions}
+          options={FORMAT_IDS.map((id) => ({ value: id, label: t(`fileFormat.${id}`) }))}
         />
         <FormError message={error} />
         <Button type="submit" variant="primary" disabled={pending}>
-          {pending ? "Creating…" : "Create project"}
+          {pending ? t("common.creating") : t("projects.create")}
         </Button>
       </form>
     </main>

@@ -35,6 +35,8 @@ jobs:
 
       - run: pnpm --filter @tessera/cli run build
 
+      - run: pnpm --filter @tessera/react run build
+
       - run: pnpm --filter @tessera/web run e2e
 
       - uses: actions/upload-artifact@v7
@@ -63,6 +65,8 @@ jobs:
       - run: pnpm --filter @tessera/web exec playwright install --with-deps chromium
 
       - run: pnpm --filter @tessera/cli run build
+
+      - run: pnpm --filter @tessera/react run build
 
       - run: echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >>"$GITHUB_ENV"
 
@@ -102,6 +106,8 @@ jobs:
       - run: pnpm --filter @tessera/web exec playwright install --with-deps chromium
 
       - run: pnpm --filter @tessera/cli run build
+
+      - run: pnpm --filter @tessera/react run build
 
       - run: pnpm --filter @tessera/web run e2e
         env:

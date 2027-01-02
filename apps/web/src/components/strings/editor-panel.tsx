@@ -2,21 +2,29 @@ import {
   blockingErrors,
   findMarks,
   type GlossaryTerm,
-  runChecks,
   syntaxForFormat,
 } from "@tessera/core/qa/index";
 import { approve, saveDraft, tileStatus } from "@tessera/core/status";
-import { type CSSProperties, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { LanguageBadge } from "~/components/ui/language-badge";
 import { matchesShortcut } from "~/hooks/use-shortcut";
+import { useFormats, useText } from "~/hooks/use-text";
+import type { TextKey, Translate } from "~/i18n/text";
+import { type Access, allows } from "~/server/authz";
 import type { Project } from "~/server/repo/projects";
 import type { HistoryEvent, StringRow } from "~/server/repo/strings";
 import { useHistory } from "./board-data";
-import { languageColor, statusLine, type TileRef, tileOf } from "./board-model";
+import { languageTone, statusLine, type TileRef, tileOf } from "./board-model";
 import { CheckList } from "./check-list";
+import { EMPTY_DRAFT } from "./comment-composer";
+import { type CommentDrafts, CommentThreads } from "./comment-threads";
 import { CloseIcon, SparkIcon } from "./icons";
 import { languageName } from "./language-name";
 import { MarkedText } from "./marked-text";
+import { MemorySuggestions } from "./memory-suggestions";
+import { Screenshots } from "./screenshots";
+import { checksOf } from "./tile-checks";
 
 type EditorPanelProps = {
   open: boolean;
@@ -26,7 +34,9 @@ type EditorPanelProps = {
   row: StringRow | null;
   terms: readonly GlossaryTerm[];
   mayTranslate: boolean;
-  canManage: boolean;
+  mayReview: boolean;
+  access: Access;
+  linkedThread: string | null;
   hasNext: boolean;
   notice: string | null;
   typed: string | null;
@@ -43,34 +53,31 @@ export type EditorAi = { drafting: boolean; blocked: string | null; failure: str
 
 const focusWhenShown = (node: HTMLTextAreaElement | null) => node?.focus({ preventScroll: true });
 
-const when = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
-
-function whoOf(event: HistoryEvent): string {
-  if (event.origin === "ai")
-    return event.actor === null ? "AI draft" : `AI draft, by ${event.actor}`;
-  if (event.origin === "import") {
-    return event.actor === null ? "Imported" : `Imported by ${event.actor}`;
+function whoOf(t: Translate, { origin, actor }: HistoryEvent): string {
+  if (origin === "ai" || origin === "import" || origin === "memory") {
+    return actor === null ? t(`history.${origin}`) : t(`history.${origin}By`, { name: actor });
   }
-  return event.actor ?? "Someone";
+  return actor ?? t("history.someone");
 }
 
 function History({ slug, at, lang }: { slug: string; at: TileRef; lang: string }) {
+  const t = useText();
+  const { moment } = useFormats();
   const [opened, setOpened] = useState(false);
   const history = useHistory(slug, at, opened);
   return (
     <details className="history" onToggle={(event) => setOpened(event.currentTarget.open)}>
-      <summary>History</summary>
-      {history.isPending ? <p className="muted">Loading…</p> : null}
+      <summary>{t("history.heading")}</summary>
+      {history.isPending ? <p className="muted">{t("common.loading")}</p> : null}
       {history.isError ? <p className="form-error">{history.error.message}</p> : null}
-      {history.data?.length === 0 ? <p className="muted">No change yet.</p> : null}
+      {history.data?.length === 0 ? <p className="muted">{t("history.none")}</p> : null}
       <ol>
         {history.data?.map((event) => (
           <li key={event.id}>
             <span className="history-meta">
-              {whoOf(event)} · {event.status === "approved" ? "Approved" : "To review"} ·{" "}
-              <time dateTime={new Date(event.at).toISOString()}>
-                {when.format(new Date(event.at))}
-              </time>
+              {whoOf(t, event)}
+              {event.model === null ? null : ` (${event.model})`} · {t(outcomeOf(event))} ·{" "}
+              <time dateTime={new Date(event.at).toISOString()}>{moment(new Date(event.at))}</time>
             </span>
             <span lang={lang}>{event.text}</span>
           </li>
@@ -80,47 +87,51 @@ function History({ slug, at, lang }: { slug: string; at: TileRef; lang: string }
   );
 }
 
+const outcomeOf = (event: { text: string; status: string }): TextKey =>
+  event.text === ""
+    ? "history.cleared"
+    : event.status === "approved"
+      ? "status.approved"
+      : "status.review";
+
 export function EditorPanel(props: EditorPanelProps) {
-  const { open, project, at, row, terms, mayTranslate, canManage, hasNext, notice, ai } = props;
+  const t = useText();
+  const { open, project, at, row, terms, mayTranslate, mayReview, access, hasNext, notice, ai } =
+    props;
+  const canManage = allows(access, "edit");
   const fieldId = useId();
+  const [commentDrafts, setCommentDrafts] = useState<CommentDrafts>({});
 
   if (at === null || row === null) {
-    return <aside className="editor" data-open="false" aria-label="Translation editor" inert />;
+    return <aside className="editor" data-open="false" aria-label={t("editor.label")} inert />;
   }
 
   const tile = tileOf(row, at.lang);
   const draft = props.typed ?? tile?.text ?? "";
   const syntax = syntaxForFormat(project.fileFormat);
-  const checks = runChecks({
-    source: row.sourceText,
-    target: draft,
-    lang: at.lang,
-    maxLength: row.maxLength,
-    glossary: terms,
-    syntax,
-  });
+  const checks = checksOf(project, row, { lang: at.lang, text: draft }, terms);
   const saved = saveDraft(tile, draft);
   const approved = approve(tile, {
     text: draft,
-    allowed: mayTranslate,
+    allowed: mayReview,
     blockingErrors: blockingErrors(checks),
   });
   const canSave = mayTranslate && saved.ok && saved.history.length > 0;
   const canApprove = approved.ok && approved.history.length > 0;
   const settled = tileStatus(tile) === "approved" && draft === tile?.text;
   const offersAi = ai !== null && mayTranslate && tileStatus(tile) !== "approved";
-  const style = { "--lang": languageColor(project.languages, at.lang) } as CSSProperties;
 
   return (
     <aside
       className="editor"
       data-open={open}
-      aria-label="Translation editor"
+      aria-label={t("editor.label")}
       inert={!open}
-      style={style}
+      data-tone={languageTone(project.languages, at.lang)}
     >
       <div className="editor-card">
         <header className="editor-head">
+          <LanguageBadge lang={at.lang} tone={languageTone(project.languages, at.lang)} />
           <div>
             <p className="editor-language" lang={at.lang}>
               {languageName(at.lang)}
@@ -130,20 +141,20 @@ export function EditorPanel(props: EditorPanelProps) {
           <button
             type="button"
             className="editor-close"
-            aria-label="Close editor"
+            aria-label={t("editor.close")}
             onClick={props.onClose}
           >
             <CloseIcon />
           </button>
         </header>
         <div key={`${at.keyId}:${at.lang}:${props.focusKey}`} className="editor-body">
-          <p className="editor-status">{statusLine(tile)}</p>
+          <p className="editor-status">{statusLine(t, tile)}</p>
           <div>
             <div className="editor-section-head">
-              <p className="editor-section-title">Source</p>
+              <p className="editor-section-title">{t("strings.source")}</p>
               {canManage ? (
                 <Button className="btn-small" onClick={props.onEditSource}>
-                  Edit source
+                  {t("editor.editSource")}
                 </Button>
               ) : null}
             </div>
@@ -152,10 +163,11 @@ export function EditorPanel(props: EditorPanelProps) {
             </p>
             {row.context === null ? null : <p className="editor-context">{row.context}</p>}
           </div>
+          <Screenshots slug={project.slug} keyId={at.keyId} mayEdit={canManage} enabled={open} />
           <div>
             <div className="editor-section-head">
               <label className="editor-section-title" htmlFor={fieldId}>
-                Translation
+                {t("common.translation")}
               </label>
               {offersAi ? (
                 <Button
@@ -165,7 +177,7 @@ export function EditorPanel(props: EditorPanelProps) {
                   onClick={props.onDraft}
                 >
                   <SparkIcon />
-                  {ai.drafting ? "Drafting…" : "Draft with AI"}
+                  {ai.drafting ? t("ai.drafting") : t("ai.draftWithAi")}
                 </Button>
               ) : null}
             </div>
@@ -179,7 +191,7 @@ export function EditorPanel(props: EditorPanelProps) {
               lang={at.lang}
               value={draft}
               readOnly={!mayTranslate}
-              placeholder="Type the translation"
+              placeholder={t("editor.placeholder")}
               ref={open ? focusWhenShown : undefined}
               onChange={(event) => props.onType(event.target.value)}
               onKeyDown={(event) => {
@@ -190,10 +202,28 @@ export function EditorPanel(props: EditorPanelProps) {
             />
           </div>
           {draft.trim() === "" ? (
-            <p className="muted">Type a translation to see its checks.</p>
+            <p className="muted">{t("editor.seeChecks")}</p>
           ) : (
-            <CheckList checks={checks} />
+            <CheckList
+              checks={checks}
+              onFix={mayTranslate ? props.onType : null}
+              ignore={
+                mayTranslate && draft === tile?.text
+                  ? { slug: project.slug, at, mayIgnoreErrors: canManage }
+                  : null
+              }
+            />
           )}
+          {mayTranslate ? (
+            <MemorySuggestions
+              slug={project.slug}
+              at={at}
+              source={row.sourceText}
+              draft={draft}
+              enabled={open}
+              onUse={props.onType}
+            />
+          ) : null}
           {mayTranslate ? (
             <div className="editor-actions">
               <Button
@@ -201,23 +231,44 @@ export function EditorPanel(props: EditorPanelProps) {
                 disabled={!canSave}
                 onClick={() => props.onSave(draft)}
               >
-                Save draft
+                {t("editor.saveDraft")}
               </Button>
-              <Button
-                variant="primary"
-                className="editor-approve"
-                disabled={!canApprove}
-                onClick={() => props.onApprove(draft)}
-              >
-                {settled ? "Approved" : hasNext ? "Approve and next" : "Approve"}
-              </Button>
+              {mayReview ? (
+                <Button
+                  variant="primary"
+                  className="editor-approve"
+                  disabled={!canApprove}
+                  onClick={() => props.onApprove(draft)}
+                >
+                  {settled
+                    ? t("status.approved")
+                    : hasNext
+                      ? t("editor.approveNext")
+                      : t("editor.approve")}
+                </Button>
+              ) : (
+                <p className="note">{t("editor.reviewerApproves")}</p>
+              )}
             </div>
           ) : (
-            <p className="note">You are not assigned to translate {languageName(at.lang)}.</p>
+            <p className="note">{t("editor.notAssigned", { language: languageName(at.lang) })}</p>
           )}
           <p className="form-error" role="alert">
             {notice ?? ai?.failure ?? null}
           </p>
+          <CommentThreads
+            slug={project.slug}
+            at={at}
+            access={access}
+            enabled={open}
+            linked={props.linkedThread}
+            drafts={commentDrafts}
+            onDraft={(name, draft) =>
+              setCommentDrafts(({ [name]: _replaced, ...others }) =>
+                draft === EMPTY_DRAFT ? others : { ...others, [name]: draft },
+              )
+            }
+          />
           <History slug={project.slug} at={at} lang={at.lang} />
         </div>
       </div>

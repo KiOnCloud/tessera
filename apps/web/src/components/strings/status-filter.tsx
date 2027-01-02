@@ -1,5 +1,6 @@
 import type { TileStatus } from "@tessera/core/status";
-import type { CSSProperties } from "react";
+import { useFormats, useText } from "~/hooks/use-text";
+import type { TextKey } from "~/i18n/text";
 import type { BoardCounts } from "./board-model";
 
 type StatusFilterProps = {
@@ -8,19 +9,19 @@ type StatusFilterProps = {
   onPick: (status: TileStatus | null) => void;
 };
 
-const OPTIONS: { status: TileStatus | null; label: string; count: keyof BoardCounts }[] = [
-  { status: null, label: "All", count: "total" },
-  { status: "missing", label: "Missing", count: "missing" },
-  { status: "review", label: "To review", count: "review" },
-  { status: "approved", label: "Approved", count: "approved" },
+const OPTIONS: { status: TileStatus | null; label: TextKey; count: keyof BoardCounts }[] = [
+  { status: null, label: "status.all", count: "total" },
+  { status: "missing", label: "status.missing", count: "missing" },
+  { status: "review", label: "status.review", count: "review" },
+  { status: "approved", label: "status.approved", count: "approved" },
 ];
 
 export function StatusFilter({ status, counts, onPick }: StatusFilterProps) {
-  const index = OPTIONS.findIndex((option) => option.status === status);
+  const t = useText();
+  const { number } = useFormats();
   return (
-    <fieldset className="status-filter" style={{ "--index": index } as CSSProperties}>
-      <legend className="visually-hidden">Filter by status</legend>
-      <span className="status-filter-thumb" aria-hidden="true" />
+    <fieldset className="status-filter">
+      <legend className="visually-hidden">{t("strings.filterByStatus")}</legend>
       {OPTIONS.map((option) => (
         <button
           key={option.label}
@@ -28,8 +29,8 @@ export function StatusFilter({ status, counts, onPick }: StatusFilterProps) {
           aria-pressed={option.status === status}
           onClick={() => onPick(option.status)}
         >
-          {option.label}
-          <span className="status-filter-count">{counts[option.count].toLocaleString("en")}</span>
+          {t(option.label)}
+          <span className="status-filter-count">{number(counts[option.count])}</span>
         </button>
       ))}
     </fieldset>

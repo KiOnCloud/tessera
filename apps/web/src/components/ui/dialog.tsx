@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useText } from "~/hooks/use-text";
 
 type DialogProps = {
   title: string;
@@ -11,11 +12,17 @@ const openAsModal = (node: HTMLDialogElement | null) => {
 };
 
 export function Dialog({ title, onClose, children }: DialogProps) {
+  const t = useText();
   return (
     <dialog ref={openAsModal} className="dialog" aria-label={title} onClose={onClose}>
       <header className="dialog-header">
         <h2>{title}</h2>
-        <button type="button" className="btn btn-quiet" aria-label="Close" onClick={onClose}>
+        <button
+          type="button"
+          className="btn btn-quiet"
+          aria-label={t("common.close")}
+          onClick={onClose}
+        >
           ✕
         </button>
       </header>

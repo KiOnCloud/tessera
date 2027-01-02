@@ -1,4 +1,5 @@
 import { createFileRoute, type ErrorComponentProps, Link, Outlet } from "@tanstack/react-router";
+import { useText } from "~/hooks/use-text";
 import { getProjectFn } from "~/server/functions/projects";
 
 export const Route = createFileRoute("/_app/p/$slug")({
@@ -7,50 +8,29 @@ export const Route = createFileRoute("/_app/p/$slug")({
   errorComponent: ProjectUnavailable,
 });
 
-const current = { "aria-current": "page" } as const;
-
 function ProjectLayout() {
-  const { project, canManage } = Route.useLoaderData();
-  const params = { slug: project.slug };
+  const { project } = Route.useLoaderData();
 
   return (
     <main className="page">
       <div className="page-heading">
         <h1>{project.name}</h1>
       </div>
-      <nav className="nav-links sub-nav" aria-label="Project">
-        <Link to="/p/$slug/strings" params={params} activeProps={current}>
-          Strings
-        </Link>
-        <Link to="/p/$slug/overview" params={params} activeProps={current}>
-          Overview
-        </Link>
-        <Link to="/p/$slug/glossary" params={params} activeProps={current}>
-          Glossary
-        </Link>
-        {canManage ? (
-          <Link to="/p/$slug/files" params={params} activeProps={current}>
-            Files
-          </Link>
-        ) : null}
-        <Link to="/p/$slug/settings" params={params} activeProps={current}>
-          Settings
-        </Link>
-      </nav>
       <Outlet />
     </main>
   );
 }
 
 function ProjectUnavailable({ error }: ErrorComponentProps) {
+  const t = useText();
   return (
     <main className="page page-narrow">
-      <h1>Project unavailable</h1>
+      <h1>{t("projects.unavailable")}</h1>
       <p className="page-lead">
-        {error instanceof Error ? error.message : "This project could not be loaded."}
+        {error instanceof Error ? error.message : t("projects.couldNotLoad")}
       </p>
       <p>
-        <Link to="/">Back to the projects of this workspace</Link>
+        <Link to="/">{t("projects.backToList")}</Link>
       </p>
     </main>
   );

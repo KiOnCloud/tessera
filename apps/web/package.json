@@ -5,9 +5,10 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
     "dev": "TARGET=node vite dev",
-    "build": "vite build",
-    "build:workers": "TARGET=workers vite build",
-    "build:node": "TARGET=node vite build",
+    "build": "pnpm run build:sdk && vite build",
+    "build:workers": "pnpm run build:sdk && TARGET=workers vite build",
+    "build:node": "pnpm run build:sdk && TARGET=node vite build",
+    "build:sdk": "pnpm --filter @tessera/react run build:page",
     "start": "node .output/server/index.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply tessera --local",
@@ -34,8 +35,10 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@tessera/react": "workspace:*",
     "@cloudflare/vite-plugin": "1.72.4",
     "@cloudflare/vitest-plugin": "1.13.2",
+    "@modelcontextprotocol/client": "2.6.0",
     "@playwright/test": "1.66.1",
     "@types/nodemailer": "8.0.2",
     "@types/react": "19.3.4",

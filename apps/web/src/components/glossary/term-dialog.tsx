@@ -4,6 +4,7 @@ import { Button } from "~/components/ui/button";
 import { Dialog } from "~/components/ui/dialog";
 import { Field, FormError, SelectField } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { createTermFn, updateTermFn } from "~/server/functions/glossary";
 import type { GlossaryEntry } from "~/server/repo/glossary";
 
@@ -15,19 +16,12 @@ type TermDialogProps = {
   onSaved: () => Promise<void>;
 };
 
-export const RULE_NAMES: Record<GlossaryKind, string> = {
-  keep: "Keep as it is",
-  translate: "Fixed translation",
-};
-
-const ruleOptions = [
-  { value: "keep", label: RULE_NAMES.keep },
-  { value: "translate", label: RULE_NAMES.translate },
-];
+const RULES: readonly GlossaryKind[] = ["keep", "translate"];
 
 const translationField = (lang: string) => `translation:${lang}`;
 
 export function TermDialog({ slug, languages, entry, onClose, onSaved }: TermDialogProps) {
+  const t = useText();
   const [kind, setKind] = useState<string>(entry?.kind ?? "keep");
   const { run, pending, error } = useSubmit(async (form: FormData) => {
     const term = {
@@ -49,7 +43,10 @@ export function TermDialog({ slug, languages, entry, onClose, onSaved }: TermDia
   });
 
   return (
-    <Dialog title={entry === null ? "Add a term" : `Edit ${entry.term}`} onClose={onClose}>
+    <Dialog
+      title={entry === null ? t("glossary.addTitle") : t("common.editNamed", { name: entry.term })}
+      onClose={onClose}
+    >
       <form
         method="post"
         onSubmit={(event) => {
@@ -58,25 +55,25 @@ export function TermDialog({ slug, languages, entry, onClose, onSaved }: TermDia
         }}
       >
         <Field
-          label="Term"
+          label={t("glossary.term")}
           name="term"
           required
           maxLength={200}
           defaultValue={entry?.term}
-          hint="The word or phrase as it appears in the source text."
+          hint={t("glossary.termHint")}
         />
         <SelectField
-          label="Rule"
+          label={t("glossary.rule")}
           name="kind"
           defaultValue={kind}
-          options={ruleOptions}
+          options={RULES.map((rule) => ({ value: rule, label: t(`glossary.${rule}`) }))}
           onChange={setKind}
         />
         {kind === "translate"
           ? languages.map((lang) => (
               <Field
                 key={lang}
-                label={`Translation in ${lang}`}
+                label={t("glossary.translationIn", { lang })}
                 name={translationField(lang)}
                 maxLength={500}
                 defaultValue={entry?.translations[lang]}
@@ -90,14 +87,19 @@ export function TermDialog({ slug, languages, entry, onClose, onSaved }: TermDia
             name="caseSensitive"
             defaultChecked={entry?.caseSensitive ?? false}
           />
-          Match upper and lower case exactly
+          {t("glossary.matchCase")}
         </label>
-        <Field label="Note" name="note" maxLength={500} defaultValue={entry?.note ?? ""} />
+        <Field
+          label={t("glossary.note")}
+          name="note"
+          maxLength={500}
+          defaultValue={entry?.note ?? ""}
+        />
         <FormError message={error} />
         <div className="dialog-actions">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button type="submit" variant="primary" disabled={pending}>
-            {pending ? "Saving…" : "Save term"}
+            {pending ? t("common.saving") : t("glossary.saveTerm")}
           </Button>
         </div>
       </form>

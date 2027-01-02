@@ -1,58 +1,40 @@
 import { createServerFn } from "@tanstack/react-start";
-import { guarded } from "../guard";
+import type { ExportNotes, ImportPreview, ImportResult } from "@tessera/core/api";
+import { exportOf } from "../export-input";
+import { guardedProject } from "../guard";
 import { importOf } from "../import-input";
-import { fields, text } from "../input";
+import { fields, type ProjectInput, slugOf } from "../input";
 import { platform } from "../platform";
-import {
-  applySourceImport,
-  applyTranslationImport,
-  previewSourceImport,
-  previewTranslationImport,
-  type SourcePreview,
-  type SourceResult,
-  type TranslationPreview,
-  type TranslationResult,
-} from "../repo/files";
-import { requireProject } from "../repo/projects";
+import { exportProject } from "../repo/file-export";
+import { sample } from "../repo/uploaded-file";
+import { applyImport, previewImport } from "../run-import";
 
-export type ImportPreview = SourcePreview | TranslationPreview;
-export type ImportResult =
-  ({ kind: "source" } & SourceResult) | ({ kind: "translation" } & TranslationResult);
-
-function importWithSlug(input: unknown) {
-  const body = fields(input);
-  return { slug: text(body.slug, "Project", 60), ...importOf(body) };
-}
+const importWithSlug = (input: ProjectInput) => ({ ...slugOf(input), ...importOf(fields(input)) });
 
 export const previewImportFn = createServerFn({ method: "POST" })
   .validator(importWithSlug)
   .handler(
-    guarded("file.import", async ({ data, membership }): Promise<ImportPreview> => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
-      return data.kind === "source"
-        ? previewSourceImport(platform.db, project, data.file)
-        : previewTranslationImport(platform.db, project, data.file, data);
-    }),
+    guardedProject(
+      "file.import",
+      ({ data, project }): Promise<ImportPreview> => previewImport(platform.db, project, data),
+    ),
   );
 
 export const applyImportFn = createServerFn({ method: "POST" })
   .validator(importWithSlug)
   .handler(
-    guarded("file.import", async ({ data, user, membership }): Promise<ImportResult> => {
-      const project = await requireProject(platform.db, membership.workspaceId, data.slug);
-      const now = new Date();
-      if (data.kind === "source") {
-        const result = await applySourceImport(platform.db, project, data.file, data, user.id, now);
-        return { kind: "source", ...result };
-      }
-      const result = await applyTranslationImport(
-        platform.db,
-        project,
-        data.file,
-        data,
-        user.id,
-        now,
-      );
-      return { kind: "translation", ...result };
+    guardedProject(
+      "file.import",
+      ({ data, user, project }): Promise<ImportResult> =>
+        applyImport(platform.db, project, data, user.id, new Date()),
+    ),
+  );
+
+export const checkExportFn = createServerFn({ method: "POST" })
+  .validator((input: ProjectInput) => ({ ...slugOf(input), query: fields(fields(input).query) }))
+  .handler(
+    guardedProject("file.export", async ({ data, project }): Promise<ExportNotes> => {
+      const files = await exportProject(platform.db, project, exportOf(project, data.query));
+      return { losses: sample(files.flatMap((file) => file.losses)) };
     }),
   );

@@ -1,4 +1,5 @@
 import type { Mark } from "@tessera/core/qa/index";
+import { useText } from "~/hooks/use-text";
 
 type Part = { start: number; text: string; mark: Mark | null };
 
@@ -15,6 +16,7 @@ function partsOf(text: string, marks: readonly Mark[]): Part[] {
 }
 
 export function MarkedText({ text, marks }: { text: string; marks: readonly Mark[] }) {
+  const t = useText();
   return partsOf(text, marks).map((part) => {
     if (part.mark === null) return <span key={part.start}>{part.text}</span>;
     if (part.mark.kind === "placeholder") {
@@ -25,7 +27,11 @@ export function MarkedText({ text, marks }: { text: string; marks: readonly Mark
       );
     }
     return (
-      <span key={part.start} className="mark-term" title={`Glossary term: ${part.mark.term}`}>
+      <span
+        key={part.start}
+        className="mark-term"
+        title={t("glossary.termTitle", { term: part.mark.term })}
+      >
         {part.text}
       </span>
     );

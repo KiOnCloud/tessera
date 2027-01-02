@@ -30,7 +30,7 @@ test("a developer imports files, sees each change before applying it, and export
   );
   const first = await preview(page, sample("en.json"), "en.json");
   const developerRequest = await firstPreview;
-  await expect(page.getByLabel("File format")).toHaveValue("json-flat");
+  await expect(page.getByLabel("File format").first()).toHaveValue("json-flat");
   await expect(first).toContainText("3 new keys");
   await first.getByText("New keys", { exact: true }).click();
   await expect(first.getByRole("listitem").filter({ hasText: "checkout.pay" })).toBeVisible();
@@ -69,7 +69,7 @@ test("a developer imports files, sees each change before applying it, and export
   });
   await edited.getByRole("button", { name: "Apply import" }).click();
   await expect(page.getByRole("status")).toContainText(
-    "1 source text changed, 0 keys deleted, 1 approved translation sent back to review.",
+    "1 source text changed, 0 keys deleted, 1 approved translation sent back to review, 0 tiles filled from memory.",
   );
 
   await page.getByLabel("Only approved translations").check();
@@ -94,7 +94,7 @@ test("a developer imports files, sees each change before applying it, and export
   );
 
   await page.getByRole("link", { name: "Overview" }).click();
-  await expect(page.getByRole("row", { name: /^vi / })).toContainText("33%");
+  await expect(page.getByRole("listitem").filter({ hasText: "Tiếng Việt" })).toContainText("33%");
 
   const translator = await signedIn(browser, "linh@acme.test");
   await open(translator.page, "/p/demo");

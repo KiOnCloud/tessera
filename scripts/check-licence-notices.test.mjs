@@ -73,3 +73,22 @@ test("a document that hands out the product without the noncommercial limit is r
   );
   expect(problem?.fix).toContain("link to the LICENSE file");
 });
+
+test("the package for other people's apps is MIT and carries its notices", () => {
+  const closed = withManifest("packages/react/package.json", (manifest) => {
+    manifest.license = LICENCE;
+    manifest.files = ["dist", "LICENSE"];
+  });
+  expect(whatOf(findLicenceProblems(closed))).toEqual([
+    `packages/react/package.json declares the licence "${LICENCE}"`,
+    "packages/react/package.json does not ship the NOTICE file",
+  ]);
+
+  const cut = {
+    ...sources,
+    notices: { ...sources.notices, "docs/third-party-notices.md": "# None" },
+  };
+  expect(whatOf(findLicenceProblems(cut))).toEqual([
+    "docs/third-party-notices.md does not carry the MIT licence text",
+  ]);
+});

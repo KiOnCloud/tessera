@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
+import { LanguageBadge } from "~/components/ui/language-badge";
+import { useText } from "~/hooks/use-text";
 import type { Coverage } from "~/server/repo/strings";
-import { languageColor } from "./board-model";
+import { languageTone } from "./board-model";
 import { languageName } from "./language-name";
 
 type LanguageChipsProps = {
@@ -11,30 +13,28 @@ type LanguageChipsProps = {
 };
 
 export function LanguageChips({ languages, shown, coverage, onToggle }: LanguageChipsProps) {
+  const t = useText();
   return (
     <fieldset className="language-chips">
-      <legend className="visually-hidden">Languages shown</legend>
+      <legend className="visually-hidden">{t("strings.languagesShown")}</legend>
       {languages.map((lang) => {
         const percent = coverage.find((entry) => entry.lang === lang)?.percent ?? 0;
-        const style = {
-          "--lang": languageColor(languages, lang),
-          "--percent": `${percent}%`,
-        } as CSSProperties;
         return (
           <button
             key={lang}
             type="button"
             className="language-chip"
             aria-pressed={shown.includes(lang)}
-            style={style}
+            data-tone={languageTone(languages, lang)}
+            style={{ "--percent": `${percent}%` } as CSSProperties}
             onClick={() => onToggle(lang)}
           >
-            <span className="language-chip-dot" aria-hidden="true" />
+            <span className="language-chip-bar" aria-hidden="true" />
+            <LanguageBadge lang={lang} tone={languageTone(languages, lang)} />
             <span className="language-chip-name" lang={lang}>
               {languageName(lang)}
             </span>
             <span className="language-chip-percent">{percent}%</span>
-            <span className="language-chip-bar" aria-hidden="true" />
           </button>
         );
       })}

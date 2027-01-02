@@ -57,7 +57,7 @@ test("a developer maintains the glossary; a translator only reads it", async ({
   await open(translator.page, "/p/demo/glossary");
   await expect(translator.page.getByRole("row", { name: /Kopi Club/ })).toBeVisible();
   await expect(translator.page.getByRole("row", { name: /pickup/ })).toContainText("nhận tại quầy");
-  await expect(translator.page.getByRole("button")).toHaveText(["Sign out"]);
+  await expect(translator.page.getByRole("main").getByRole("button")).toHaveCount(0);
   await translator.page.screenshot({
     path: testInfo.outputPath("glossary-as-translator.png"),
     fullPage: true,
@@ -71,7 +71,7 @@ test("a developer maintains the glossary; a translator only reads it", async ({
     data: (developerRequest.postData() ?? "").replace("Kopi Club", "Forged"),
   });
   expect(forged.status()).toBe(403);
-  expect(await forged.text()).toContain("Your role (translator) is not allowed");
+  expect(await forged.text()).toContain("This takes the right to edit");
   await translator.page.reload({ waitUntil: "networkidle" });
   await expect(translator.page.getByRole("row", { name: /Forged/ })).toHaveCount(0);
 

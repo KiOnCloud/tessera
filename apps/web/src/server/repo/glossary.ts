@@ -49,7 +49,7 @@ export async function listGlossary(db: Db, target: Project): Promise<GlossaryEnt
 function normalise(target: Project, input: TermInput): TermInput {
   const term = input.term.trim();
   if (term === "") {
-    throw new Refusal(400, "A glossary term cannot be empty.");
+    throw new Refusal(400, "refusal.termEmpty");
   }
   const translations =
     input.kind === "keep"
@@ -73,7 +73,7 @@ async function refuseDuplicate(
     .from(glossaryTerm)
     .where(and(eq(glossaryTerm.projectId, target.id), eq(glossaryTerm.term, term)));
   if (taken !== undefined && taken.id !== exceptId) {
-    throw new Refusal(409, `"${term}" is already in the glossary.`);
+    throw new Refusal(409, "refusal.termExists", { term });
   }
 }
 
@@ -111,7 +111,7 @@ async function requireTerm(db: Db, target: Project, termId: string): Promise<voi
     .from(glossaryTerm)
     .where(and(eq(glossaryTerm.id, termId), eq(glossaryTerm.projectId, target.id)));
   if (found === undefined) {
-    throw new Refusal(404, "This glossary term does not exist, or it was deleted.");
+    throw new Refusal(404, "refusal.termGone");
   }
 }
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useText } from "~/hooks/use-text";
 import type { BoardCounts } from "./board-model";
 
 type CoverageHeaderProps = {
@@ -7,15 +8,14 @@ type CoverageHeaderProps = {
   children: ReactNode;
 };
 
-const count = (value: number) => value.toLocaleString("en");
-
 export function CoverageHeader({ sourceLanguage, counts, children }: CoverageHeaderProps) {
+  const t = useText();
   return (
     <section className="strings-head" aria-labelledby="strings-title">
       <div className="strings-head-main">
-        <p className="eyebrow">Strings · source {sourceLanguage}</p>
+        <p className="eyebrow">{t("strings.sourceLanguage", { language: sourceLanguage })}</p>
         <h2 id="strings-title" className="strings-title">
-          {count(counts.approved)} of {count(counts.total)} translations approved
+          {t("strings.approvedOf", { approved: counts.approved, total: counts.total })}
         </h2>
         <div className="progress-bar" aria-hidden="true">
           <span className="progress-approved" style={{ flexGrow: counts.approved }} />

@@ -8,18 +8,25 @@ import {
 } from "@tanstack/react-query";
 import type { GlossaryTerm } from "@tessera/core/qa/index";
 import { tileStatus } from "@tessera/core/status";
+import { useText } from "~/hooks/use-text";
 import type { AiStatus } from "~/server/ai/usage";
 import { getAiStatusFn } from "~/server/functions/ai";
 import { getGlossaryFn } from "~/server/functions/glossary";
+import { suggestFn } from "~/server/functions/memory";
 import { getCoverageFn } from "~/server/functions/projects";
+import { listScreenshotsFn } from "~/server/functions/screenshots";
 import {
   approveTranslationFn,
   getHistoryFn,
   getStringFn,
+  listNamespacesFn,
   listStringsFn,
+  listTagsFn,
   saveTranslationFn,
 } from "~/server/functions/strings";
+import type { NamespaceCount } from "~/server/repo/namespaces";
 import type { Coverage, Cursor, StringRow, StringsPage, Tile } from "~/server/repo/strings";
+import type { TagCount } from "~/server/repo/tags";
 import {
   type BoardQuery,
   coverageWithMove,
@@ -46,8 +53,13 @@ export const boardKeys = {
   everyRows: (slug: string) => ["strings", slug, ROWS] as const,
   rows: (slug: string, query: BoardQuery) => ["strings", slug, ROWS, query] as const,
   row: (slug: string, keyId: string) => ["strings", slug, "row", keyId] as const,
+  namespaces: (slug: string) => ["strings", slug, "namespaces"] as const,
+  tags: (slug: string) => ["strings", slug, "tags"] as const,
   coverage: (slug: string) => ["strings", slug, "coverage"] as const,
   history: (slug: string, at: TileRef) => ["strings", slug, "history", at.keyId, at.lang] as const,
+  screenshots: (slug: string, keyId: string) => ["strings", slug, "screenshots", keyId] as const,
+  suggestions: (slug: string, at: TileRef, source: string) =>
+    ["strings", slug, "suggestions", at.keyId, at.lang, source] as const,
   glossary: (slug: string) => ["glossary", slug] as const,
   ai: ["ai", "status"] as const,
 };
@@ -82,6 +94,24 @@ export function useGlossaryTerms(slug: string, seed: GlossaryTerm[] | undefined)
   });
 }
 
+export function useProjectTags(slug: string, seed: TagCount[] | undefined) {
+  return useQuery({
+    queryKey: boardKeys.tags(slug),
+    queryFn: () => listTagsFn({ data: { slug } }),
+    initialData: seed,
+    refetchOnMount: refetchUnlessSeeded(seed),
+  });
+}
+
+export function useNamespaces(slug: string, seed: NamespaceCount[] | undefined) {
+  return useQuery({
+    queryKey: boardKeys.namespaces(slug),
+    queryFn: () => listNamespacesFn({ data: { slug } }),
+    initialData: seed,
+    refetchOnMount: refetchUnlessSeeded(seed),
+  });
+}
+
 export function useRowOutsideList(slug: string, keyId: string | null) {
   return useQuery({
     queryKey: boardKeys.row(slug, keyId ?? ""),
@@ -90,10 +120,31 @@ export function useRowOutsideList(slug: string, keyId: string | null) {
   });
 }
 
+export function useScreenshots(slug: string, keyId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: boardKeys.screenshots(slug, keyId),
+    queryFn: () => listScreenshotsFn({ data: { slug, keyId } }),
+    enabled,
+  });
+}
+
+export function useRefreshScreenshots(slug: string, keyId: string) {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: boardKeys.screenshots(slug, keyId) });
+}
+
 export function useHistory(slug: string, at: TileRef, enabled: boolean) {
   return useQuery({
     queryKey: boardKeys.history(slug, at),
     queryFn: () => getHistoryFn({ data: { slug, ...at } }),
+    enabled,
+  });
+}
+
+export function useSuggestions(slug: string, at: TileRef, source: string, enabled: boolean) {
+  return useQuery({
+    queryKey: boardKeys.suggestions(slug, at, source),
+    queryFn: () => suggestFn({ data: { slug, keyId: at.keyId, lang: at.lang } }),
     enabled,
   });
 }
@@ -154,6 +205,7 @@ type TileChangeHandlers = {
 };
 
 export function useTileChange(slug: string, handlers: TileChangeHandlers) {
+  const t = useText();
   const { client, putTile, put } = useTilePut(slug);
 
   return useMutation({
@@ -171,10 +223,7 @@ export function useTileChange(slug: string, handlers: TileChangeHandlers) {
     },
     onError: (error, change) => {
       put(change, change.next, change.previous);
-      handlers.onRefused(
-        change,
-        error instanceof Error ? error.message : "The server refused this change. Try again.",
-      );
+      handlers.onRefused(change, error instanceof Error ? error.message : t("strings.refused"));
     },
     onSettled: (_saved, _error, change) => {
       void client.invalidateQueries({ queryKey: boardKeys.coverage(slug) });

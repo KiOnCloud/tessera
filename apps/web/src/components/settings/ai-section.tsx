@@ -1,51 +1,81 @@
+import { Fragment } from "react";
 import { AiDataNote } from "~/components/app/ai-data-note";
+import { useFormats, useText } from "~/hooks/use-text";
 import type { AiStatus } from "~/server/ai/usage";
+import type { Project } from "~/server/repo/projects";
+import { AutoDraft } from "./auto-draft";
+import { OtherVendors } from "./other-vendors";
+import { ScreensToAi } from "./screens-to-ai";
 
-const count = new Intl.NumberFormat("en");
-const monthName = new Intl.DateTimeFormat("en", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
+type AiSectionProps = {
+  status: AiStatus;
+  project: Project;
+  maySetUp: boolean;
+  isOwner: boolean;
+};
 
-export function AiSection({ status }: { status: AiStatus }) {
-  const used = count.format(status.tiles);
+export function AiSection({ status, project, maySetUp, isOwner }: AiSectionProps) {
+  const t = useText();
+  const { month } = useFormats();
   return (
     <section className="card" aria-labelledby="ai-heading">
-      <h2 id="ai-heading">AI drafts</h2>
+      <h2 id="ai-heading">{t("ai.settings.heading")}</h2>
       {status.available ? (
-        <p className="muted">
-          Translators can ask Claude for a first draft of a missing translation. A draft always
-          waits for a person to review and approve it.
-        </p>
+        <p className="muted">{t("ai.settings.about")}</p>
       ) : (
-        <p className="note">
-          AI drafting is off because this server has no Claude API key. Whoever runs the server
-          turns it on by setting ANTHROPIC_API_KEY; the Draft with AI buttons appear after that.
-        </p>
+        <p className="note">{t("ai.settings.off")}</p>
       )}
       <dl className="facts">
-        <dt>Model</dt>
+        <dt>{t("ai.settings.model")}</dt>
         <dd>
           <code>{status.model}</code>
         </dd>
-        <dt>Used in {monthName.format(new Date(`${status.month}-01T00:00:00Z`))}</dt>
+        <dt>
+          {t("ai.settings.usedIn", { month: month(new Date(`${status.month}-01T00:00:00Z`)) })}
+        </dt>
         <dd>
           {status.limit === null
-            ? `${used} AI drafts, no monthly limit`
-            : `${used} of ${count.format(status.limit)} AI drafts`}
+            ? t("ai.settings.noLimit", { used: status.tiles })
+            : t("ai.settings.ofLimit", { used: status.tiles, limit: status.limit })}
         </dd>
-        <dt>Tokens this month</dt>
+        <dt>{t("ai.settings.tokens")}</dt>
         <dd>
-          {count.format(status.inputTokens)} in, {count.format(status.outputTokens)} out
+          {t("ai.settings.tokenCounts", {
+            input: status.inputTokens,
+            output: status.outputTokens,
+          })}
         </dd>
+        {status.models.length > 1
+          ? status.models.map(({ vendor, model, inputTokens, outputTokens }) => (
+              <Fragment key={`${vendor}/${model}`}>
+                <dt>
+                  <code>{model}</code>
+                </dt>
+                <dd>
+                  {t("ai.settings.tokenCounts", { input: inputTokens, output: outputTokens })}
+                </dd>
+              </Fragment>
+            ))
+          : null}
       </dl>
       {status.limitReached ? (
         <p className="form-error" role="status">
-          This workspace has reached its monthly limit. AI drafting starts again on the 1st.
+          {t("ai.settings.limitReached")}
         </p>
       ) : null}
-      <AiDataNote className="note" />
+      {maySetUp ? (
+        <>
+          <AutoDraft project={project} status={status} />
+          <ScreensToAi project={project} available={status.available} />
+        </>
+      ) : null}
+      {status.secondLook === null ? null : (
+        <OtherVendors secondLook={status.secondLook} isOwner={isOwner} />
+      )}
+      <AiDataNote
+        className="note"
+        otherCompanies={status.secondLook?.allowed ? status.secondLook.companies : []}
+      />
     </section>
   );
 }

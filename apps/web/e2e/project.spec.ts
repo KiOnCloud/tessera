@@ -56,7 +56,9 @@ test("a developer creates a project and manages its languages; a translator cann
 
   await developer.getByRole("link", { name: "Overview" }).click();
   await expect(developer.getByText("This project has no keys yet.")).toBeVisible();
-  await expect(developer.getByRole("row", { name: /^vi / })).toContainText("0%");
+  await expect(developer.getByRole("listitem").filter({ hasText: "Tiếng Việt" })).toContainText(
+    "0%",
+  );
 
   await developer.getByRole("link", { name: "Tessera" }).click();
   const card = developer.getByRole("link", { name: /Demo/ });
@@ -80,7 +82,7 @@ test("a developer creates a project and manages its languages; a translator cann
   await translator.page.getByRole("link", { name: "Settings" }).click();
   const readOnly = translator.page.getByRole("region", { name: "Target languages" });
   await expect(readOnly.getByRole("row", { name: "vi" })).toBeVisible();
-  await expect(translator.page.getByRole("button")).toHaveText(["Sign out"]);
+  await expect(translator.page.getByRole("main").getByRole("button")).toHaveText(["Copy address"]);
   await translator.page.screenshot({
     path: testInfo.outputPath("project-settings-as-translator.png"),
     fullPage: true,
@@ -97,7 +99,7 @@ test("a developer creates a project and manages its languages; a translator cann
     data: (developerRequest.postData() ?? "").replace('"ja"', '"de"'),
   });
   expect(forged.status()).toBe(403);
-  expect(await forged.text()).toContain("Your role (translator) is not allowed");
+  expect(await forged.text()).toContain("This takes the right to manage it");
   await translator.page.reload({ waitUntil: "networkidle" });
   await open(translator.page, "/p/demo/settings");
   await expect(readOnly.getByRole("row", { name: "de" })).toHaveCount(0);

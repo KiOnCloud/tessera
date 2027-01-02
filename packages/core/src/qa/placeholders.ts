@@ -13,8 +13,10 @@ export type Placeholder = {
 export type PlaceholderDifference = { missing: string[]; extra: string[] };
 
 const i18nextPattern = /\{\{\s*-?\s*([^{}\s,]+)\s*(?:,[^{}]*)?\}\}/g;
-const bracePattern = /'\{[^{}]*\}'|\{\s*([\p{L}_][\p{L}\p{N}_.-]*)\s*(?:,[^{}]*)?\}/gu;
-const printfPattern = /%%|(?<![0-9])%(?:(\d+)\$)?[-+0#]*\d*(?:\.\d+)?([sdif@])/g;
+const bracePattern =
+  /'\{[^{}]*\}'|\{\s*(\d+|[\p{L}_][\p{L}\p{N}_.-]*)\s*(?:,[^{}]*|(?<=\{\d+):[^{}]*)?\}/gu;
+const printfPattern =
+  /%%|(?<![0-9])%(?:(\d+)\$)?[-+0#]*\d*(?:\.\d+)?((?:hh?|ll?|[qztjL])?[sdiufxXc@])/g;
 
 export function findI18next(text: string): Placeholder[] {
   return [...text.matchAll(i18nextPattern)].map((match) => ({
@@ -99,12 +101,31 @@ function tally(found: readonly Placeholder[]): Map<string, number> {
   return counts;
 }
 
+const unnumbered = /^%[a-zA-Z@]+$/;
+const numbered = /^%\d+\$/;
+const hasToken = (found: readonly Placeholder[], pattern: RegExp) =>
+  found.some(({ token }) => pattern.test(token));
+
+function numberedLike(
+  found: readonly Placeholder[],
+  other: readonly Placeholder[],
+): readonly Placeholder[] {
+  if (!hasToken(other, numbered) || hasToken(found, numbered)) return found;
+  let position = 0;
+  return found.map((placeholder) => {
+    if (!unnumbered.test(placeholder.token)) return placeholder;
+    position++;
+    const token = `%${position}$${placeholder.token.slice(1)}`;
+    return { ...placeholder, token, counted: false };
+  });
+}
+
 export function comparePlaceholders(
   source: readonly Placeholder[],
   target: readonly Placeholder[],
 ): PlaceholderDifference {
-  const wanted = tally(source);
-  const given = tally(target);
+  const wanted = tally(numberedLike(source, target));
+  const given = tally(numberedLike(target, source));
   const missing = [...wanted].flatMap(([token, count]) =>
     (given.get(token) ?? 0) < count ? [token] : [],
   );

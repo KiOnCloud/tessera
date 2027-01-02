@@ -25,7 +25,7 @@ export function listenForShortcut(
 ): () => void {
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || !matchesShortcut(event, shortcut)) return;
-    if (target.querySelector("dialog[open]") !== null) return;
+    if (target.querySelector("dialog[open], :popover-open") !== null) return;
     event.preventDefault();
     handler();
   };

@@ -8,14 +8,20 @@ import { createParser } from "./check-comments.mjs";
 /**
  * @typedef {import("typescript/ast").Node} Node
  * @typedef {{ name: string, line: number }} Unguarded
- * @typedef {{ unguarded: Unguarded[], publicNames: string[] }} EntryPoints
+ * @typedef {{ unguarded: Unguarded[], untyped: Unguarded[], publicNames: string[] }} EntryPoints
  */
 
 const scannedRoot = "apps/web/src";
 const scannedExtensions = /\.(?:ts|tsx)$/;
 const skippedFiles = /(?:\.test\.tsx?|routeTree\.gen\.ts)$/;
-const functionWrappers = new Set(["guarded", "publicFn"]);
-const routeWrappers = new Set(["guardedRoute", "guardedKeyRoute", "publicRoute"]);
+const functionWrappers = new Set(["guarded", "guardedProject", "guardedAddress", "publicFn"]);
+const routeWrappers = new Set([
+  "guardedProjectRoute",
+  "guardedKeyRoute",
+  "guardedCallerRoute",
+  "guardedAgentRoute",
+  "publicRoute",
+]);
 const publicWrappers = new Set(["publicFn", "publicRoute"]);
 
 /**
@@ -54,6 +60,8 @@ export function findEntryPoints(parser, fileName, text) {
   const parsed = parser.createSourceFile(resolve(fileName), text);
   /** @type {Unguarded[]} */
   const unguarded = [];
+  /** @type {Unguarded[]} */
+  const untyped = [];
   /** @type {string[]} */
   const publicNames = [];
   const lineOf = (/** @type {Node} */ node) => text.slice(0, node.end).split("\n").length;
@@ -94,6 +102,13 @@ export function findEntryPoints(parser, fileName, text) {
       startsFromCreateServerFn(shaped.expression.expression)
     ) {
       record(shaped.arguments?.[0], functionWrappers, currentOwner, node);
+      const before = text.slice(node.pos, shaped.expression.end);
+      if (
+        calledName(shaped.arguments?.[0]) === "guardedProject" &&
+        /\.validator\(\s*\(\s*\w+(?:\s*:\s*unknown)?\s*\)/.test(before)
+      ) {
+        untyped.push({ name: currentOwner, line: lineOf(node) });
+      }
     }
     if (
       node.kind === SyntaxKind.PropertyAssignment &&
@@ -108,7 +123,7 @@ export function findEntryPoints(parser, fileName, text) {
   };
   visit(parsed.sourceFile, "anonymous");
   parsed.dispose?.();
-  return { unguarded, publicNames };
+  return { unguarded, untyped, publicNames };
 }
 
 /**
@@ -148,6 +163,7 @@ function main() {
   /** @type {string[]} */
   const found = [];
   let failures = 0;
+  let untyped = 0;
   try {
     for (const file of files) {
       /** @type {string} */
@@ -162,6 +178,10 @@ function main() {
         console.error(`FAIL ${file}:${entry.line} ${entry.name} runs without a permission check`);
         failures++;
       }
+      for (const entry of entryPoints.untyped) {
+        console.error(`FAIL ${file}:${entry.line} ${entry.name} can be called without a project`);
+        untyped++;
+      }
       found.push(...entryPoints.publicNames.map((name) => `${file} ${name}`));
     }
   } finally {
@@ -170,9 +190,16 @@ function main() {
   if (failures > 0) {
     console.error(
       '     fix: wrap the handler as .handler(guarded("<action>", ...)) with an action from ' +
-        "apps/web/src/server/authz.ts, guardedRoute for a server route a signed-in person calls, " +
+        "apps/web/src/server/authz.ts, or guardedProject for one about a project; guardedProjectRoute " +
+        "for a server route a signed-in person calls, " +
         "or guardedKeyRoute for one called with a project API key; use publicFn or " +
         "publicRoute with a reason only when visitors who are not signed in must reach it",
+    );
+  }
+  if (untyped > 0) {
+    console.error(
+      "     fix: type the validator's input as ProjectInput from apps/web/src/server/input.ts, so " +
+        "that a caller that leaves out the slug does not compile",
     );
   }
   const { unreviewed, stale } = comparePublicLists(
@@ -191,7 +218,7 @@ function main() {
         "scripts/public-entry-points.txt in the same change so the reviewer sees it",
     );
   }
-  if (failures + unreviewed.length + stale.length > 0) {
+  if (failures + untyped + unreviewed.length + stale.length > 0) {
     process.exit(1);
   }
 }

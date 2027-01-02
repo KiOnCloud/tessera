@@ -1,0 +1,265 @@
+.site {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 var(--page-gutter);
+  line-height: 1.6;
+}
+
+.site-intro a,
+.site-cards a,
+.site-doc article a {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.site-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  padding: 20px 0;
+}
+
+.site-top nav {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.site-top nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  font-weight: 600;
+}
+
+.site-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.site h1 {
+  margin: 48px 0 20px;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 5.5vw, 68px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.site h2 {
+  margin: 40px 0 12px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.site h3 {
+  margin: 28px 0 8px;
+  font-size: 19px;
+}
+
+.site p,
+.site li,
+.site td {
+  color: var(--color-text-soft);
+}
+
+.site li {
+  margin-block: 6px;
+}
+
+.site code {
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--color-fill);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+
+.site pre {
+  overflow-x: auto;
+  padding: 18px 20px;
+  border-radius: var(--radius-md);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+.site pre code {
+  padding: 0;
+  background: none;
+  overflow-wrap: normal;
+}
+
+.site-hero {
+  display: grid;
+  gap: 32px;
+  padding-block: 24px 40px;
+}
+
+.site-lead,
+.site-intro {
+  max-width: 62ch;
+  font-size: 19px;
+}
+
+.site-hero .site-actions {
+  margin-top: 28px;
+}
+
+.site-words {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.site-words span {
+  display: flex;
+  align-items: center;
+  min-height: 96px;
+  padding: 16px 22px;
+  border-radius: var(--radius-lg);
+  background: var(--lang);
+  color: var(--lang-on);
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.4vw, 30px);
+  font-weight: 700;
+}
+
+.site-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+}
+
+.site-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 12px;
+  margin-block: 32px;
+}
+
+.site-cards section {
+  min-width: 0;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.site-cards h2 {
+  margin-top: 0;
+}
+
+.site-cards h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.site-table {
+  overflow-x: auto;
+}
+
+.site table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.site th,
+.site td {
+  min-width: 120px;
+  padding: 12px 14px 12px 0;
+  border-bottom: 1px solid var(--color-fill-high);
+  text-align: left;
+  vertical-align: top;
+}
+
+.site-intro .site-table {
+  padding: 8px 24px;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  font-size: 16px;
+}
+
+.site-doc {
+  display: grid;
+  gap: 24px 56px;
+}
+
+.site-doc ul {
+  padding-left: 20px;
+}
+
+.site-doc nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.site-doc nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.site-doc article {
+  min-width: 0;
+  max-width: 78ch;
+}
+
+.site-contents {
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  background: var(--color-fill);
+}
+
+.site-contents summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.site a[aria-current="page"] {
+  color: var(--color-primary);
+}
+
+.site-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 40px 0;
+}
+
+@media (max-width: 720px) {
+  .site-top nav {
+    flex-basis: 100%;
+    order: 3;
+  }
+}
+
+@media (min-width: 960px) {
+  .site-hero {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    align-items: center;
+  }
+
+  .site-doc {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .site-doc nav ul {
+    position: sticky;
+    top: 24px;
+    flex-direction: column;
+    margin-top: 56px;
+  }
+}

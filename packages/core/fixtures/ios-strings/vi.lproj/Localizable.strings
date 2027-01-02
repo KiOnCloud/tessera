@@ -1,0 +1,9 @@
+/* Title of the last step */
+"checkout.title" = "Thanh toán";
+
+// The amount stands first
+"checkout.pay" = "Trả %@ \"ngay\"\nhoặc sau";
+
+/* No comment provided by engineer. */
+"Cancel" = "Hủy";
+unquoted_key = "Không có dấu nháy";

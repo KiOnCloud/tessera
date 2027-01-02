@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LanguageChips } from "~/components/team/language-chips";
+import { RichText } from "~/components/ui/rich-text";
+import { useText } from "~/hooks/use-text";
 import { can } from "~/server/authz";
 
 export const Route = createFileRoute("/_app/")({
@@ -7,6 +9,7 @@ export const Route = createFileRoute("/_app/")({
 });
 
 function WorkspaceHome() {
+  const t = useText();
   const { app } = Route.useRouteContext();
   const workspace = app.workspaces.find((entry) => entry.id === app.active?.workspaceId);
   const canCreate = app.active !== null && can(app.active.role, "project.create");
@@ -17,23 +20,26 @@ function WorkspaceHome() {
         <h1>{workspace?.name}</h1>
         {canCreate ? (
           <Link to="/projects/new" className="btn btn-primary">
-            New project
+            {t("projects.new")}
           </Link>
         ) : null}
       </div>
       <p className="page-lead">
-        You are signed in as {app.user.email} with the {app.active?.role} role.
+        {app.active === null
+          ? null
+          : t("workspace.signedInAs", {
+              email: app.user.email,
+              role: { key: `roleName.${app.active.role}` },
+            })}
       </p>
 
       <section aria-labelledby="projects-heading">
         <h2 id="projects-heading" className="section-title">
-          Projects
+          {t("nav.projects")}
         </h2>
         {app.projects.length === 0 ? (
           <p className="card muted">
-            {canCreate
-              ? "This workspace has no project yet. Create one to start adding keys."
-              : "This workspace has no project yet. An owner or developer can create one."}
+            {canCreate ? t("projects.emptyMayCreate") : t("projects.emptyMayNotCreate")}
           </p>
         ) : (
           <ul className="project-list">
@@ -42,7 +48,11 @@ function WorkspaceHome() {
                 <Link to="/p/$slug" params={{ slug: project.slug }} className="project-card">
                   <span className="row-title">{project.name}</span>
                   <span className="muted">
-                    Source <code>{project.sourceLang}</code>
+                    <RichText
+                      id="projects.source"
+                      values={{ lang: project.sourceLang }}
+                      parts={{ code: (text) => <code>{text}</code> }}
+                    />
                   </span>
                   <LanguageChips languages={project.languages} />
                 </Link>

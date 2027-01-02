@@ -8,22 +8,21 @@ import flatVi from "../../../../../packages/core/fixtures/json-flat/vi.json?raw"
 import nestedEn from "../../../../../packages/core/fixtures/json-nested/en.json?raw";
 import nestedJa from "../../../../../packages/core/fixtures/json-nested/ja.json?raw";
 import { createProjectFixture, later, now } from "../../../test/project-fixture";
-import { project as projectTable, stringKey, translation, translationEvent } from "../db/schema";
+import { fileLayout, stringKey, translation, translationEvent } from "../db/schema";
 import type { Db } from "../platform";
+import { type ExportOptions, exportProject } from "./file-export";
 import {
   applySourceImport,
   applyTranslationImport,
-  type ExportOptions,
-  exportProject,
   previewSourceImport,
   previewTranslationImport,
-  type UploadedFile,
 } from "./files";
 import { createProject, type Project } from "./projects";
 import { getCoverage, getHistory, listStrings, updateSource } from "./strings";
+import type { UploadedFile } from "./uploaded-file";
 
-const en = (text = flatEn): UploadedFile => ({ filename: "en.json", text, format: "json-flat" });
-const vi = (text = flatVi): UploadedFile => ({ filename: "vi.json", text, format: "json-flat" });
+const en = (data = flatEn): UploadedFile => ({ filename: "en.json", data, format: "json-flat" });
+const vi = (data = flatVi): UploadedFile => ({ filename: "vi.json", data, format: "json-flat" });
 const keep = { deleteRemoved: false };
 const everything: Omit<ExportOptions, "languages"> = { onlyApproved: false, missing: "empty" };
 const approvedVi = { lang: "vi", status: "approved" } as const;
@@ -64,6 +63,7 @@ test("a preview writes nothing; applying creates the keys; the same file again c
     contextChanged: 0,
     deleted: 0,
     sentBackToReview: 0,
+    filledFromMemory: 0,
   });
   expect(await previewSourceImport(db, project, en())).toMatchObject({
     added: { total: 0, items: [] },
@@ -91,9 +91,16 @@ test.each([
     now,
   );
 
-  await applySourceImport(db, target, { filename, text, format: fileFormat }, keep, actorId, now);
+  await applySourceImport(
+    db,
+    target,
+    { filename, data: text, format: fileFormat },
+    keep,
+    actorId,
+    now,
+  );
 
-  expect(await exported(db, target, "en")).toEqual({ name: filename, text });
+  expect(await exported(db, target, "en")).toMatchObject({ name: filename, data: text });
 });
 
 test("a changed source text sends its approved translations back to review, with history", async () => {
@@ -116,6 +123,7 @@ test("a changed source text sends its approved translations back to review, with
   expect(await applySourceImport(db, project, edited, keep, actorId, later)).toMatchObject({
     changed: 1,
     sentBackToReview: 1,
+    filledFromMemory: 0,
   });
   expect(await tileOf(db, project, "checkout.pay", "vi")).toMatchObject({
     status: "review",
@@ -133,7 +141,7 @@ test("a changed source text sends its approved translations back to review, with
     ["review", "import"],
     ["approved", "import"],
   ]);
-  expect(await exported(db, project, "en")).toEqual({ name: "en.json", text: edited.text });
+  expect(await exported(db, project, "en")).toMatchObject({ name: "en.json", data: edited.data });
 });
 
 test("keys that left the file are listed, and deleted only when asked", async () => {
@@ -151,7 +159,7 @@ test("keys that left the file are listed, and deleted only when asked", async ()
     deleted: 0,
   });
   expect((await listStrings(db, project)).rows).toHaveLength(10);
-  expect((await exported(db, project, "en"))?.text.split("\n").slice(1, 5)).toEqual([
+  expect((await exported(db, project, "en"))?.data.toString().split("\n").slice(1, 5)).toEqual([
     '  "checkout.pay": "Pay {{amount}}",',
     '  "new.key": "New",',
     '  "order.ready_note": "Your order is ready for pickup at {{store}}.",',
@@ -166,7 +174,7 @@ test("keys that left the file are listed, and deleted only when asked", async ()
     "checkout.pay",
     "new.key",
   ]);
-  expect(await exported(db, project, "en")).toEqual({ name: "en.json", text: shorter.text });
+  expect(await exported(db, project, "en")).toMatchObject({ name: "en.json", data: shorter.data });
 
   expect(await previewSourceImport(db, project, en())).toMatchObject({
     added: { total: 8 },
@@ -267,17 +275,17 @@ test("an export follows its options for unapproved and missing translations", as
     now,
   );
 
-  expect(await exported(db, project, "vi", { onlyApproved: true, missing: "omit" })).toEqual({
+  expect(await exported(db, project, "vi", { onlyApproved: true, missing: "omit" })).toMatchObject({
     name: "vi.json",
-    text: flatVi,
+    data: flatVi,
   });
   const everythingVi = await exported(db, project, "vi", { onlyApproved: false, missing: "omit" });
-  expect(everythingVi?.text).toBe(
+  expect(everythingVi?.data).toBe(
     flatVi.replace("\n}", ',\n  "quote": "Nói \\"kopi\\" như người bản xứ"\n}'),
   );
   const withEmpty = await exported(db, project, "vi", { onlyApproved: true, missing: "empty" });
-  expect(withEmpty?.text).toContain('  "cart.items_one": "",\n');
-  expect(withEmpty?.text).toContain('  "quote": ""\n}');
+  expect(withEmpty?.data).toContain('  "cart.items_one": "",\n');
+  expect(withEmpty?.data).toContain('  "quote": ""\n}');
 
   const all = await exportProject(db, project, { ...everything, languages: ["en", "vi", "ja"] });
   expect(all.map((file) => file.name)).toEqual(["en.json", "vi.json", "ja.json"]);
@@ -293,7 +301,7 @@ test("an ARB project keeps its metadata, and translation files carry only their 
     { workspaceId, name: "App", sourceLang: "en", fileFormat: "arb", languages: ["vi", "pt-BR"] },
     now,
   );
-  const template: UploadedFile = { filename: "app_en.arb", text: arbEn, format: "arb" };
+  const template: UploadedFile = { filename: "app_en.arb", data: arbEn, format: "arb" };
 
   expect(await previewSourceImport(db, app, template)).toMatchObject({ locale: "en" });
   await applySourceImport(db, app, template, keep, actorId, now);
@@ -303,23 +311,23 @@ test("an ARB project keeps its metadata, and translation files carry only their 
   await applyTranslationImport(
     db,
     app,
-    { filename: "app_vi.arb", text: arbVi, format: "arb" },
+    { filename: "app_vi.arb", data: arbVi, format: "arb" },
     approvedVi,
     actorId,
     now,
   );
-  expect(await exported(db, app, "vi", { onlyApproved: true, missing: "omit" })).toEqual({
+  expect(await exported(db, app, "vi", { onlyApproved: true, missing: "omit" })).toMatchObject({
     name: "app_vi.arb",
-    text: arbVi,
+    data: arbVi,
   });
-  expect((await exported(db, app, "pt-BR", { onlyApproved: true, missing: "omit" }))?.text).toBe(
+  expect((await exported(db, app, "pt-BR", { onlyApproved: true, missing: "omit" }))?.data).toBe(
     '{\n  "@@locale": "pt_BR"\n}\n',
   );
 
   const cart = page.rows.find((row) => row.name === "cartItems");
   await updateSource(
     db,
-    workspaceId,
+    app,
     {
       keyId: cart?.id ?? "",
       sourceText: cart?.sourceText ?? "",
@@ -328,7 +336,7 @@ test("an ARB project keeps its metadata, and translation files carry only their 
     actorId,
     later,
   );
-  expect((await exported(db, app, "en"))?.text).toBe(
+  expect((await exported(db, app, "en"))?.data).toBe(
     arbEn.replace("Cart summary line", "Line under the cart icon"),
   );
 });
@@ -343,15 +351,15 @@ test("a file in another format than the project is imported, and the project kee
   await applySourceImport(
     db,
     nested,
-    { filename: "en.json", text: nestedEn, format: "json-nested" },
+    { filename: "en.json", data: nestedEn, format: "json-nested" },
     keep,
     actorId,
     now,
   );
   const [before] = await db
-    .select({ layout: projectTable.layout })
-    .from(projectTable)
-    .where(eq(projectTable.id, nested.id));
+    .select({ layout: fileLayout.layout })
+    .from(fileLayout)
+    .where(eq(fileLayout.projectId, nested.id));
 
   const flat = en(
     [
@@ -374,19 +382,19 @@ test("a file in another format than the project is imported, and the project kee
   await applySourceImport(db, nested, flat, keep, actorId, later);
 
   const [after] = await db
-    .select({ layout: projectTable.layout })
-    .from(projectTable)
-    .where(eq(projectTable.id, nested.id));
+    .select({ layout: fileLayout.layout })
+    .from(fileLayout)
+    .where(eq(fileLayout.projectId, nested.id));
   expect(after).toEqual(before);
   await applyTranslationImport(
     db,
     nested,
-    { filename: "ja.json", text: nestedJa, format: "json-nested" },
+    { filename: "ja.json", data: nestedJa, format: "json-nested" },
     { lang: "ja", status: "approved" },
     actorId,
     later,
   );
-  expect((await exported(db, nested, "ja", { onlyApproved: true, missing: "omit" }))?.text).toBe(
+  expect((await exported(db, nested, "ja", { onlyApproved: true, missing: "omit" }))?.data).toBe(
     nestedJa.replaceAll("    ", "  "),
   );
 });
@@ -428,7 +436,7 @@ test("5,000 keys and 5,000 translations are imported and exported", async () => 
   const files = await exportProject(db, project, { ...everything, languages: ["en", "vi"] });
   const exportDone = Date.now();
 
-  expect(files.map((file) => file.text)).toEqual([sourceFile.text, translationFile.text]);
+  expect(files.map((file) => file.data)).toEqual([sourceFile.data, translationFile.data]);
   expect((await getCoverage(db, project))[0]).toMatchObject({ total: 5000, approved: 5000 });
   expect(await previewSourceImport(db, project, sourceFile)).toMatchObject({
     added: { total: 0 },

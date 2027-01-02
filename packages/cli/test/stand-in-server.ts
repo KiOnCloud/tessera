@@ -1,9 +1,34 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { ApiImport, ApiImportRequest, ApiStatus, SourcePreview } from "@tessera/core/api";
+import type { ApiProofreadRequest } from "@tessera/core/api";
+import {
+  type ApiChecks,
+  type ApiCommentRequest,
+  type ApiEntries,
+  type ApiImport,
+  type ApiImportRequest,
+  type ApiLoginState,
+  type ApiMemoryImportRequest,
+  type ApiNotification,
+  type ApiPublication,
+  type ApiScreenshot,
+  type ApiStatus,
+  type ApiThread,
+  MEMORY_PARTS_HEADER,
+  type SourcePreview,
+} from "@tessera/core/api";
 import { adapterFor } from "@tessera/core/formats/detect";
 import { diffSource } from "@tessera/core/formats/diff";
-import { DEFAULT_LAYOUT, type FileFormatId, FormatError } from "@tessera/core/formats/types";
+import { fileAdapterFor } from "@tessera/core/formats/file-adapters";
+import { fileOfBody } from "@tessera/core/formats/file-body";
+import {
+  DEFAULT_LAYOUT,
+  type Entry,
+  FormatError,
+  type FormatId,
+  isFileFormatId,
+} from "@tessera/core/formats/types";
+import { readTmx } from "@tessera/core/memory/tmx";
 
 export type Tile = { text: string; status: "review" | "approved" };
 
@@ -14,6 +39,8 @@ export type SeenRequest = {
   body: unknown;
 };
 
+export type AgentAnswer = { status?: number; body?: unknown; headers?: Record<string, string> };
+
 export type StandIn = {
   url: string;
   key: string;
@@ -22,17 +49,65 @@ export type StandIn = {
   tiles: Map<string, Map<string, Tile>>;
   requests: SeenRequest[];
   limited: boolean;
+  memory: string[];
+  checks: ApiChecks[];
+  unread: number;
+  reads: unknown[];
+  screenshots: ApiScreenshot[];
+  publications: ApiPublication[];
+  threads: ApiThread[];
+  logins: ApiLoginState[];
+  notifications: ApiNotification[];
+  answerAgent: (body: unknown, headers: IncomingMessage["headers"]) => AgentAnswer;
   translate(lang: string, name: string, text: string, status: Tile["status"]): void;
   close(): Promise<void>;
 };
 
-const ROUTE = /^\/api\/v1\/projects\/([^/]+)\/(status|import|export)$/;
+const ROUTE =
+  /^\/api\/v1\/projects\/([^/]+)\/(status|import|export|entries|memory|checks|comments|keys|publications)(?:\/([^/]+)(?:\/(?:screenshots|publish|versions(?:\/(\d+)\/live)?))?)?$/;
 
 async function bodyOf(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk as Buffer);
+  if (request.headers["content-type"]?.startsWith("image/") === true) {
+    return { type: request.headers["content-type"], size: Buffer.concat(chunks).byteLength };
+  }
   const text = Buffer.concat(chunks).toString("utf8");
   return text === "" ? null : JSON.parse(text);
+}
+
+function answerPublications(
+  server: StandIn,
+  response: ServerResponse,
+  method: string,
+  id: string | undefined,
+  version: string | undefined,
+): void {
+  const at = server.publications.findIndex((publication) => publication.id === id);
+  const found = server.publications[at];
+  if (found === undefined) {
+    send(response, 200, { publications: server.publications });
+    return;
+  }
+  if (method === "GET") {
+    const versions = Array.from({ length: found.latestVersion }, (_, index) => ({
+      number: found.latestVersion - index,
+      live: found.latestVersion - index === found.liveVersion,
+      createdAt: "2026-03-01T09:00:00.000Z",
+      by: "automatic",
+      texts: found.texts,
+      bytes: 10,
+      files: found.files.length,
+      changedFiles: [],
+    }));
+    send(response, 200, { versions });
+    return;
+  }
+  const latestVersion = found.latestVersion + (version === undefined ? 1 : 0);
+  const liveVersion = version === undefined ? latestVersion : Number(version);
+  const changed = { ...found, latestVersion, liveVersion, waiting: false };
+  server.publications[at] = changed;
+  send(response, 200, changed);
 }
 
 function send(response: ServerResponse, status: number, body: unknown, headers = {}): void {
@@ -65,8 +140,12 @@ function statusOf(server: StandIn): ApiStatus {
 }
 
 function importInto(server: StandIn, file: ApiImportRequest, dryRun: boolean): ApiImport {
-  const format: FileFormatId = file.format ?? server.project.fileFormat;
-  const { entries } = adapterFor(format).parse(file.text);
+  const format: FormatId = file.format ?? server.project.fileFormat;
+  const { sourceLang } = server.project;
+  const { entries } = fileAdapterFor(format).read(fileOfBody(file), {
+    lang: sourceLang,
+    sourceLang,
+  });
   const known = [...server.keys].map(([name, sourceText]) => ({
     name,
     sourceText,
@@ -82,12 +161,14 @@ function importInto(server: StandIn, file: ApiImportRequest, dryRun: boolean): A
       exportsAs: server.project.fileFormat,
       reformatted: false,
       locale: null,
+      namespace: "default",
       added: { total: diff.added.length, items: diff.added.slice(0, 100) },
       changed: { total: diff.changed.length, items: diff.changed.slice(0, 100) },
       removed: { total: diff.removed.length, items: diff.removed.slice(0, 100) },
       contextChanged: 0,
       unchanged: diff.unchanged,
       layoutChanged: false,
+      losses: { total: 0, items: [] },
     };
     return { dryRun: true, preview };
   }
@@ -121,39 +202,158 @@ function importInto(server: StandIn, file: ApiImportRequest, dryRun: boolean): A
       contextChanged: 0,
       deleted: deleteRemoved ? diff.removed.length : 0,
       sentBackToReview,
+      filledFromMemory: 0,
     },
   };
 }
 
-function exportFrom(server: StandIn, query: URLSearchParams): string | null {
-  const lang = query.get("lang") ?? "";
-  const approvedOnly = query.get("approvedOnly") === "1";
-  const adapter = adapterFor(server.project.fileFormat);
-  if (lang === server.project.sourceLang) {
-    return adapter.serialize(
-      [...server.keys].map(([name, text]) => ({ name, text })),
-      DEFAULT_LAYOUT,
+function answerComments(
+  server: StandIn,
+  response: ServerResponse,
+  method: string,
+  threadId: string | undefined,
+  query: URLSearchParams,
+  body: unknown,
+): void {
+  if (method === "GET") {
+    const at = Number(query.get("cursor") ?? "0");
+    const lang = query.get("lang");
+    const wanted = server.threads.filter(
+      (thread) =>
+        (query.get("state") === "all" || thread.open) && (lang === null || thread.lang === lang),
     );
+    const nextCursor = at + 1 < wanted.length ? String(at + 1) : null;
+    send(response, 200, { threads: wanted.slice(at, at + 1), nextCursor });
+    return;
+  }
+  const said = body as ApiCommentRequest & { open?: boolean };
+  const wantedId = threadId ?? said.thread;
+  const found = server.threads.find(({ id }) => id === wantedId);
+  if (wantedId !== undefined && found === undefined) {
+    send(response, 404, { error: "This comment does not exist, or it was deleted." });
+    return;
+  }
+  if (method === "PATCH" && found !== undefined) {
+    found.open = said.open === true;
+    send(response, 200, found);
+    return;
+  }
+  const thread: ApiThread = found ?? {
+    id: `t${server.threads.length + 1}`,
+    key: said.key ?? "",
+    namespace: said.namespace ?? "default",
+    lang: said.lang ?? null,
+    open: true,
+    comments: [],
+  };
+  const commentId = `${thread.id}-${thread.comments.length + 1}`;
+  thread.comments.push({
+    id: commentId,
+    author: { kind: "key", name: "CI" },
+    text: said.text,
+    createdAt: "2026-03-01T09:00:00.000Z",
+    editedAt: null,
+  });
+  if (found === undefined) server.threads.push(thread);
+  send(response, 201, { commentId, thread });
+}
+
+const LOGIN = {
+  device: "device-1",
+  code: "BCDF-GHJK",
+  page: "https://tessera.example/device?code=BCDF-GHJK",
+  expiresInSeconds: 15,
+  askAgainSeconds: 5,
+};
+
+function answerPersonal(
+  server: StandIn,
+  request: IncomingMessage,
+  response: ServerResponse,
+  path: string,
+  body: unknown,
+  query: URLSearchParams,
+): boolean {
+  const known = request.headers.authorization === `Bearer ${server.key}`;
+  const personal: Record<string, () => void> = {
+    "/api/v1/login/start": () => send(response, 200, LOGIN),
+    "/api/v1/login/collect": () =>
+      send(response, 200, server.logins.shift() ?? { status: "pending" }),
+    "/api/v1/login/end": () =>
+      known
+        ? send(response, 200, { ended: true })
+        : send(response, 401, { error: "This connection has ended." }),
+    "/api/v1/inbox": () =>
+      known
+        ? send(response, 200, {
+            more: false,
+            notifications: server.notifications.filter(
+              ({ read }) => query.get("unread") !== "true" || !read,
+            ),
+          })
+        : send(response, 401, { error: "This connection has ended." }),
+    "/api/v1/inbox/read": () => send(response, 200, { read: true }),
+    "/mcp": () => {
+      const { status = 200, body: answer, headers } = server.answerAgent(body, request.headers);
+      if (answer === undefined) response.writeHead(status, headers).end();
+      else send(response, status, answer, headers);
+    },
+  };
+  const answer = Object.hasOwn(personal, path) ? personal[path] : undefined;
+  answer?.();
+  return answer !== undefined;
+}
+
+function entriesFrom(server: StandIn, query: URLSearchParams): Entry[] | null {
+  const lang = query.get("lang") ?? "";
+  if (lang === server.project.sourceLang) {
+    return [...server.keys].map(([name, text]) => ({ name, text }));
   }
   if (!server.project.languages.includes(lang)) return null;
   const tiles = server.tiles.get(lang) ?? new Map<string, Tile>();
-  const entries = [...server.keys.keys()].flatMap((name) => {
+  const approvedOnly = query.get("approvedOnly") === "1";
+  return [...server.keys.keys()].flatMap((name) => {
     const tile = tiles.get(name);
     if (tile === undefined || (approvedOnly && tile.status !== "approved")) return [];
     return [{ name, text: tile.text }];
   });
-  return adapter.serialize(entries, DEFAULT_LAYOUT);
 }
 
-export async function startStandIn(fileFormat: FileFormatId = "json-flat"): Promise<StandIn> {
+function exportFrom(server: StandIn, query: URLSearchParams): string | null {
+  const entries = entriesFrom(server, query);
+  const format = query.get("format");
+  if (entries === null || !isFileFormatId(format)) return null;
+  return adapterFor(format).serialize(entries, DEFAULT_LAYOUT);
+}
+
+export async function startStandIn(fileFormat: FormatId = "json-flat"): Promise<StandIn> {
   const server: StandIn = {
     url: "",
     key: "tsr_stand-in-key",
-    project: { name: "Demo", slug: "demo", sourceLang: "en", fileFormat, languages: ["vi", "ja"] },
+    project: {
+      name: "Demo",
+      slug: "demo",
+      sourceLang: "en",
+      fileFormat,
+      languages: ["vi", "ja"],
+      namespaces: ["default"],
+      about: null,
+      notes: {},
+    },
     keys: new Map(),
     tiles: new Map(),
     requests: [],
     limited: false,
+    memory: [],
+    checks: [],
+    unread: 0,
+    reads: [],
+    screenshots: [],
+    publications: [],
+    threads: [],
+    logins: [],
+    notifications: [],
+    answerAgent: () => ({ status: 202 }),
     translate(lang, name, text, status) {
       const tiles = server.tiles.get(lang) ?? new Map<string, Tile>();
       tiles.set(name, { text, status });
@@ -172,6 +372,7 @@ export async function startStandIn(fileFormat: FileFormatId = "json-flat"): Prom
         authorization: request.headers.authorization,
         body,
       });
+      if (answerPersonal(server, request, response, url.pathname, body, url.searchParams)) return;
       const route = ROUTE.exec(url.pathname);
       if (route === null) {
         response.writeHead(404, { "content-type": "text/html" });
@@ -197,6 +398,78 @@ export async function startStandIn(fileFormat: FileFormatId = "json-flat"): Prom
       }
       if (route[2] === "status") {
         send(response, 200, statusOf(server));
+        return;
+      }
+      if (route[2] === "checks" && route[3] === "proofread") {
+        server.reads.push(body);
+        const { dryRun = false, skip = 0 } = body as ApiProofreadRequest;
+        const isRead = !dryRun;
+        const read = isRead ? Math.min(2, server.unread - skip) : 0;
+        server.unread -= read;
+        send(response, 200, {
+          read,
+          mistakes: 0,
+          notRead: isRead && read === 0 ? server.unread - skip : 0,
+          left: read === 0 && isRead ? 0 : server.unread - skip,
+        });
+        return;
+      }
+      if (route[2] === "checks") {
+        const page = Number(url.searchParams.get("cursor") ?? "0");
+        send(response, 200, server.checks[page] ?? { findings: [], checked: 0, nextCursor: null });
+        return;
+      }
+      if (route[2] === "keys" && route[3] === undefined) {
+        const name = url.searchParams.get("key") ?? "";
+        send(response, 200, { keys: server.keys.has(name) ? [{ id: `id-of-${name}` }] : [] });
+        return;
+      }
+      if (route[2] === "keys") {
+        if (request.method === "POST") {
+          const { type, size } = body as { type: ApiScreenshot["contentType"]; size: number };
+          server.screenshots.unshift({
+            id: `s${server.screenshots.length + 1}`,
+            name: url.searchParams.get("filename") ?? "",
+            contentType: type,
+            size,
+            width: 1,
+            height: 1,
+            description: null,
+            createdAt: "2026-03-01T09:00:00.000Z",
+          });
+          send(response, 201, server.screenshots[0]);
+          return;
+        }
+        send(response, 200, { screenshots: server.screenshots });
+        return;
+      }
+      if (route[2] === "publications") {
+        answerPublications(server, response, request.method ?? "", route[3], route[4]);
+        return;
+      }
+      if (route[2] === "comments") {
+        answerComments(server, response, request.method ?? "", route[3], url.searchParams, body);
+        return;
+      }
+      if (route[2] === "memory") {
+        if (request.method === "POST") {
+          const file = body as ApiMemoryImportRequest;
+          server.memory.push(file.text);
+          const { units, skipped } = readTmx(file.text, server.project.sourceLang);
+          const saved = units.reduce((sum, unit) => sum + unit.translations.length, 0);
+          send(response, 200, { saved, skipped });
+          return;
+        }
+        const part = Number(url.searchParams.get("part") ?? "1");
+        send(response, 200, server.memory[part - 1] ?? "", {
+          [MEMORY_PARTS_HEADER]: String(Math.max(1, server.memory.length)),
+        });
+        return;
+      }
+      if (route[2] === "entries") {
+        const lang = url.searchParams.get("lang") ?? "";
+        const entries = entriesFrom(server, url.searchParams) ?? [];
+        send(response, 200, { lang, entries } satisfies ApiEntries);
         return;
       }
       if (route[2] === "export") {

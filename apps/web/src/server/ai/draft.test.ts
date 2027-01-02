@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
-import { ClaudeFailure, draftTranslation } from "./draft";
+import { untranslated } from "~/i18n/text";
+import { ClaudeFailure } from "./claude";
+import { draftTranslation } from "./draft";
 import type { DraftRequest } from "./prompt";
 import {
   type Recorded,
@@ -19,6 +21,10 @@ const greeting: DraftRequest = {
   syntax: "json",
   glossary: [],
   samples: [],
+  about: null,
+  languageNote: null,
+  nearby: [],
+  previous: null,
 };
 
 const SECRET = "sk-recorded-secret";
@@ -78,7 +84,7 @@ test("a draft that is still wrong after the retry is not returned as a translati
   const { outcome, calls } = drafting([translated("Chào buổi sáng"), translated("Xin chào")]);
   expect(await outcome).toEqual({
     ok: false,
-    reason: "Missing {{name}}.",
+    reason: untranslated("Missing {{name}}."),
     usage: { inputTokens: 800, outputTokens: 60 },
   });
   expect(calls).toHaveLength(2);
@@ -165,7 +171,7 @@ test("a refusal is not retried and leaves no translation", async () => {
   const { outcome, calls } = drafting([stopped("refusal")]);
   expect(await outcome).toMatchObject({
     ok: false,
-    reason: "Claude declined to translate this string.",
+    reason: { key: "ai.declined" },
   });
   expect(calls).toHaveLength(1);
 });

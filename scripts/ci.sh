@@ -16,11 +16,14 @@ pnpm --filter @tessera/web run build:workers
 pnpm --filter @tessera/web exec wrangler deploy --dry-run
 pnpm --filter @tessera/web run build:node
 pnpm --filter @tessera/cli run build
+pnpm --filter @tessera/react run build
+pnpm --filter @tessera/react run size
 if ! (cd packages/cli && npm pack --dry-run --json) | grep -q '"path": "LICENSE"'; then
   echo "FAIL the packed CLI does not contain LICENSE" >&2
   echo "     fix: keep \"LICENSE\" in \"files\" of packages/cli/package.json and the file in packages/cli" >&2
   exit 1
 fi
-pnpm exec vitest run --project integration-libsql --project integration-d1
+pnpm --filter @tessera/status exec wrangler deploy --dry-run
+pnpm exec vitest run --project integration-libsql --project integration-d1 --project status
 sh scripts/check-commits.sh "$@"
 echo "ci: pass"

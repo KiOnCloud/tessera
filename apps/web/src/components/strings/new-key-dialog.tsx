@@ -1,11 +1,16 @@
+import { splitTags } from "@tessera/core/tags";
 import { Button } from "~/components/ui/button";
 import { Dialog } from "~/components/ui/dialog";
 import { Field, FormError, TextAreaField } from "~/components/ui/field";
+import { NamespaceField } from "~/components/ui/namespace-field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { createKeyFn } from "~/server/functions/strings";
 
 type NewKeyDialogProps = {
   slug: string;
+  namespaces: readonly string[];
+  namespace: string | null;
   onClose: () => void;
   onCreated: () => Promise<unknown>;
 };
@@ -13,15 +18,24 @@ type NewKeyDialogProps = {
 export const wholeNumberOrNull = (value: FormDataEntryValue | null) =>
   value === null || String(value).trim() === "" ? null : Number(value);
 
-export function NewKeyDialog({ slug, onClose, onCreated }: NewKeyDialogProps) {
+export function NewKeyDialog({
+  slug,
+  namespaces,
+  namespace,
+  onClose,
+  onCreated,
+}: NewKeyDialogProps) {
+  const t = useText();
   const { run, pending, error } = useSubmit(async (form: FormData) => {
     await createKeyFn({
       data: {
         slug,
         name: String(form.get("name")),
+        namespace: String(form.get("namespace") ?? ""),
         sourceText: String(form.get("sourceText")),
         context: String(form.get("context") ?? ""),
         maxLength: wholeNumberOrNull(form.get("maxLength")),
+        tags: splitTags(String(form.get("tags") ?? "")),
       },
     });
     await onCreated();
@@ -29,7 +43,7 @@ export function NewKeyDialog({ slug, onClose, onCreated }: NewKeyDialogProps) {
   });
 
   return (
-    <Dialog title="New key" onClose={onClose}>
+    <Dialog title={t("strings.newKey")} onClose={onClose}>
       <form
         method="post"
         onSubmit={(event) => {
@@ -38,33 +52,47 @@ export function NewKeyDialog({ slug, onClose, onCreated }: NewKeyDialogProps) {
         }}
       >
         <Field
-          label="Key name"
+          label={t("keyForm.name")}
           name="name"
           required
           maxLength={200}
           autoComplete="off"
-          hint="The name your code uses, such as checkout.pay."
+          hint={t("keyForm.nameHint")}
         />
-        <TextAreaField label="Source text" name="sourceText" required rows={3} maxLength={10000} />
+        <TextAreaField
+          label={t("keyForm.sourceText")}
+          name="sourceText"
+          required
+          rows={3}
+          maxLength={10000}
+        />
         <Field
-          label="Context"
+          label={t("keyForm.context")}
           name="context"
           maxLength={1000}
-          hint="Where the string appears. Translators see this note."
+          hint={t("keyForm.contextHint")}
         />
         <Field
-          label="Maximum length"
+          label={t("keyForm.maxLength")}
           name="maxLength"
           type="number"
           min={1}
           max={10000}
-          hint="Optional. A longer translation gets a warning."
+          hint={t("keyForm.maxLengthHint")}
+        />
+        <NamespaceField known={namespaces} initial={namespace} />
+        <Field
+          label={t("keyForm.tags")}
+          name="tags"
+          autoComplete="off"
+          maxLength={1300}
+          hint={t("keyForm.tagsHint")}
         />
         <FormError message={error} />
         <div className="dialog-actions">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button type="submit" variant="primary" disabled={pending}>
-            {pending ? "Adding…" : "Add key"}
+            {pending ? t("common.adding") : t("keyForm.add")}
           </Button>
         </div>
       </form>

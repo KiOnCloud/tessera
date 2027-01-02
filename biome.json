@@ -71,6 +71,10 @@
                   {
                     "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
                     "message": "Only apps/web/src/server/ai may import the Claude SDK, so prompts, retries and usage counting stay in one place. Call draftCell from apps/web/src/server/ai/draft-cell, or add a function there."
+                  },
+                  {
+                    "group": ["openai", "openai/**", "@google/genai", "@google/generative-ai"],
+                    "message": "Other AI vendors are called over HTTPS, so that the Worker stays small and every call is counted. Add the call to apps/web/src/server/ai/vendors."
                   }
                 ]
               }
@@ -101,6 +105,10 @@
                   {
                     "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
                     "message": "Only apps/web/src/server/ai may import the Claude SDK, so prompts, retries and usage counting stay in one place. Call draftCell from apps/web/src/server/ai/draft-cell, or add a function there."
+                  },
+                  {
+                    "group": ["openai", "openai/**", "@google/genai", "@google/generative-ai"],
+                    "message": "Other AI vendors are called over HTTPS, so that the Worker stays small and every call is counted. Add the call to apps/web/src/server/ai/vendors."
                   }
                 ]
               }
@@ -131,6 +139,10 @@
                   {
                     "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
                     "message": "Only apps/web/src/server/ai may import the Claude SDK, so prompts, retries and usage counting stay in one place. Call draftCell from apps/web/src/server/ai/draft-cell, or add a function there."
+                  },
+                  {
+                    "group": ["openai", "openai/**", "@google/genai", "@google/generative-ai"],
+                    "message": "Other AI vendors are called over HTTPS, so that the Worker stays small and every call is counted. Add the call to apps/web/src/server/ai/vendors."
                   }
                 ]
               }
@@ -161,6 +173,10 @@
                   {
                     "group": ["cloudflare:*", "@libsql/*", "@libsql/**", "nodemailer"],
                     "message": "This module exists on one runtime only. Import platform from apps/web/src/server/platform and use its db, env or mailer."
+                  },
+                  {
+                    "group": ["openai", "openai/**", "@google/genai", "@google/generative-ai"],
+                    "message": "Other AI vendors are called over HTTPS, so that the Worker stays small and every call is counted. Add the call to apps/web/src/server/ai/vendors."
                   }
                 ]
               }
@@ -170,7 +186,7 @@
       }
     },
     {
-      "includes": ["apps/web/src/hooks/**"],
+      "includes": ["apps/web/src/hooks/**", "packages/react/src/hooks.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -189,6 +205,10 @@
                   {
                     "group": ["@anthropic-ai/*", "@anthropic-ai/**"],
                     "message": "Only apps/web/src/server/ai may import the Claude SDK, so prompts, retries and usage counting stay in one place. Call draftCell from apps/web/src/server/ai/draft-cell, or add a function there."
+                  },
+                  {
+                    "group": ["openai", "openai/**", "@google/genai", "@google/generative-ai"],
+                    "message": "Other AI vendors are called over HTTPS, so that the Worker stays small and every call is counted. Add the call to apps/web/src/server/ai/vendors."
                   }
                 ]
               }
@@ -236,7 +256,33 @@
       }
     },
     {
-      "includes": ["packages/cli/**"],
+      "includes": ["packages/react/src/**", "!packages/react/src/hooks.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": {
+                    "importNames": ["useEffect", "useLayoutEffect", "*", "default"],
+                    "message": "Effects of the React package live in packages/react/src/hooks.ts, and React must be imported by name so this rule can see them. Use or add a named hook there."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["@tessera/*", "@tessera/**", "**/apps/**"],
+                    "message": "packages/react is under the MIT licence and goes into other people's apps, so it cannot carry code of the rest of this repository. Write what it needs in packages/react."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/cli/**", "packages/react/scripts/**"],
       "linter": {
         "rules": {
           "correctness": {
@@ -246,7 +292,7 @@
       }
     },
     {
-      "includes": ["packages/cli/src/index.ts"],
+      "includes": ["packages/cli/src/index.ts", "packages/react/examples/**"],
       "linter": {
         "rules": {
           "style": {

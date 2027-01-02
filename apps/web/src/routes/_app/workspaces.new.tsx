@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { Button } from "~/components/ui/button";
 import { Field, FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import { createWorkspaceFn } from "~/server/functions/workspaces";
 
 export const Route = createFileRoute("/_app/workspaces/new")({
@@ -9,6 +10,7 @@ export const Route = createFileRoute("/_app/workspaces/new")({
 });
 
 function NewWorkspacePage() {
+  const t = useText();
   const navigate = useNavigate();
   const router = useRouter();
   const { run, pending, error } = useSubmit(async (form: FormData) => {
@@ -19,11 +21,8 @@ function NewWorkspacePage() {
 
   return (
     <main className="page page-narrow">
-      <h1>New workspace</h1>
-      <p className="page-lead">
-        A workspace holds one company or team. Its projects and members are kept apart from every
-        other workspace.
-      </p>
+      <h1>{t("workspace.new")}</h1>
+      <p className="page-lead">{t("workspace.lead")}</p>
       <form
         method="post"
         className="card"
@@ -32,10 +31,10 @@ function NewWorkspacePage() {
           void run(new FormData(event.currentTarget));
         }}
       >
-        <Field label="Workspace name" name="name" required maxLength={80} />
+        <Field label={t("workspace.name")} name="name" required maxLength={80} />
         <FormError message={error} />
         <Button type="submit" variant="primary" disabled={pending}>
-          {pending ? "Creating…" : "Create workspace"}
+          {pending ? t("common.creating") : t("workspace.create")}
         </Button>
       </form>
     </main>

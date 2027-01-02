@@ -1,7 +1,7 @@
 export const TRANSLATION_STATUSES = ["review", "approved"] as const;
 export type TranslationStatus = (typeof TRANSLATION_STATUSES)[number];
 
-export const ORIGINS = ["human", "ai", "import"] as const;
+export const ORIGINS = ["human", "ai", "import", "memory"] as const;
 export type Origin = (typeof ORIGINS)[number];
 
 export type Translation = {
@@ -12,8 +12,14 @@ export type Translation = {
 };
 
 export type Cell = Translation | null;
-export type TileStatus = "missing" | TranslationStatus;
-export type HistoryEntry = { text: string; status: TranslationStatus; origin: Origin };
+export const TILE_STATUSES = ["missing", ...TRANSLATION_STATUSES] as const;
+export type TileStatus = (typeof TILE_STATUSES)[number];
+export type HistoryEntry = {
+  text: string;
+  status: TranslationStatus;
+  origin: Origin;
+  stale: boolean;
+};
 
 export type Transition =
   { ok: true; cell: Cell; history: HistoryEntry[] } | { ok: false; reason: string };
@@ -41,7 +47,7 @@ function moveTo(current: Cell, next: Translation): Transition {
   return {
     ok: true,
     cell: next,
-    history: [{ text: next.text, status: next.status, origin: next.origin }],
+    history: [{ text: next.text, status: next.status, origin: next.origin, stale: next.stale }],
   };
 }
 
@@ -73,6 +79,22 @@ export function approve(current: Cell, request: ApprovalRequest): Transition {
   const origin =
     current !== null && current.text === text ? current.origin : (request.origin ?? "human");
   return moveTo(current, { text, status: "approved", origin, stale: false });
+}
+
+export function sendBackToReview(current: Cell): Transition {
+  if (current === null || current.status === "review") {
+    return { ok: true, cell: current, history: [] };
+  }
+  return moveTo(current, { ...current, status: "review" });
+}
+
+export function clearTranslation(current: Cell): Transition {
+  if (current === null) return { ok: true, cell: null, history: [] };
+  return {
+    ok: true,
+    cell: null,
+    history: [{ text: "", status: "review", origin: "human", stale: false }],
+  };
 }
 
 export function sourceChanged(current: Cell): Transition {

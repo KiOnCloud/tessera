@@ -64,6 +64,7 @@ test.describe("with a Claude API key on the server", () => {
     await expect(aiSection(page)).toContainText("claude-sonnet-5-6");
     await expect(aiSection(page)).toContainText(`0 of ${MONTHLY_LIMIT} AI drafts`);
     await expect(aiSection(page)).toContainText("to the Claude API");
+    await expect(aiSection(page)).not.toContainText("second look");
 
     await page.getByRole("link", { name: "Strings" }).click();
     await expect(page.getByRole("button", { name: /with AI/ })).toHaveCount(0);
@@ -94,7 +95,9 @@ test.describe("with a Claude API key on the server", () => {
     await expect(editor.getByText("AI draft, waiting for a reviewer.")).toBeVisible();
     await expect(editor.getByRole("button", { name: "Draft with AI" })).toBeEnabled();
     await editor.getByText("History").click();
-    await expect(editor.getByText(/AI draft, by Dao Developer · To review/)).toBeVisible();
+    await expect(
+      editor.getByText(/AI draft, by Dao Developer \(claude-sonnet-5-6\) · To review/),
+    ).toBeVisible();
     await editor.getByRole("button", { name: /^Approve/ }).click();
     await expect(tile(page, "home.help")).toHaveAccessibleName(/Approved: /);
     await tile(page, "home.help").click();
@@ -119,11 +122,13 @@ test.describe("with a Claude API key on the server", () => {
     await expect(editor.getByRole("alert")).toHaveText(NOT_SAVED);
     await expect(editor.getByRole("button", { name: "Draft with AI" })).toBeDisabled();
     await expect(
-      editor.getByText("This workspace has used all its AI drafts for this month."),
+      editor.getByText("This workspace has used all its AI drafts and readings for this month."),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Draft with AI" }).first()).toBeDisabled();
     await expect(
-      page.getByText(`This workspace has used all ${MONTHLY_LIMIT} AI drafts for this month.`),
+      page.getByText(
+        `This workspace has used all ${MONTHLY_LIMIT} AI drafts and readings for this month.`,
+      ),
     ).toBeVisible();
 
     await editor.getByLabel("Translation").fill("Một dòng cho {{name}}");
@@ -152,6 +157,10 @@ test("without a Claude API key the AI buttons are absent and Settings says why",
   test.skip(!(await off.isVisible()), "this Workers preview has a key of its own");
 
   await expect(aiSection(page)).toContainText("ANTHROPIC_API_KEY");
+  await expect(aiSection(page).getByLabel("Draft new texts automatically")).toBeDisabled();
+  await open(page, "/p/demo/checks");
+  await expect(page.getByRole("region", { name: "Findings", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Read with AI" })).toHaveCount(0);
   await open(page, "/p/demo/strings");
   await expect(page.getByRole("button", { name: "New key" })).toBeVisible();
   await expect(page.getByRole("button", { name: /with AI/ })).toHaveCount(0);

@@ -1,31 +1,48 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { EditMemberDialog } from "~/components/team/edit-member-dialog";
 import { InviteDialog, InviteLink } from "~/components/team/invite-dialog";
 import { LanguageChips } from "~/components/team/language-chips";
 import { Button } from "~/components/ui/button";
+import { DeleteSection } from "~/components/ui/delete-section";
 import { Dialog } from "~/components/ui/dialog";
 import { FormError } from "~/components/ui/field";
 import { useSubmit } from "~/hooks/use-submit";
+import { useText } from "~/hooks/use-text";
 import {
   cancelInvitationFn,
   getTeam,
   removeMemberFn,
   renewInviteLinkFn,
 } from "~/server/functions/team";
-import type { TeamMember } from "~/server/repo/members";
+import { deleteWorkspaceFn } from "~/server/functions/workspaces";
+import type { ChosenProjects, TeamMember } from "~/server/repo/members";
 
 export const Route = createFileRoute("/_app/team")({
   loader: () => getTeam(),
   component: TeamPage,
 });
 
+const appRoute = getRouteApi("/_app");
+
 type OpenDialog =
   { kind: "invite" } | { kind: "edit"; member: TeamMember } | { kind: "link"; link: string } | null;
 
+function ChosenNote({ projects }: { projects: ChosenProjects }) {
+  const t = useText();
+  if (projects === null) return null;
+  return (
+    <span className="muted">{t("team.onlyProjects", { count: Object.keys(projects).length })}</span>
+  );
+}
+
 function TeamPage() {
+  const t = useText();
   const team = Route.useLoaderData();
+  const { app } = appRoute.useRouteContext();
   const router = useRouter();
+  const navigate = useNavigate();
+  const workspace = app.workspaces.find(({ id }) => id === app.active?.workspaceId);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const refresh = () => router.invalidate();
   const close = () => setDialog(null);
@@ -46,24 +63,24 @@ function TeamPage() {
   return (
     <main className="page">
       <div className="page-heading">
-        <h1>Team</h1>
+        <h1>{t("nav.team")}</h1>
         {team.canManage ? (
           <Button variant="primary" onClick={() => setDialog({ kind: "invite" })}>
-            Invite member
+            {t("team.invite")}
           </Button>
         ) : null}
       </div>
       <FormError message={remove.error ?? cancel.error ?? renew.error} />
 
       <section className="card" aria-labelledby="members-heading">
-        <h2 id="members-heading">Members</h2>
+        <h2 id="members-heading">{t("team.members")}</h2>
         <table className="rows rows-stack">
           <thead>
             <tr>
-              <th scope="col">Member</th>
-              <th scope="col">Role</th>
-              <th scope="col">Languages</th>
-              {team.canManage ? <th scope="col">Actions</th> : null}
+              <th scope="col">{t("team.member")}</th>
+              <th scope="col">{t("common.role")}</th>
+              <th scope="col">{t("common.languages")}</th>
+              {team.canManage ? <th scope="col">{t("common.actions")}</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -73,29 +90,30 @@ function TeamPage() {
                   <span className="row-title">{member.name}</span>
                   <span className="muted">{member.email}</span>
                 </th>
-                <td className="role" data-label="Role">
-                  {member.role}
+                <td data-label={t("common.role")}>
+                  <span className="role">{t(`roleName.${member.role}`)}</span>
+                  <ChosenNote projects={member.projects} />
                 </td>
-                <td data-label="Languages">
+                <td data-label={t("common.languages")}>
                   <LanguageChips languages={member.languages} />
                 </td>
                 {team.canManage ? (
                   <td>
                     <div className="row-actions">
                       <Button
-                        aria-label={`Edit ${member.name}`}
+                        aria-label={t("common.editNamed", { name: member.name })}
                         onClick={() => setDialog({ kind: "edit", member })}
                       >
-                        Edit
+                        {t("common.edit")}
                       </Button>
                       {member.memberId === team.currentMemberId ? null : (
                         <Button
                           variant="danger"
-                          aria-label={`Remove ${member.name}`}
+                          aria-label={t("team.removeNamed", { name: member.name })}
                           disabled={remove.pending}
                           onClick={() => void remove.run(member.memberId)}
                         >
-                          Remove
+                          {t("common.remove")}
                         </Button>
                       )}
                     </div>
@@ -109,17 +127,17 @@ function TeamPage() {
 
       {team.canManage ? (
         <section className="card" aria-labelledby="invitations-heading">
-          <h2 id="invitations-heading">Pending invitations</h2>
+          <h2 id="invitations-heading">{t("team.pendingInvitations")}</h2>
           {team.invitations.length === 0 ? (
-            <p className="muted">Nobody is waiting on an invitation.</p>
+            <p className="muted">{t("team.noInvitations")}</p>
           ) : (
             <table className="rows rows-stack">
               <thead>
                 <tr>
-                  <th scope="col">Email</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">Languages</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col">{t("common.email")}</th>
+                  <th scope="col">{t("common.role")}</th>
+                  <th scope="col">{t("common.languages")}</th>
+                  <th scope="col">{t("common.actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -128,31 +146,34 @@ function TeamPage() {
                     <th scope="row">
                       <span className="row-title">{invitation.email}</span>
                       <span className="muted">
-                        Expires {invitation.expiresAt.toISOString().slice(0, 10)}
+                        {t("team.expires", {
+                          date: invitation.expiresAt.toISOString().slice(0, 10),
+                        })}
                       </span>
                     </th>
-                    <td className="role" data-label="Role">
-                      {invitation.role}
+                    <td data-label={t("common.role")}>
+                      <span className="role">{t(`roleName.${invitation.role}`)}</span>
+                      <ChosenNote projects={invitation.projects} />
                     </td>
-                    <td data-label="Languages">
+                    <td data-label={t("common.languages")}>
                       <LanguageChips languages={invitation.languages} />
                     </td>
                     <td>
                       <div className="row-actions">
                         <Button
-                          aria-label={`New link for ${invitation.email}`}
+                          aria-label={t("team.newLinkFor", { email: invitation.email })}
                           disabled={renew.pending}
                           onClick={() => void renew.run(invitation.invitationId)}
                         >
-                          New link
+                          {t("team.newLink")}
                         </Button>
                         <Button
                           variant="danger"
-                          aria-label={`Cancel invitation for ${invitation.email}`}
+                          aria-label={t("team.cancelInvitation", { email: invitation.email })}
                           disabled={cancel.pending}
                           onClick={() => void cancel.run(invitation.invitationId)}
                         >
-                          Cancel
+                          {t("common.cancel")}
                         </Button>
                       </div>
                     </td>
@@ -164,16 +185,39 @@ function TeamPage() {
         </section>
       ) : null}
 
-      {dialog?.kind === "invite" ? <InviteDialog onClose={close} onInvited={refresh} /> : null}
+      {app.active?.role === "owner" && workspace !== undefined ? (
+        <DeleteSection
+          title={t("team.delete.title")}
+          explanation={t("team.delete.about")}
+          proof={{
+            label: t("workspace.name"),
+            hint: t("common.typeToConfirm", { name: workspace.name }),
+          }}
+          onDelete={async (name) => {
+            await deleteWorkspaceFn({ data: { name } });
+            await navigate({ to: "/" });
+            await router.invalidate();
+          }}
+        />
+      ) : null}
+
+      {dialog?.kind === "invite" ? (
+        <InviteDialog projects={team.projects} onClose={close} onInvited={refresh} />
+      ) : null}
       {dialog?.kind === "edit" ? (
-        <EditMemberDialog member={dialog.member} onClose={close} onSaved={refresh} />
+        <EditMemberDialog
+          member={dialog.member}
+          projects={team.projects}
+          onClose={close}
+          onSaved={refresh}
+        />
       ) : null}
       {dialog?.kind === "link" ? (
-        <Dialog title="New invite link" onClose={close}>
+        <Dialog title={t("team.newInviteLink")} onClose={close}>
           <InviteLink link={dialog.link} emailed={false} />
           <div className="dialog-actions">
             <Button variant="primary" onClick={close}>
-              Done
+              {t("common.done")}
             </Button>
           </div>
         </Dialog>

@@ -1,4 +1,3 @@
-import { blockingErrors, type PlaceholderSyntax, runChecks } from "../qa/index";
 import {
   approve,
   type Cell,
@@ -51,7 +50,7 @@ export function diffSource(entries: readonly Entry[], known: readonly KnownKey[]
   return diff;
 }
 
-export type KnownTile = { sourceText: string; cell: Cell };
+export type KnownTile = { cell: Cell };
 
 export type TranslationWrite = { name: string; cell: Translation; history: HistoryEntry[] };
 
@@ -69,7 +68,7 @@ export type TranslationDiff = {
 export type TranslationImport = {
   lang: string;
   status: TranslationStatus;
-  syntax: PlaceholderSyntax;
+  errorsIn: (name: string, text: string) => readonly string[];
 };
 
 export function diffTranslations(
@@ -99,16 +98,7 @@ export function diffTranslations(
     }
     let passes = options.status === "approved";
     if (passes) {
-      const errors = blockingErrors(
-        runChecks({
-          source: tile.sourceText,
-          target: text,
-          lang: options.lang,
-          glossary: [],
-          syntax: options.syntax,
-        }),
-      );
-      if (errors.length > 0) {
+      if (options.errorsIn(name, text).length > 0) {
         passes = false;
         diff.heldForReview.push(name);
       }

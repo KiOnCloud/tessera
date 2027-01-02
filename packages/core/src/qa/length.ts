@@ -25,3 +25,8 @@ export function checkEdgeSpaces(source: string, target: string): { ok: boolean; 
     ? { ok: true, message: "Leading and trailing spaces match the source." }
     : { ok: false, message: "Leading or trailing spaces differ from the source." };
 }
+
+export function matchEdgeSpaces(source: string, target: string): string {
+  const { lead, tail } = edges(source);
+  return lead + target.trim() + tail;
+}

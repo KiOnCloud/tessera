@@ -16,4 +16,6 @@ playwright-report/
 backups/
 .DS_Store
 .claude/settings.local.json
+.claude/worktrees/
 plans/
+apps/web/public/sdk/

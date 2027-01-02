@@ -6,3 +6,4 @@ services:
       ANTHROPIC_API_KEY: e2e-claude-key-that-opens-nothing
       ANTHROPIC_BASE_URL: http://host.docker.internal:3190
       AI_MONTHLY_CELL_LIMIT: "7"
+      WEBHOOK_PRIVATE_HOSTS: host.docker.internal
